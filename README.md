@@ -4,7 +4,9 @@ Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, 
 
 ## Antes de publicar
 
-Ao editar um pagamento em Finanças ou no histórico da dívida, o novo valor substitui o anterior. O limite é o saldo registrado da dívida menos os outros pagamentos já realizados. Se o valor ultrapassar esse limite, o formulário informa o máximo permitido e mantém o lançamento original. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
+Em **Finanças**, o app verifica o saldo da dívida ao criar, editar ou confirmar uma saída vinculada. Na edição, o novo valor substitui o anterior. Uma saída prevista só reduz o saldo quando você a confirma. Se o valor previsto ultrapassar o saldo na hora da confirmação, o app informa o limite e mantém a previsão para você ajustar.
+
+Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se a soma ultrapassar o saldo da dívida, o app recusa a série inteira. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
 
 ## Teste local pelo VS Code
 

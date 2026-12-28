@@ -23,6 +23,14 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Reabra o pagamento de R$ 4.700,00 e confirme que a dívida continua selecionada. Tente aumentar em R$ 0,01 e confira a recusa. Reduza o pagamento para R$ 300 e verifique se o saldo retorna a R$ 4.400.
 - [ ] Exclua uma das saídas no Financeiro e verifique se o saldo da dívida e o histórico foram recalculados.
 
+### Limite ao criar e confirmar pagamentos em Finanças
+
+- [ ] Cadastre uma nova dívida de R$ 1.000. Em **Finanças → + Movimentação**, vincule uma saída de R$ 1.000,01 a essa dívida. Confira o aviso de limite e verifique que nenhuma saída foi criada.
+- [ ] Crie uma saída prevista de R$ 900 para essa dívida com data futura. Confira que o saldo continua em R$ 1.000. Registre outro pagamento de R$ 100,01 para que restem R$ 899,99.
+- [ ] Clique em **Confirmar** na saída prevista. Confira o limite de R$ 899,99. Recarregue e verifique que a data, o valor de R$ 900 e o status de previsão foram preservados.
+- [ ] Edite a previsão para R$ 899,99 e confirme. Confira a quitação e o total de R$ 1.000 nas duas saídas vinculadas.
+- [ ] Em outra dívida de R$ 1.000, crie uma recorrência mensal de R$ 501 com dois lançamentos em datas passadas e selecione o status **Paga**. Verifique se o app recusa o total de R$ 1.002 sem salvar nenhuma das saídas.
+
 ## Outros módulos
 
 - [ ] Edite um projeto, registre uma sessão de estudo e confira o progresso após recarregar.

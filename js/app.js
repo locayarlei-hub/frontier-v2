@@ -835,6 +835,30 @@ function financeFormPayload(amount,description,date){
   if(type==="expense"&&$("#fUseReserveTarget").value){const b=reserveBucketByKey($("#fUseReserveTarget").value);if(b){payload.reserveUse=true;payload.reserveTarget=b.target;payload.reserveAccountId=b.accountId;payload.reserveKey=b.key;payload.reserveSourceType=b.sourceType||"";payload.reserveSourceId=b.sourceId||""}}
   return payload
 }
+function validateDebtPayment(payment,{excludeEntryId="",entries=[]}={}){
+  if(payment.type!=="expense"||payment.sourceType!=="debt")return true;
+  const debt=state.debts.find(d=>d.id===payment.sourceId);
+  if(!debt){toast("Dívida não encontrada. Confira o vínculo da movimentação.","error");return false}
+  // Na edição, o novo valor substitui o anterior. Previsões ainda não reduzem o saldo.
+  const cents=value=>Math.round(Number(value)*100);
+  const otherPaidCents=debtPayments(debt.id)
+    .filter(f=>f.id!==excludeEntryId)
+    .reduce((sum,f)=>sum+cents(f.amount),0);
+  const limitCents=Math.max(0,cents(debt.registeredBalance)-otherPaidCents);
+  if(cents(payment.amount)>limitCents){
+    toast(`O valor máximo para este pagamento é ${money(limitCents/100)}.`,"error");
+    return false
+  }
+  // Uma série pode registrar várias saídas pagas de uma só vez.
+  if(entries.length>1){
+    const paidNowCents=entries.filter(f=>isFinanceRealized(f)).reduce((sum,f)=>sum+cents(f.amount),0);
+    if(paidNowCents>limitCents){
+      toast(`As saídas pagas somam ${money(paidNowCents/100)} e o saldo da dívida é ${money(limitCents/100)}.`,"error");
+      return false
+    }
+  }
+  return true
+}
 function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="transfer"){
     if(!payload.accountId||!payload.toAccountId){toast("Escolha a conta de origem e a conta de destino.","error");return false}
@@ -843,19 +867,7 @@ function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="reserve"&&$("#fSourceType").value!=="manual"&&!$("#fSourceId").value){toast("Selecione a qual item esta reserva será vinculada.","error");return false}
   if(payload.type==="reserve"&&!payload.reserveTarget){toast("Informe a finalidade da reserva.","error");return false}
   if(payload.type==="expense"&&$("#fSourceType").value==="debt"&&!$("#fSourceId").value){toast("Selecione qual dívida será paga.","error");return false}
-  if(excludeEntryId&&payload.type==="expense"&&payload.sourceType==="debt"){
-    const debt=state.debts.find(d=>d.id===payload.sourceId);
-    if(!debt){toast("Selecione uma dívida válida.","error");return false}
-    // O novo valor substitui o anterior. Só os outros pagamentos realizados reduzem o limite.
-    const otherPaidCents=debtPayments(debt.id)
-      .filter(f=>f.id!==excludeEntryId)
-      .reduce((sum,f)=>sum+Math.round(Number(f.amount)*100),0);
-    const limitCents=Math.max(0,Math.round(Number(debt.registeredBalance)*100)-otherPaidCents);
-    if(Math.round(payload.amount*100)>limitCents){
-      toast(`O valor máximo para este pagamento é ${money(limitCents/100)}.`,"error");
-      return false
-    }
-  }
+  if(excludeEntryId&&!validateDebtPayment(payload,{excludeEntryId}))return false;
   if(payload.type==="expense"&&payload.reserveUse){
     const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
     if(payload.status!=="planned"&&payload.amount>available+0.009){toast(`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");return false}
@@ -884,6 +896,7 @@ async function saveFinanceEntry(e){
   }else if(installments>1){
     const part=amount/installments,groupId=uid("grp");for(let i=0;i<installments;i++){const occurrenceDate=addMonths(date,i);entries.push(makeFinanceEntry({...payload,amount:Number(part.toFixed(2)),description:`${description} (${i+1}/${installments})`,date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)},{groupId,installment:i+1,installments,nature:"single"}))}
   }else entries.push(makeFinanceEntry({...payload,status:financeOccurrenceStatus(payload.status,date)},{nature:"single"}));
+  if(!validateDebtPayment(payload,{entries}))return;
   state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);await syncDebtAfterFinanceChanges(entries.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));await syncProjectsAfterFinanceChanges(entries.flatMap(financeAffectedProjectIds));closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
 }
 function filteredFinance(){
@@ -921,6 +934,7 @@ function renderFinance(){
 function renderFinanceCharts(){const arr=filteredFinance().filter(f=>isFinanceRealized(f));Charts.cashFlow("financeLineChart","financeLineEmpty",arr);Charts.expensePie("financePieChart","financePieEmpty",arr)}
 async function realizeFinance(id){
   const f=state.finance.find(x=>x.id===id);if(!f||f.status!=="planned")return;
+  if(!validateDebtPayment(f))return;
   if(f.type==="expense"&&f.reserveUse&&f.reserveKey){const available=reserveAvailableForKey(f.reserveKey);if(Number(f.amount||0)>available+0.009){toast(`A reserva selecionada tem apenas ${money(available)} disponíveis.`,"error");return}}
   if(f.date>today())f.date=today();f.status="completed";f.updatedAt=new Date().toISOString();await persist("finance",f);await syncDebtAfterFinanceChanges(f.sourceType==="debt"?[f.sourceId]:[]);await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(f));renderAll();toast(`${financeTypeLabel(f.type)} confirmada.`)
 }
