@@ -29,6 +29,14 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Acrescente mais R$ 250 à mesma reserva. Agora exclua o primeiro aporte. Os outros dois devem cobrir exatamente os R$ 400 pagos. A despesa deve continuar registrada uma única vez.
 - [ ] Na saída, selecione **Não usar reserva** e salve. Verifique se os aportes sem uso podem ser excluídos, com confirmação.
 
+### Despesas recorrentes com reserva
+
+- [ ] Reserve R$ 800. Em **Finanças → + Movimentação**, escolha essa reserva e crie uma saída **Recorrente** mensal de R$ 500 com dois lançamentos, ambos com datas passadas e status **Paga**. O aviso deve mostrar R$ 1.000 em despesas e R$ 800 disponíveis. Recarregue e confira que nenhuma saída foi gravada.
+- [ ] Repita com duas ocorrências pagas de R$ 400 e duas futuras. Confira que a série foi salva com quatro lançamentos, o saldo da reserva ficou zerado e só R$ 800 entraram nas despesas realizadas.
+- [ ] Tente confirmar a próxima previsão. Ela deve manter o valor, a data e o status. Faça um novo aporte de R$ 400 na mesma reserva e confirme de novo. Confira que o valor saiu uma única vez.
+- [ ] Com R$ 799,99 disponíveis, tente registrar duas saídas semanais pagas de R$ 400. A série deve ser recusada. Ajuste para R$ 399,99 por saída e confira que sobrou R$ 0,01.
+- [ ] Crie uma série anual com status **Prevista** e confira que o saldo fica igual até a confirmação.
+
 ### Arredondamento de parcelas
 
 - [ ] Em **Finanças → + Movimentação**, crie uma saída de R$ 100,01 em três parcelas. Confira R$ 33,34, R$ 33,34 e R$ 33,33, nessa ordem. Recarregue e confira se o total permanece em R$ 100,01.

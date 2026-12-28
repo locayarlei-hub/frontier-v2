@@ -850,6 +850,9 @@ function financeFormPayload(amount,description,date){
   if(type==="expense"&&$("#fUseReserveTarget").value){const b=reserveBucketByKey($("#fUseReserveTarget").value);if(b){payload.reserveUse=true;payload.reserveTarget=b.target;payload.reserveAccountId=b.accountId;payload.reserveKey=b.key;payload.reserveSourceType=b.sourceType||"";payload.reserveSourceId=b.sourceId||""}}
   return payload
 }
+function realizedTotalCents(entries){
+  return entries.filter(f=>isFinanceRealized(f)).reduce((sum,f)=>sum+Math.round(Number(f.amount)*100),0)
+}
 function validateDebtPayment(payment,{excludeEntryId="",entries=[]}={}){
   if(payment.type!=="expense"||payment.sourceType!=="debt")return true;
   const debt=state.debts.find(d=>d.id===payment.sourceId);
@@ -866,7 +869,7 @@ function validateDebtPayment(payment,{excludeEntryId="",entries=[]}={}){
   }
   // Uma série pode registrar várias saídas pagas de uma só vez.
   if(entries.length>1){
-    const paidNowCents=entries.filter(f=>isFinanceRealized(f)).reduce((sum,f)=>sum+cents(f.amount),0);
+    const paidNowCents=realizedTotalCents(entries);
     if(paidNowCents>limitCents){
       toast(`As saídas pagas somam ${money(paidNowCents/100)} e o saldo da dívida é ${money(limitCents/100)}.`,"error");
       return false
@@ -891,6 +894,18 @@ function validateReserveChange(entry,replacement=null){
   toast(`A reserva “${original.target}” já cobriu ${money(others.used)} em despesas. Mantenha pelo menos ${money(minimumCents/100)} neste aporte ou desvincule as despesas.`,"error");
   return false
 }
+function validateReserveUse(payload,{excludeEntryId="",entries=[]}={}){
+  if(payload.type!=="expense"||!payload.reserveUse||payload.status==="planned")return true;
+  const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
+  // Na recorrência o valor informado é por ocorrência. Só as saídas pagas consomem a reserva agora.
+  const recurring=entries[0]?.nature==="recurring";
+  const requiredCents=recurring?realizedTotalCents(entries):Math.round(payload.amount*100);
+  if(requiredCents<=Math.round(available*100))return true;
+  toast(recurring
+    ?`As saídas pagas da série somam ${money(requiredCents/100)}. A reserva “${payload.reserveTarget}” tem ${money(available)} disponíveis.`
+    :`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");
+  return false
+}
 function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="transfer"){
     if(!payload.accountId||!payload.toAccountId){toast("Escolha a conta de origem e a conta de destino.","error");return false}
@@ -903,11 +918,7 @@ function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="expense"&&$("#fUseReserveTarget").value&&!payload.reserveUse){
     toast("Reserva indisponível. Selecione outra ou escolha “Não usar reserva”.","error");return false
   }
-  if(payload.type==="expense"&&payload.reserveUse){
-    const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
-    if(payload.status!=="planned"&&payload.amount>available+0.009){toast(`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");return false}
-  }
-  return true
+  return !excludeEntryId||validateReserveUse(payload,{excludeEntryId})
 }
 function financeOccurrenceStatus(requested,date){return requested==="planned"||String(date||"")>today()?"planned":"completed"}
 function makeFinanceEntry(payload,extra={}){return {id:uid("fin"),...payload,...extra,createdAt:new Date().toISOString()}}
@@ -952,7 +963,7 @@ async function saveFinanceEntry(e){
       },{groupId,installment:i+1,installments,nature:"single"}))
     }
   }else entries.push(makeFinanceEntry({...payload,status:financeOccurrenceStatus(payload.status,date)},{nature:"single"}));
-  if(!validateDebtPayment(payload,{entries}))return;
+  if(!validateReserveUse(payload,{entries})||!validateDebtPayment(payload,{entries}))return;
   state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);await syncDebtAfterFinanceChanges(entries.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));await syncProjectsAfterFinanceChanges(entries.flatMap(financeAffectedProjectIds));closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
 }
 function filteredFinance(){

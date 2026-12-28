@@ -6,7 +6,7 @@ Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, 
 
 Em **Finanças**, o app verifica o saldo da dívida ao criar, editar ou confirmar uma saída vinculada. Na edição, o novo valor substitui o anterior. Uma saída prevista só reduz o saldo quando você a confirma. Se o valor previsto ultrapassar o saldo na hora da confirmação, o app informa o limite e mantém a previsão para você ajustar.
 
-Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se a soma ultrapassar o saldo da dívida, o app recusa a série inteira. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
+Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se o total ultrapassar o saldo da dívida vinculada ou o valor disponível na reserva escolhida, o app recusa a série inteira antes de gravar qualquer lançamento. As ocorrências previstas só consomem a reserva quando você as confirma. Nesse momento, o app confere novamente o saldo. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
 
 Ao parcelar uma nova saída, o app divide o total em centavos e distribui a sobra pelas primeiras parcelas. Por exemplo, R$ 100,01 em três parcelas gera R$ 33,34, R$ 33,34 e R$ 33,33. Cada parcela precisa valer pelo menos R$ 0,01. Lançamentos anteriores mantêm os valores originais.
 
