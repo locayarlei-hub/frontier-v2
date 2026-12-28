@@ -20,7 +20,7 @@ const projectTypes={
 };
 let user=null,state=Backend.blankState(),activeNoteId=null,projectFilter="",calendarCursor=new Date(),selectedCalendarDate="",noteSaveTimer=null;
 let wizard={step:1,type:"",milestones:[],tasks:[],data:{}};
-let editingFinanceId=null,editingDebtId=null,editingCalendarId=null,editingVehicleId=null,editingBookId=null,editingProjectId=null,editingHabitId=null,deferredInstallPrompt=null;
+let editingFinanceId=null,editingDebtId=null,payingDebtId=null,editingCalendarId=null,editingVehicleId=null,editingBookId=null,editingProjectId=null,editingHabitId=null,deferredInstallPrompt=null;
 let appPrefs={display_name:"",week_start:"sunday",theme:"dark",default_page:"dashboard"};
 
 function uid(prefix="id"){return prefix+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)}
