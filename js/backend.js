@@ -19,7 +19,7 @@
     return "frontier_data_v5_" + encodeEmail(email);
   }
   function blankState() {
-    return { projects: [], finance: [], accounts: [], notes: [], noteFolders: [], pets: [], calendar: [], vehicles: [], studySessions: [], books: [], habits: [], habitLogs: [], notifications: [] };
+    return { projects: [], finance: [], accounts: [], notes: [], noteFolders: [], pets: [], calendar: [], vehicles: [], studySessions: [], books: [], habits: [], habitLogs: [], notifications: [], debts: [] };
   }
   function localAccounts() {
     try { return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || "{}"); } catch { return {}; }
@@ -127,13 +127,13 @@
         ["projects","projects"], ["finance_entries","finance"], ["accounts","accounts"],
         ["notes","notes"], ["note_folders","noteFolders"], ["pets","pets"], ["calendar_events","calendar"],
         ["vehicles","vehicles"], ["study_sessions","studySessions"], ["books","books"],
-        ["habits","habits"], ["habit_logs","habitLogs"], ["notifications","notifications"]
+        ["habits","habits"], ["habit_logs","habitLogs"], ["notifications","notifications"], ["debts","debts"]
       ];
       const result = blankState();
       for (const [table,key] of tables) {
         const { data, error } = await client.from(table).select("*").order("created_at", { ascending: false });
         if (error) {
-          const optional = ["habits","habit_logs","notifications"].includes(table);
+          const optional = ["habits","habit_logs","notifications","debts"].includes(table);
           if (optional && (error.code === "42P01" || String(error.message || "").toLowerCase().includes("does not exist"))) continue;
           throw error;
         }

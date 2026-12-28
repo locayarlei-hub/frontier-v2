@@ -1,12 +1,12 @@
-const CACHE = "frontier-v1.3.5";
+const CACHE = "frontier-v1.5.4";
 const SHELL = [
   "./",
   "./index.html",
-  "./css/styles-1.3.4.css?v=1.3.4",
-  "./js/backend.js",
-  "./js/charts.js?v=1.3.4",
-  "./js/app.js?v=1.3.4",
-  "./js/theme-worlds-1.3.5.js?v=1.3.5",
+  "./css/styles-1.5.css?v=1.5.4",
+  "./js/backend.js?v=1.5.4",
+  "./js/charts.js?v=1.5.4",
+  "./js/app.js?v=1.5.4",
+  "./js/theme-worlds-1.5.js?v=1.5.4",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"

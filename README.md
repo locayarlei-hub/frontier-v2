@@ -1,38 +1,34 @@
-# Frontier 1.3 — Season Finale
+# Frontier 1.5.4
 
-Frontier é uma central pessoal em HTML/CSS/JavaScript + Supabase, com foco em utilidade diária e integração entre áreas da vida.
+Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, veículos, livros, finanças, dívidas, agenda, notas, animais, hábitos e notificações. Pode ser instalado como PWA.
 
-## Módulos
+## Antes de publicar
 
-- Visão Geral + **Hoje**
-- Projetos e viagens
-- Estudos
-- Veículos
-- Livros
-- Finanças com lançamentos avulsos e recorrentes
-- Agenda
-- Notas
-- Animais
-- **Hábitos**
-- **Central de Notificações**
-- **Revisão Mensal**
-- Pesquisa global
-- PWA instalável
+Esta versão corrige a abertura do cadastro de dívidas. Há uma pendência no botão **Pagar**. A função `openDebtPayment()` usa `payingDebtId` sem declaração em `js/app.js`. A edição de uma saída vinculada também precisa validar o saldo da dívida. Confira o [roteiro de testes](TESTES.md) em uma conta de demonstração antes de usar dados reais.
 
-## Temas
+## Teste local pelo VS Code
 
-- Noite do Texas
-- Deserto claro
-- Kuromi
-- Barbie
+1. Abra uma cópia de trabalho da pasta que contém `index.html`.
+2. Para usar a demonstração, somente nessa cópia, deixe vazias as propriedades `SUPABASE_URL` e `SUPABASE_ANON_KEY` de `js/config.js`. Não publique essa alteração.
+3. Abra `index.html` com o Live Server e confirme a indicação **Modo demonstração local** antes de criar uma conta fictícia.
+4. Use dados fictícios e uma senha descartável. A demonstração guarda os dados e a senha no navegador, sem sincronização com a nuvem.
 
-## Atualizando uma instalação existente
+## Instalação com Supabase
 
-1. Preserve seu `js/config.js` atual, que contém a URL e a Publishable Key do Supabase.
-2. Substitua os demais arquivos pela versão 1.3.
-3. Execute `supabase/migration_1_3.sql` no SQL Editor para criar apenas as novas tabelas da versão 1.3, sem mexer nas tabelas antigas.
-4. Web Push é opcional. Consulte `GUIA_NOTIFICACOES.md` somente se quiser notificações com o app fechado.
+Preserve o `js/config.js` da instalação em uso. O cliente espera a URL em `SUPABASE_URL` e a chave pública do projeto em `SUPABASE_ANON_KEY`. Mantenha as credenciais privadas fora do site e do GitHub.
 
-## Segurança
+| Situação | Arquivo a conferir no SQL Editor |
+| --- | --- |
+| Projeto novo e vazio | [Esquema completo](supabase/schema.sql), que já inclui hábitos, notificações e dívidas |
+| Instalação anterior à 1.3 com as tabelas básicas e a função `set_updated_at` | [Migração 1.3](supabase/migration_1_3.sql) para hábitos e notificações |
+| Instalação existente sem a tabela `debts` | [Migração de dívidas](supabase/migration_1_4_debts.sql) |
 
-No frontend use somente a **Publishable/Anon Key** do Supabase. Nunca coloque Service Role, Secret Key ou VAPID Private Key no GitHub.
+Em uma instalação existente, confira as tabelas e políticas de acesso, faça backup e aplique somente as migrações pendentes, em ordem. A versão 1.5 usa o campo `payload` das movimentações. Publicar os arquivos do site não executa os scripts SQL.
+
+## GitHub Pages e PWA
+
+Sirva a pasta que contém `index.html` por HTTPS. O HTML e o [Service Worker](service-worker.js) devem apontar para os mesmos arquivos e versões. Confira a versão em **Configurações** após atualizar. Para instalar, use o botão de instalação ou a opção do navegador para adicionar à tela inicial.
+
+O envio de notificações com o aplicativo fechado é opcional. Consulte o [guia de notificações](GUIA_NOTIFICACOES.md) e verifique a autorização do agendador antes de ativar a função.
+
+Consulte também o [histórico de versões](CHANGELOG.md).

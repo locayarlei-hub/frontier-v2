@@ -2,8 +2,15 @@
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const Backend=window.FrontierBackend, Charts=window.FrontierCharts;
-const categories=["Moradia","Alimentação","Transporte","Saúde","Educação","Lazer","Animais","Viagem","Projeto","Contas","Salário","Renda extra","Investimentos","Outros"];
-const tableMap={projects:"projects",finance:"finance_entries",accounts:"accounts",notes:"notes",noteFolders:"note_folders",pets:"pets",calendar:"calendar_events",vehicles:"vehicles",studySessions:"study_sessions",books:"books",habits:"habits",habitLogs:"habit_logs",notifications:"notifications"};
+const financeCategories={
+  income:["Salário","Freela","Venda","Reembolso","Rendimentos","Presente","Benefício","Renda extra","Outros"],
+  expense:["Moradia","Alimentação","Transporte","Saúde","Educação","Lazer","Animais","Veículos","Viagem","Projetos","Contas","Dívidas","Assinaturas","Livros","Outros"],
+  reserve:["Reserva de emergência","Estudos","Viagem","Veículo","Casa","Projeto","Compra","Outro"],
+  transfer:["Transferência"]
+};
+const categories=[...new Set(Object.values(financeCategories).flat())];
+const reserveDefaultTargets=["Reserva de emergência","Estudos","Viagem","Veículo","Casa","Curso","Concurso","Projeto","Compra"];
+const tableMap={projects:"projects",finance:"finance_entries",accounts:"accounts",notes:"notes",noteFolders:"note_folders",pets:"pets",calendar:"calendar_events",vehicles:"vehicles",studySessions:"study_sessions",books:"books",habits:"habits",habitLogs:"habit_logs",notifications:"notifications",debts:"debts"};
 const projectTypes={
   purchase:{category:"Compra",icon:"🚗",title:"Compra",desc:"Carro, moto, computador ou outra compra importante."},
   travel:{category:"Viagem",icon:"🌎",title:"Viagem",desc:"Roteiro, orçamento, checklist, documentos e gastos."},
@@ -13,7 +20,7 @@ const projectTypes={
 };
 let user=null,state=Backend.blankState(),activeNoteId=null,projectFilter="",calendarCursor=new Date(),selectedCalendarDate="",noteSaveTimer=null;
 let wizard={step:1,type:"",milestones:[],tasks:[],data:{}};
-let editingFinanceId=null,editingCalendarId=null,editingVehicleId=null,editingBookId=null,editingProjectId=null,editingHabitId=null,deferredInstallPrompt=null;
+let editingFinanceId=null,editingDebtId=null,editingCalendarId=null,editingVehicleId=null,editingBookId=null,editingProjectId=null,editingHabitId=null,deferredInstallPrompt=null;
 let appPrefs={display_name:"",week_start:"sunday",theme:"dark",default_page:"dashboard"};
 
 function uid(prefix="id"){return prefix+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)}
@@ -168,7 +175,7 @@ function applyPreferences(){appPrefs=currentPreferences();applyTheme(appPrefs.th
 function isStandalone(){return window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function updatePwaUi(){const title=$("#pwaStatusTitle"),text=$("#pwaStatusText"),btn=$("#installPwaBtn");if(!title||!text||!btn)return;if(isStandalone()){title.textContent="Frontier instalado";text.textContent="Você está usando o Frontier como aplicativo.";btn.textContent="Aplicativo instalado";btn.disabled=true;return}title.textContent="Instalar Frontier";text.textContent=deferredInstallPrompt?"Instalação disponível neste dispositivo.":"Você pode instalar o Frontier pelo navegador e abrir como um aplicativo.";btn.textContent="Instalar Frontier";btn.disabled=false}
 async function installPwa(){if(isStandalone()){toast("O Frontier já está instalado.");return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;updatePwaUi();if(choice?.outcome==="accepted")toast("Frontier instalado com sucesso.");return}toast("No menu do navegador, escolha ‘Instalar aplicativo’ ou ‘Adicionar à tela inicial’.","info")}
-function isStateEmpty(){return !state.projects.length&&!state.finance.length&&!state.notes.length&&!state.pets.length&&!state.calendar.length&&!state.vehicles.length&&!state.studySessions.length&&!state.books.length&&!state.habits.length}
+function isStateEmpty(){return !state.projects.length&&!state.finance.length&&!state.notes.length&&!state.pets.length&&!state.calendar.length&&!state.vehicles.length&&!state.studySessions.length&&!state.books.length&&!state.habits.length&&!state.debts.length}
 
 async function persist(kind,entity){await Backend.upsertEntity(user,tableMap[kind],entity);await Backend.saveState(user,state)}
 async function removePersist(kind,id){await Backend.deleteEntity(user,tableMap[kind],id);await Backend.saveState(user,state)}
@@ -213,9 +220,18 @@ function bindStaticEvents(){
   $("#projectStatusFilter").addEventListener("change",renderProjects);
   $("#projectHealthFilter").addEventListener("change",renderProjects);
   $$("#projectCategoryTabs button").forEach(b=>b.onclick=()=>{$$("#projectCategoryTabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");projectFilter=b.dataset.filter;renderProjects()});
-  ["finSearch","finType","finCategory","finAccount","finNature","finMonth"].forEach(id=>$("#"+id).addEventListener("input",renderFinance));
-  $("#fSourceType").addEventListener("change",fillFinanceSourceSelect);
+  ["finSearch","finType","finCategory","finAccount","finNature","finStatus","finMonth"].forEach(id=>$("#"+id).addEventListener("input",renderFinance));
+  $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.onclick=()=>openFinanceSection(b.dataset.financeSection));
+  ["debtSearch","debtStatusFilter","debtPriorityFilter"].forEach(id=>$("#"+id)?.addEventListener("input",renderDebts));
+  $("#debtForm")?.addEventListener("submit",saveDebt);
+  $("#debtPaymentForm")?.addEventListener("submit",saveDebtPayment);
+  document.addEventListener("click",e=>{const target=e.target instanceof Element?e.target:null;const btn=target?.closest("[data-open-debt]");if(!btn)return;e.preventDefault();openDebtModal()});
+  $("#fType").addEventListener("change",()=>updateFinanceFormUi());
+  $("#fCategory").addEventListener("change",onFinanceCategoryChange);
+  $("#fSourceType").addEventListener("change",()=>{fillFinanceSourceSelect();updateFinanceFormUi()});
+  $("#fSourceId").addEventListener("change",()=>{if($("#fType").value==="reserve")updateFinanceDynamicHint()});
   $("#fNature").addEventListener("change",updateFinanceRecurrenceUi);
+  $("#fUseReserveTarget").addEventListener("change",onReserveUseChange);
   $("#financeForm").addEventListener("submit",saveFinanceEntry);
   $("#accountForm").addEventListener("submit",saveAccount);
   $("#calendarForm").addEventListener("submit",saveCalendarEvent);
@@ -267,13 +283,14 @@ async function enterApp(){
 function normalizeState(){
   const blank=Backend.blankState();state={...blank,...state};
   Object.keys(blank).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
+  state.debts.forEach(d=>ensureDebtBaseline(d));
 }
 function openPage(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$$(`[data-mobile-page]`).forEach(b=>b.classList.toggle("active",b.dataset.mobilePage===id));$("#globalSearchResults").classList.add("hidden");if(id==="finance")renderFinance();if(id==="calendar")renderCalendar();if(id==="notes")renderNotes();if(id==="pets")renderPets();if(id==="studies")renderStudies();if(id==="vehicles")renderVehicles();if(id==="books")renderBooks();if(id==="habits")renderHabits();if(id==="alerts")renderAlerts();if(id==="settings")renderSettings();window.scrollTo({top:0,behavior:"smooth"})}
 function closeModal(id){$("#"+id)?.classList.add("hidden")}
 function closeQuickMenu(){$("#quickAddMenu").classList.add("hidden")}
 function fillStaticOptions(){
-  $("#fCategory").innerHTML=categories.map(x=>`<option>${esc(x)}</option>`).join("");
   $("#finCategory").innerHTML='<option value="">Todas as categorias</option>'+categories.map(x=>`<option>${esc(x)}</option>`).join("");
+  updateFinanceCategoryOptions();
 }
 function renderAll(){fillAccountSelects();renderDashboard();renderProjects();renderStudies();renderVehicles();renderBooks();renderFinance();renderCalendar();renderNotes();renderPets();renderHabits();renderAlerts();updatePushUi()}
 function renderGlobalSearch(){
@@ -287,6 +304,7 @@ function renderGlobalSearch(){
   state.studySessions.filter(x=>`${x.subject} ${x.note||""}`.toLowerCase().includes(q)).slice(0,4).forEach(x=>results.push({kind:"Estudo",title:x.subject,sub:`${x.minutes} min`,action:`Frontier.goStudies()`}));
   state.books.filter(x=>`${x.title} ${x.author||""} ${x.category||""}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Livro",title:x.title,sub:`${x.author||"Autor não informado"} • ${x.status}`,action:`Frontier.openBookDetail('${x.id}')`}));
   state.habits.filter(x=>`${x.name} ${x.note||""}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Hábito",title:x.name,sub:`Sequência: ${habitStreak(x)} dia(s)`,action:`Frontier.openPagePublic('habits')`}));
+  state.debts.filter(x=>`${x.creditor||""} ${x.name||""} ${x.note||""}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Dívida",title:x.name||x.creditor,sub:`${x.creditor||""} • ${money(x.balance)}`,action:`Frontier.goDebt('${x.id}')`}));
   getCalendarEvents().filter(x=>`${x.title} ${x.type||""}`.toLowerCase().includes(q)).slice(0,4).forEach(x=>results.push({kind:"Agenda",title:x.title,sub:`${dateBR(x.date)} • ${x.type||""}`,action:`Frontier.goCalendar()` }));
   box.innerHTML=results.length?results.slice(0,12).map(r=>`<button class="search-result" onclick="${r.action}"><b>${esc(r.title)}</b><small>${r.kind} • ${esc(r.sub||"")}</small></button>`).join(""):'<div class="search-result"><small>Nada encontrado.</small></div>';box.classList.remove("hidden");
 }
@@ -295,7 +313,7 @@ function renderGlobalSearch(){
 function renderDashboard(){
   const empty=isStateEmpty();$("#dashboardEmpty").classList.toggle("hidden",!empty);$("#dashboardContent").classList.toggle("hidden",empty);if(empty)return;
   const active=state.projects.filter(p=>p.status!=="Concluído"),avg=state.projects.length?Math.round(state.projects.reduce((s,p)=>s+projectProgress(p),0)/state.projects.length):0,tot=financeTotals(state.finance),alerts=getAlerts();
-  $("#dashProjectCount").textContent=state.projects.length;$("#dashProjectSub").textContent=active.length+" em andamento";$("#dashProgress").textContent=avg+"%";$("#dashBalance").textContent=money(tot.income-tot.expense);$("#dashPetCount").textContent=state.pets.length;$("#dashPetSub").textContent=alerts.filter(a=>a.domain==="pet").length+" cuidados próximos";
+  $("#dashProjectCount").textContent=state.projects.length;$("#dashProjectSub").textContent=active.length+" em andamento";$("#dashProgress").textContent=avg+"%";$("#dashBalance").textContent=money(physicalBalanceTotal());$("#dashBalanceSub").textContent=`${money(availableBalanceTotal())} disponível após reservas`;$("#dashPetCount").textContent=state.pets.length;$("#dashPetSub").textContent=alerts.filter(a=>a.domain==="pet").length+" cuidados próximos";
   renderTodayDashboard();renderDashboardHabits();renderDashboardReview();
   renderDashboardCharts();
   const actions=[];
@@ -313,8 +331,8 @@ function renderDashboard(){
 }
 function renderDashboardCharts(){
   Charts.projectBars("dashProjectChart","dashProjectChartEmpty",state.projects,projectProgress);
-  Charts.expensePie("dashExpenseChart","dashExpenseChartEmpty",state.finance.filter(f=>isCurrentMonth(f.date)&&f.date<=today()));
-  Charts.cashFlow("dashCashChart","dashCashChartEmpty",state.finance.filter(f=>!f.date||f.date<=today()));
+  Charts.expensePie("dashExpenseChart","dashExpenseChartEmpty",state.finance.filter(f=>isCurrentMonth(f.date)&&isFinanceRealized(f)));
+  Charts.cashFlow("dashCashChart","dashCashChartEmpty",state.finance.filter(f=>isFinanceRealized(f)));
 }
 function stackItem(icon,title,sub){return `<div class="stack-item"><div><b>${icon} ${esc(title)}</b><small>${esc(sub||"")}</small></div></div>`}
 
@@ -350,27 +368,27 @@ function renderDashboardHabits(){
 function renderTodayDashboard(){
   const box=$("#dashboardToday"),badge=$("#todaySummaryBadge");if(!box)return;const items=[];
   getCalendarEvents().filter(e=>e.date===today()).forEach(e=>items.push({icon:e.type==="Financeiro"?"💵":"📅",title:e.title,sub:e.type||"Agenda"}));
-  state.finance.filter(f=>f.type==="expense"&&f.date===today()).forEach(f=>items.push({icon:"💵",title:f.description,sub:`Hoje • ${money(f.amount)}`}));
   state.projects.filter(p=>p.deadline===today()&&p.status!=="Concluído").forEach(p=>items.push({icon:"🧭",title:`Prazo: ${p.name}`,sub:p.category}));
   state.habits.filter(h=>habitDueOn(h)&&!habitDone(h.id)).forEach(h=>items.push({icon:h.icon||"✅",title:h.name,sub:"Hábito de hoje",habitId:h.id}));
+  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate===today()).forEach(d=>items.push({icon:"💳",title:`Parcela: ${d.name||d.creditor}`,sub:`${d.creditor} • ${money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)))}`}));
   const reading=state.books.find(b=>b.status==="Lendo");if(reading)items.push({icon:"📖",title:reading.title,sub:`Leitura atual • ${bookProgress(reading)}%`,kind:"reading"});
   const importantCount=items.filter(x=>x.kind!=="reading").length;badge.textContent=importantCount?`${importantCount} item(ns)`:"Tudo em ordem";
   box.innerHTML=items.length?items.slice(0,10).map(x=>x.habitId?`<button class="today-item action" onclick="Frontier.toggleHabitToday('${x.habitId}')"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><strong>Marcar</strong></button>`:`<div class="today-item"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div></div>`).join(""):'<div class="today-empty">✓ Nada urgente hoje. Aproveite o caminho.</div>'
 }
 function monthLabel(month){const [y,m]=month.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}
 function reviewForMonth(month){
-  const fin=state.finance.filter(f=>monthKey(f.date)===month&&f.date<=today()),ft=financeTotals(fin,true);
+  const fin=state.finance.filter(f=>monthKey(f.date)===month&&isFinanceRealized(f)),ft=financeTotals(fin,true);
   const studyMinutes=state.studySessions.filter(x=>monthKey(x.date)===month).reduce((a,x)=>a+Number(x.minutes||0),0);
   const completedBooks=state.books.filter(b=>b.endDate&&monthKey(b.endDate)===month&&b.status==="Concluído").length;
   const pages=state.books.reduce((sum,b)=>sum+(b.sessions||[]).filter(x=>monthKey(x.date)===month).reduce((a,x)=>a+Number(x.pages||0),0),0);
   const habit=habitMonthStats(month);
   let projectAdvance=0,projectCount=0;
   state.projects.forEach(p=>{const a=(p.progressHistory||[]).filter(x=>monthKey(x.date)===month);if(a.length>=2){projectAdvance+=Math.max(0,Number(a[a.length-1].progress||0)-Number(a[0].progress||0));projectCount++}});
-  return {income:ft.income,expense:ft.expense,reserve:ft.reserve,balance:ft.income-ft.expense,studyHours:studyMinutes/60,completedBooks,pages,habitRate:habit.rate,habitDone:habit.done,habitDue:habit.due,projectAdvance:projectCount?Math.round(projectAdvance/projectCount):0,projectCount}
+  const debtPaid=fin.filter(f=>f.sourceType==="debt"&&f.type==="expense").reduce((a,f)=>a+Number(f.amount||0),0),debtOutstanding=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").reduce((a,d)=>a+Number(d.balance||0),0);return {income:ft.income,expense:ft.expense,reserve:ft.reserve,balance:ft.income-ft.expense,studyHours:studyMinutes/60,completedBooks,pages,habitRate:habit.rate,habitDone:habit.done,habitDue:habit.due,projectAdvance:projectCount?Math.round(projectAdvance/projectCount):0,projectCount,debtPaid,debtOutstanding}
 }
 function renderDashboardReview(){const month=today().slice(0,7),r=reviewForMonth(month);$("#dashboardReviewMonth").textContent=monthLabel(month);$("#dashboardReview").innerHTML=`<div class="review-mini-grid"><div><small>Saldo</small><b>${money(r.balance)}</b></div><div><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div><small>Hábitos</small><b>${r.habitRate}%</b></div><div><small>Leitura</small><b>${r.pages} pág.</b></div></div>`}
 function openMonthlyReview(month=today().slice(0,7)){$("#reviewMonthInput").value=month;$("#monthlyReviewModal").classList.remove("hidden");renderMonthlyReviewModal()}
-function renderMonthlyReviewModal(){const month=$("#reviewMonthInput")?.value||today().slice(0,7),r=reviewForMonth(month),box=$("#monthlyReviewBody");if(!box)return;box.innerHTML=`<div class="review-hero"><span class="section-kicker">${esc(monthLabel(month).toUpperCase())}</span><h3>${r.balance>=0?"Mês positivo":"Mês de atenção"}</h3><p>${r.balance>=0?"Você fechou o período com saldo positivo entre entradas e saídas.":"As saídas passaram das entradas neste período."}</p></div><div class="review-grid"><div class="review-metric"><small>Entradas</small><b>${money(r.income)}</b></div><div class="review-metric"><small>Saídas</small><b>${money(r.expense)}</b></div><div class="review-metric"><small>Saldo</small><b>${money(r.balance)}</b></div><div class="review-metric"><small>Reservas</small><b>${money(r.reserve)}</b></div><div class="review-metric"><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div class="review-metric"><small>Páginas lidas</small><b>${r.pages}</b></div><div class="review-metric"><small>Livros concluídos</small><b>${r.completedBooks}</b></div><div class="review-metric"><small>Hábitos</small><b>${r.habitRate}%</b></div><div class="review-metric"><small>Avanço médio de projetos</small><b>+${r.projectAdvance}%</b></div></div><div class="review-note"><b>Resumo</b><p>Você cumpriu ${r.habitDone} de ${r.habitDue} hábitos previstos, estudou ${r.studyHours.toFixed(1).replace(".0","")}h e concluiu ${r.completedBooks} livro(s). O saldo financeiro do período foi ${money(r.balance)}.</p></div>`}
+function renderMonthlyReviewModal(){const month=$("#reviewMonthInput")?.value||today().slice(0,7),r=reviewForMonth(month),box=$("#monthlyReviewBody");if(!box)return;box.innerHTML=`<div class="review-hero"><span class="section-kicker">${esc(monthLabel(month).toUpperCase())}</span><h3>${r.balance>=0?"Mês positivo":"Mês de atenção"}</h3><p>${r.balance>=0?"Você fechou o período com saldo positivo entre entradas e saídas.":"As saídas passaram das entradas neste período."}</p></div><div class="review-grid"><div class="review-metric"><small>Entradas</small><b>${money(r.income)}</b></div><div class="review-metric"><small>Saídas</small><b>${money(r.expense)}</b></div><div class="review-metric"><small>Saldo</small><b>${money(r.balance)}</b></div><div class="review-metric"><small>Reservas</small><b>${money(r.reserve)}</b></div><div class="review-metric"><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div class="review-metric"><small>Páginas lidas</small><b>${r.pages}</b></div><div class="review-metric"><small>Livros concluídos</small><b>${r.completedBooks}</b></div><div class="review-metric"><small>Hábitos</small><b>${r.habitRate}%</b></div><div class="review-metric"><small>Avanço médio de projetos</small><b>+${r.projectAdvance}%</b></div><div class="review-metric"><small>Dívidas pagas</small><b>${money(r.debtPaid)}</b></div><div class="review-metric"><small>Saldo devedor</small><b>${money(r.debtOutstanding)}</b></div></div><div class="review-note"><b>Resumo</b><p>Você cumpriu ${r.habitDone} de ${r.habitDue} hábitos previstos, estudou ${r.studyHours.toFixed(1).replace(".0","")}h e concluiu ${r.completedBooks} livro(s). O saldo financeiro do período foi ${money(r.balance)}.</p></div>`}
 
 /* HABITS */
 function openHabitModal(id=""){
@@ -392,8 +410,21 @@ function renderHabits(){
 }
 
 /* PROJECTS */
+function projectLinkedReserveBalance(p){
+  if(!p?.id)return 0;
+  let allocated=0,used=0;
+  state.finance.forEach(f=>{
+    if(!isFinanceRealized(f))return;
+    if(f.type==="reserve"&&f.sourceType==="project"&&f.sourceId===p.id)allocated+=Number(f.amount||0);
+    if(f.type==="expense"&&f.reserveUse&&f.reserveSourceType==="project"&&f.reserveSourceId===p.id)used+=Number(f.amount||0);
+  });
+  return Math.max(0,Number((allocated-used).toFixed(2)))
+}
+function projectMoneyCurrent(p){return Number((Math.max(0,Number(p.current||0))+projectLinkedReserveBalance(p)).toFixed(2))}
+function projectTravelReserved(p){return Number((Math.max(0,Number(p.reserved||0))+projectLinkedReserveBalance(p)).toFixed(2))}
 function projectProgress(p){
-  if((p.trackMode==="money"||p.trackMode==="hours")&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(Number(p.current||0)/Number(p.target)*100)));
+  if(p.trackMode==="money"&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(projectMoneyCurrent(p)/Number(p.target)*100)));
+  if(p.trackMode==="hours"&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(Number(p.current||0)/Number(p.target)*100)));
   const all=[...(p.milestones||[]),...(p.tasks||[])];return all.length?Math.round(all.filter(x=>x.done).length/all.length*100):Number(p.manualProgress||0)
 }
 function projectHealth(p){
@@ -437,7 +468,7 @@ function wizardSpecificFields(){
 }
 function wizardTrackingFields(){
   const d=wizard.data,t=wizard.type;
-  if(t==="purchase")return `<div class="dynamic-panel"><h3>Meta financeira</h3><p class="muted">Comprar algo faz sentido ser acompanhado pelo valor.</p><div class="form-grid"><label>Valor estimado<input id="wpTarget" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.target!==undefined&&d.target!==""?money(d.target):""}"></label><label>Já reservado<input id="wpCurrent" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.current!==undefined&&d.current!==""?money(d.current):""}"></label></div></div>`;
+  if(t==="purchase")return `<div class="dynamic-panel"><h3>Meta financeira</h3><p class="muted">Comprar algo faz sentido ser acompanhado pelo valor.</p><div class="form-grid"><label>Valor estimado<input id="wpTarget" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.target!==undefined&&d.target!==""?money(d.target):""}"></label><label>Já reservado antes do Frontier<input id="wpCurrent" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.current!==undefined&&d.current!==""?money(d.current):""}"></label></div></div>`;
   if(t==="travel")return `<div class="dynamic-panel"><h3>Orçamento da viagem</h3><p class="muted">O progresso principal usa etapas; o dinheiro é acompanhado separadamente.</p><div class="form-grid"><label>Orçamento estimado<input id="wpBudget" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.budget!==undefined&&d.budget!==""?money(d.budget):""}"></label><label>Já reservado<input id="wpReserved" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00" value="${d.reserved!==undefined&&d.reserved!==""?money(d.reserved):""}"></label></div></div>`;
   if(t==="learning"||t==="career")return `<div class="dynamic-panel"><h3>Horas de dedicação</h3><p class="muted">Sem forçar valor financeiro onde ele não faz sentido.</p><div class="form-grid"><label>Meta de horas<input id="wpTarget" type="number" min="0" step="0.5" value="${d.target||""}"></label><label>Horas já realizadas<input id="wpCurrent" type="number" min="0" step="0.5" value="${d.current||""}"></label></div></div>`;
   return `<div class="dynamic-panel"><h3>Progresso por execução</h3><p class="muted">Este projeto será medido pelas etapas e tarefas concluídas.</p></div>`;
@@ -480,8 +511,8 @@ function openProjectDetail(id){
     <article class="card"><div class="card-head"><div><h3>Tarefas</h3></div></div>${renderCheckItems(p,"tasks")}</article>
     ${p.type==="travel"?renderTravelProject(p):""}
   </div><div class="detail-stack">
-    <article class="card"><h3>Acompanhamento</h3>${renderProjectMetrics(p)}${p.trackMode!=="tasks"?`<div class="mini-form"><input id="progressAdd" type="number" step="0.5" min="0" placeholder="${p.trackMode==="money"?"Adicionar valor":"Adicionar horas"}"><button class="btn secondary" onclick="Frontier.addProjectProgress('${p.id}')">Adicionar</button></div>`:""}</article>
-    <article class="card"><h3>Financeiro vinculado</h3><div class="metric-grid"><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div><div class="metric-box"><small>Saídas</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Reservas</small><b>${money(ft.reserve)}</b></div><div class="metric-box"><small>Saldo</small><b>${money(ft.income-ft.expense)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('project','${p.id}')">Registrar movimentação</button></article>
+    <article class="card"><h3>Acompanhamento</h3>${renderProjectMetrics(p)}${p.trackMode==="money"?`<button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectReserve('${p.id}')">Adicionar reserva para este projeto</button>`:p.trackMode==="hours"?`<div class="mini-form"><input id="progressAdd" type="number" step="0.5" min="0" placeholder="Adicionar horas"><button class="btn secondary" onclick="Frontier.addProjectProgress('${p.id}')">Adicionar</button></div>`:""}</article>
+    <article class="card"><h3>Financeiro vinculado</h3><div class="metric-grid"><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div><div class="metric-box"><small>Saídas</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Reservado agora</small><b>${money(projectLinkedReserveBalance(p))}</b></div><div class="metric-box"><small>Saldo</small><b>${money(ft.income-ft.expense)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('project','${p.id}')">Registrar movimentação</button></article>
     <article class="card"><h3>Status</h3><select class="wide-select" onchange="Frontier.changeProjectStatus('${p.id}',this.value)"><option ${p.status==="Planejando"?"selected":""}>Planejando</option><option ${p.status==="Em andamento"?"selected":""}>Em andamento</option><option ${p.status==="Pausado"?"selected":""}>Pausado</option><option ${p.status==="Concluído"?"selected":""}>Concluído</option></select><button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectEdit('${p.id}')">Editar projeto</button><button class="btn danger wide" style="margin-top:8px" onclick="Frontier.deleteProject('${p.id}')">Excluir projeto</button></article>
   </div></div>`;
   $("#projectDetailModal").classList.remove("hidden");drawProjectHistory(p)
@@ -490,7 +521,7 @@ function openProjectEdit(id){
   const p=state.projects.find(x=>x.id===id);if(!p)return;editingProjectId=id;
   const extraLabels=p.type==="purchase"?["O que deseja comprar?","Modelo / preferência"]:p.type==="learning"?["O que deseja aprender?","Nível / foco"]:p.type==="career"?["Concurso / objetivo","Área / cargo"]:["Informação adicional","Detalhe"];
   let tracking="";
-  if(p.trackMode==="money")tracking=`<label>Meta financeira<input id="peTarget" data-currency inputmode="decimal" value="${money(p.target)}"></label><label>Valor atual<input id="peCurrent" data-currency inputmode="decimal" value="${money(p.current)}"></label>`;
+  if(p.trackMode==="money")tracking=`<label>Meta financeira<input id="peTarget" data-currency inputmode="decimal" value="${money(p.target)}"></label><label>Valor inicial reservado<input id="peCurrent" data-currency inputmode="decimal" value="${money(p.current)}"></label>`;
   else if(p.trackMode==="hours")tracking=`<label>Meta de horas<input id="peTarget" type="number" step="0.5" min="0" value="${Number(p.target||0)}"></label><label>Horas atuais<input id="peCurrent" type="number" step="0.5" min="0" value="${Number(p.current||0)}"></label>`;
   else if(p.type==="travel")tracking=`<label>Orçamento<input id="peBudget" data-currency inputmode="decimal" value="${money(p.budget)}"></label><label>Valor reservado<input id="peReserved" data-currency inputmode="decimal" value="${money(p.reserved)}"></label>`;
   let specific="";
@@ -512,9 +543,9 @@ async function saveProjectEdit(e){
 }
 function renderCheckItems(p,key){const arr=p[key]||[];return arr.length?`<div class="${key==="milestones"?"timeline":"stack-list"}">${arr.map((x,i)=>key==="milestones"?`<div class="timeline-item"><label class="check-row"><input type="checkbox" ${x.done?"checked":""} onchange="Frontier.toggleProjectItem('${p.id}','${key}',${i})"><span>${esc(x.text)}</span></label></div>`:`<label class="stack-item check-row"><span><input type="checkbox" ${x.done?"checked":""} onchange="Frontier.toggleProjectItem('${p.id}','${key}',${i})"> ${esc(x.text)}</span></label>`).join("")}</div>`:'<p class="muted">Nenhum item cadastrado.</p>'}
 function renderProjectMetrics(p){
-  if(p.trackMode==="money")return `<div class="metric-grid"><div class="metric-box"><small>Já reservado</small><b>${money(p.current)}</b></div><div class="metric-box"><small>Meta</small><b>${money(p.target)}</b></div></div>`;
+  if(p.trackMode==="money"){const linked=projectLinkedReserveBalance(p),total=projectMoneyCurrent(p);return `<div class="metric-grid"><div class="metric-box"><small>Já reservado</small><b>${money(total)}</b></div><div class="metric-box"><small>Meta</small><b>${money(p.target)}</b></div></div>${linked>0?`<p class="muted" style="margin:10px 0 0">${money(linked)} vieram de reservas vinculadas no Financeiro.</p>`:""}`};
   if(p.trackMode==="hours")return `<div class="metric-grid"><div class="metric-box"><small>Horas realizadas</small><b>${Number(p.current||0)} h</b></div><div class="metric-box"><small>Meta</small><b>${Number(p.target||0)} h</b></div></div>`;
-  if(p.type==="travel")return `<div class="metric-grid"><div class="metric-box"><small>Orçamento</small><b>${money(p.budget)}</b></div><div class="metric-box"><small>Reservado</small><b>${money(p.reserved)}</b></div></div>`;
+  if(p.type==="travel")return `<div class="metric-grid"><div class="metric-box"><small>Orçamento</small><b>${money(p.budget)}</b></div><div class="metric-box"><small>Reservado</small><b>${money(projectTravelReserved(p))}</b></div></div>`;
   return `<div class="metric-grid"><div class="metric-box"><small>Progresso</small><b>${projectProgress(p)}%</b></div><div class="metric-box"><small>Itens concluídos</small><b>${[...(p.tasks||[]),...(p.milestones||[])].filter(x=>x.done).length}</b></div></div>`
 }
 function renderTravelProject(p){
@@ -526,6 +557,16 @@ function renderTravelProject(p){
   <div><h4>Datas</h4><div class="metric-grid"><div class="metric-box"><small>Saída</small><b>${dateBR(t.startDate)}</b></div><div class="metric-box"><small>Retorno</small><b>${dateBR(t.endDate)}</b></div></div></div></div></article>`
 }
 async function toggleProjectItem(id,key,i){const p=state.projects.find(x=>x.id===id);p[key][i].done=!p[key][i].done;p.updatedAt=new Date().toISOString();recordProjectSnapshot(p);await persist("projects",p);renderAll()}
+function openProjectReserve(id){
+  const p=state.projects.find(x=>x.id===id);if(!p)return;
+  openFinanceModal();
+  $("#fType").value="reserve";updateFinanceFormUi();
+  $("#fCategory").value="Projeto";onFinanceCategoryChange();
+  $("#fSourceType").value="project";fillFinanceSourceSelect(id);$("#fSourceId").value=id;
+  $("#fDescription").value=`Reserva — ${p.name}`;
+  if(Number(p.target||0)>0)$("#fReserveGoal").value=money(p.target);
+  updateFinanceFormUi();$("#fSourceId").value=id;updateFinanceDynamicHint()
+}
 async function addProjectProgress(id){const p=state.projects.find(x=>x.id===id),v=Number($("#progressAdd").value||0);if(v<=0)return;p.current=Number(p.current||0)+v;p.updatedAt=new Date().toISOString();recordProjectSnapshot(p);await persist("projects",p);renderAll();openProjectDetail(id)}
 async function changeProjectStatus(id,status){const p=state.projects.find(x=>x.id===id);p.status=status;p.updatedAt=new Date().toISOString();recordProjectSnapshot(p);await persist("projects",p);renderAll()}
 async function deleteProject(id){if(!confirm("Excluir este projeto? As movimentações financeiras vinculadas não serão apagadas automaticamente."))return;state.projects=state.projects.filter(x=>x.id!==id);await removePersist("projects",id);closeModal("projectDetailModal");renderAll();toast("Projeto excluído.")}
@@ -562,58 +603,391 @@ function simpleCanvas(c,height=255){const r=c.getBoundingClientRect(),dpr=window
 function drawSimpleBars(id,emptyId,entries,suffix=""){const c=$("#"+id),e=$("#"+emptyId),has=entries.length>0;c.classList.toggle("hidden",!has);e.classList.toggle("hidden",has);if(!has)return;const {ctx,w,h}=simpleCanvas(c,255),left=95,right=16,top=16,bottom=16,pw=w-left-right,rowH=Math.max(22,(h-top-bottom)/entries.length),max=Math.max(1,...entries.map(x=>x[1]));ctx.font="10px system-ui";entries.forEach(([label,val],i)=>{const y=top+i*rowH+3,bw=val/max*pw;ctx.fillStyle="#baa58f";ctx.textAlign="right";ctx.fillText(String(label).slice(0,16),left-8,y+12);ctx.fillStyle="#a65f3d";ctx.fillRect(left,y,bw,13);ctx.fillStyle="#e8d7c4";ctx.textAlign="left";ctx.fillText(`${Number(val).toFixed(1).replace(".0","")}${suffix}`,Math.min(left+bw+6,w-35),y+11)})}
 
 /* FINANCE */
-function financeTotals(arr,includeFuture=false){const base=(arr||[]).filter(f=>includeFuture||!f.date||f.date<=today());return base.reduce((a,f)=>{a[f.type]=(a[f.type]||0)+Number(f.amount||0);return a},{income:0,expense:0,reserve:0})}
-function accountBalance(a){const t=financeTotals(state.finance.filter(f=>f.accountId===a.id));return Number(a.initial||0)+t.income-t.expense}
+function isFinanceRealized(f,includeFuture=false){
+  return !!f&&f.status!=="planned"&&(includeFuture||!f.date||f.date<=today())
+}
+function financeTotals(arr,includeFuture=false){
+  const base=(arr||[]).filter(f=>isFinanceRealized(f,includeFuture));
+  return base.reduce((a,f)=>{
+    if(f.type==="income"||f.type==="expense"||f.type==="reserve")a[f.type]+=Number(f.amount||0);
+    return a
+  },{income:0,expense:0,reserve:0})
+}
+function reserveKey(accountId,target,sourceType="",sourceId=""){return `${accountId||""}|||${String(target||"").trim().toLowerCase()}|||${sourceType||""}|||${sourceId||""}`}
+function reserveBuckets(entries=state.finance){
+  const map=new Map();
+  const ensure=(accountId,target,sourceType="",sourceId="")=>{
+    const clean=String(target||"Reserva").trim()||"Reserva",key=reserveKey(accountId,clean,sourceType,sourceId);
+    if(!map.has(key))map.set(key,{key,accountId:accountId||"",target:clean,sourceType:sourceType||"",sourceId:sourceId||"",allocated:0,used:0,balance:0,goal:0});
+    return map.get(key)
+  };
+  (entries||[]).forEach(f=>{
+    if(!isFinanceRealized(f))return;
+    if(f.type==="reserve"){
+      const b=ensure(f.accountId,f.reserveTarget||f.description||f.category||"Reserva",f.sourceType||"",f.sourceId||"");
+      b.allocated+=Number(f.amount||0);b.goal=Math.max(b.goal,Number(f.reserveGoal||0))
+    }else if(f.type==="expense"&&(f.reserveUse||f.reserveAccountId)&&f.reserveTarget){
+      const b=ensure(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType||"",f.reserveSourceId||"");
+      b.used+=Number(f.amount||0)
+    }
+  });
+  return [...map.values()].map(b=>({...b,balance:Math.max(0,Number((b.allocated-b.used).toFixed(2)))}))
+}
+function reserveBucketByKey(key,entries=state.finance){return reserveBuckets(entries).find(b=>b.key===key)||null}
+function reserveAvailableForKey(key,excludeEntryId=""){return reserveBucketByKey(key,state.finance.filter(f=>f.id!==excludeEntryId))?.balance||0}
+function reservedBalanceForAccount(accountId){return reserveBuckets().filter(b=>b.accountId===accountId).reduce((a,b)=>a+b.balance,0)}
+function reservedTotal(){return reserveBuckets().reduce((a,b)=>a+b.balance,0)}
+function accountBalance(a){
+  let balance=Number(a.initial||0);
+  state.finance.forEach(f=>{
+    if(!isFinanceRealized(f))return;
+    const amount=Number(f.amount||0);
+    if(f.type==="income"&&f.accountId===a.id)balance+=amount;
+    else if(f.type==="expense"&&f.accountId===a.id)balance-=amount;
+    else if(f.type==="transfer"){
+      if(f.accountId===a.id)balance-=amount;
+      if(f.toAccountId===a.id)balance+=amount
+    }
+  });
+  return Number(balance.toFixed(2))
+}
+function physicalBalanceTotal(){
+  const initial=state.accounts.reduce((a,x)=>a+Number(x.initial||0),0),t=financeTotals(state.finance);
+  return Number((initial+t.income-t.expense).toFixed(2))
+}
+function availableBalance(a){return Number((accountBalance(a)-reservedBalanceForAccount(a.id)).toFixed(2))}
+function availableBalanceTotal(){return Number((physicalBalanceTotal()-reservedTotal()).toFixed(2))}
+function setFieldLabelText(id,text){
+  const label=$("#"+id);if(!label)return;
+  const node=[...label.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+  if(node)node.textContent=text;else label.prepend(document.createTextNode(text))
+}
+function showFinanceField(id,show){$("#"+id)?.classList.toggle("hidden",!show)}
+function financeTypeLabel(type){return type==="income"?"Entrada":type==="expense"?"Saída":type==="reserve"?"Reserva":type==="transfer"?"Transferência":"Movimentação"}
+function financeStatusLabel(f){
+  const planned=f?.status==="planned";
+  if(f?.type==="income")return planned?"Prevista":"Recebida";
+  if(f?.type==="expense")return planned?"Prevista":"Paga";
+  if(f?.type==="reserve")return planned?"Planejada":"Reservada";
+  if(f?.type==="transfer")return planned?"Agendada":"Concluída";
+  return planned?"Prevista":"Realizada"
+}
+function updateFinanceStatusOptions(){
+  const type=$("#fType")?.value||"expense",current=$("#fStatus")?.value||"completed";
+  const labels=type==="income"?["Recebida","Prevista"]:type==="expense"?["Paga","Prevista"]:type==="reserve"?["Reservada","Planejada"]:["Concluída","Agendada"];
+  $("#fStatus").innerHTML=`<option value="completed">${labels[0]}</option><option value="planned">${labels[1]}</option>`;
+  $("#fStatus").value=current==="planned"?"planned":"completed"
+}
+function updateFinanceCategoryOptions(selected=""){
+  const type=$("#fType")?.value||"expense",list=financeCategories[type]||financeCategories.expense,current=selected||$("#fCategory")?.value||"";
+  if($("#fCategory")){
+    $("#fCategory").innerHTML=list.map(x=>`<option>${esc(x)}</option>`).join("");
+    $("#fCategory").value=list.includes(current)?current:list[0]
+  }
+}
+function financeSourceOptions(type=$("#fType")?.value||"expense"){
+  if(type==="expense")return [["manual","Geral"],["project","Projeto"],["study","Estudos"],["travel","Viagem"],["pet","Animal"],["vehicle","Veículo"],["book","Livro"],["debt","Dívida"]];
+  if(type==="income")return [["manual","Sem destinação"],["project","Projeto"],["study","Estudos"],["travel","Viagem"]];
+  if(type==="reserve")return [["manual","Sem vínculo"],["project","Projeto"],["study","Estudos"],["travel","Viagem"],["vehicle","Veículo"]];
+  return [["manual","Geral"]]
+}
+function fillFinanceSourceTypeOptions(preferred=""){
+  const select=$("#fSourceType");if(!select)return;
+  const current=preferred||select.value||"manual",opts=financeSourceOptions();
+  select.innerHTML=opts.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("");
+  select.value=opts.some(x=>x[0]===current)?current:"manual"
+}
+function financeUiSourceType(f){
+  if(f?.linkKind==="study"||f?.linkKind==="travel")return f.linkKind;
+  if(f?.sourceType==="project"){
+    const p=state.projects.find(x=>x.id===f.sourceId);
+    if(p?.type==="learning"||p?.type==="career")return "study";
+    if(p?.type==="travel")return "travel"
+  }
+  return f?.sourceType||"manual"
+}
+function fillFinanceSourceSelect(preferred=""){
+  const type=$("#fSourceType")?.value||"manual";let items=[];
+  if(type==="project")items=state.projects.filter(p=>!["learning","career","travel"].includes(p.type)).map(p=>[p.id,p.name]);
+  if(type==="study")items=studyProjects().map(p=>[p.id,p.name]);
+  if(type==="travel")items=state.projects.filter(p=>p.type==="travel").map(p=>[p.id,p.name]);
+  if(type==="pet")items=state.pets.map(p=>[p.id,p.name]);
+  if(type==="vehicle")items=state.vehicles.map(v=>[v.id,v.name]);
+  if(type==="book")items=state.books.map(b=>[b.id,b.title]);
+  if(type==="debt")items=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").map(d=>[d.id,d.name||d.creditor]);
+  const current=preferred||$("#fSourceId")?.value||"";
+  $("#fSourceId").innerHTML='<option value="">Nenhum</option>'+items.map(([id,name])=>`<option value="${id}">${esc(name)}</option>`).join("");
+  if(items.some(x=>x[0]===current))$("#fSourceId").value=current
+}
+function financeSourceName(type,id){
+  if(type==="project")return state.projects.find(p=>p.id===id)?.name||"Projeto removido";
+  if(type==="pet")return state.pets.find(p=>p.id===id)?.name||"Animal removido";
+  if(type==="vehicle")return state.vehicles.find(v=>v.id===id)?.name||"Veículo removido";
+  if(type==="book")return state.books.find(b=>b.id===id)?.title||"Livro removido";
+  if(type==="debt")return state.debts.find(d=>d.id===id)?.name||state.debts.find(d=>d.id===id)?.creditor||"Dívida removida";
+  return ""
+}
+function fillReserveTargetOptions(){
+  const suggestions=[...new Set([...reserveDefaultTargets,...reserveBuckets().map(b=>b.target)])];
+  if($("#reserveTargetSuggestions"))$("#reserveTargetSuggestions").innerHTML=suggestions.map(x=>`<option value="${esc(x)}"></option>`).join("");
+  const current=$("#fUseReserveTarget")?.value||"";
+  const buckets=reserveBuckets().filter(b=>b.balance>0.009);
+  if($("#fUseReserveTarget")){
+    $("#fUseReserveTarget").innerHTML='<option value="">Não usar reserva</option>'+buckets.map(b=>{const acc=state.accounts.find(a=>a.id===b.accountId)?.name||"Sem conta";const linked=b.sourceType&&b.sourceId?` • ${financeSourceName(b.sourceType,b.sourceId)}`:"";return `<option value="${esc(b.key)}">${esc(b.target)}${esc(linked)} — ${money(b.balance)} (${esc(acc)})</option>`}).join("");
+    if(buckets.some(b=>b.key===current))$("#fUseReserveTarget").value=current
+  }
+}
+function fillDebtAccountSelects(){
+  const options=state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  const debtAccount=$("#debtAccount"),paymentAccount=$("#debtPaymentAccount");
+  if(debtAccount){const current=debtAccount.value||"";debtAccount.innerHTML='<option value="">Sem conta específica</option>'+options;if(state.accounts.some(a=>a.id===current))debtAccount.value=current}
+  if(paymentAccount){const current=paymentAccount.value||"";paymentAccount.innerHTML='<option value="">Sem conta específica</option>'+options;if(state.accounts.some(a=>a.id===current))paymentAccount.value=current}
+}
 function fillAccountSelects(){
-  $("#fAccount").innerHTML='<option value="">Sem conta específica</option>'+state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  $("#finAccount").innerHTML='<option value="">Todas as contas</option>'+state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  fillFinanceSourceSelect()
+  const options=state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  const fAccount=$("#fAccount"),fToAccount=$("#fToAccount"),finAccount=$("#finAccount");
+  const currentAccount=fAccount?.value||"",currentTo=fToAccount?.value||"";
+  if(fAccount){fAccount.innerHTML='<option value="">Sem conta específica</option>'+options;if(state.accounts.some(a=>a.id===currentAccount))fAccount.value=currentAccount}
+  if(fToAccount){fToAccount.innerHTML='<option value="">Selecione a conta</option>'+options;if(state.accounts.some(a=>a.id===currentTo))fToAccount.value=currentTo}
+  if(finAccount)finAccount.innerHTML='<option value="">Todas as contas</option>'+options;
+  fillDebtAccountSelects();
+  fillReserveTargetOptions();
+  if($("#fSourceType"))fillFinanceSourceSelect()
 }
 function openAccountModal(){$("#accountModal").classList.remove("hidden");$("#aName").value="";$("#aInitial").value=money(0)}
 async function saveAccount(e){e.preventDefault();const a={id:uid("acc"),name:$("#aName").value.trim(),type:$("#aType").value,initial:parseMoney($("#aInitial").value),color:$("#aColor").value,createdAt:new Date().toISOString()};state.accounts.push(a);await persist("accounts",a);closeModal("accountModal");renderAll();toast("Conta criada.")}
+function updateFinanceDynamicHint(){
+  const type=$("#fType")?.value||"expense",box=$("#financeDynamicHint");if(!box)return;
+  let text="";
+  if(type==="income")text="Entrada é dinheiro novo que entrou. A destinação é opcional e não cria um segundo lançamento.";
+  else if(type==="expense")text="Saída é dinheiro realmente gasto. Se vincular a uma dívida, o saldo devedor será atualizado automaticamente.";
+  else if(type==="reserve")text="Reserva separa dinheiro que continua sendo seu. Escolha a finalidade; se vincular a um projeto, essa reserva também atualiza automaticamente a meta financeira dele.";
+  else text="Transferência apenas move dinheiro entre suas contas. Não conta como entrada nem como saída.";
+  const key=$("#fUseReserveTarget")?.value||"",b=key?reserveBucketByKey(key):null;
+  if(type==="expense"&&b)text+=` Você está usando a reserva “${b.target}”, com ${money(b.balance)} disponíveis.`;
+  box.textContent=text
+}
+function updateFinanceFormUi(){
+  const type=$("#fType")?.value||"expense";
+  updateFinanceCategoryOptions();updateFinanceStatusOptions();fillFinanceSourceTypeOptions($("#fSourceType")?.value);fillFinanceSourceSelect();fillReserveTargetOptions();
+  const transfer=type==="transfer",reserve=type==="reserve",expense=type==="expense",reserveLinked=reserve&&$("#fSourceType").value!=="manual";
+  const reserveNeedsName=reserve&&!reserveLinked&&["Outro","Compra"].includes($("#fCategory").value);
+  showFinanceField("fCategoryLabel",!transfer);showFinanceField("fToAccountLabel",transfer);showFinanceField("fSourceTypeLabel",!transfer&&!reserve);showFinanceField("fSourceIdLabel",!transfer&&$("#fSourceType").value!=="manual");
+  showFinanceField("fReserveTargetLabel",reserveNeedsName);showFinanceField("fReserveGoalLabel",reserve);showFinanceField("fUseReserveLabel",expense&&reserveBuckets().some(b=>b.balance>0.009));showFinanceField("fNatureLabel",!transfer);
+  setFieldLabelText("fCategoryLabel",reserve?"Finalidade da reserva":"Categoria");
+  setFieldLabelText("fAccountLabel",type==="income"?"Conta que recebeu":type==="expense"?"Conta de pagamento":type==="reserve"?"Conta onde o dinheiro ficará":"Conta de origem");
+  setFieldLabelText("fSourceTypeLabel",type==="income"?"Destinação (opcional)":"Relacionar gasto a");
+  const sourceLabels={project:"Projeto",study:"Projeto de estudos",travel:"Projeto de viagem",vehicle:"Veículo",pet:"Animal",book:"Livro",debt:"Dívida"};
+  setFieldLabelText("fSourceIdLabel",reserve?(sourceLabels[$("#fSourceType").value]||"Vincular a"):"Vincular a");
+  if(transfer){$("#fNature").value="single";$("#fCategory").value="Transferência"}
+  updateFinanceRecurrenceUi();updateFinanceDynamicHint()
+}
+function onFinanceCategoryChange(){
+  const type=$("#fType").value,cat=$("#fCategory").value;let source="";
+  if(type==="expense")source={"Animais":"pet","Veículos":"vehicle","Dívidas":"debt","Educação":"study","Viagem":"travel","Projetos":"project","Livros":"book"}[cat]||"";
+  if(type==="reserve")source={"Estudos":"study","Viagem":"travel","Veículo":"vehicle","Projeto":"project"}[cat]||"";
+  if(type==="expense"||type==="reserve"){fillFinanceSourceTypeOptions(source||"manual");$("#fSourceType").value=source||"manual";fillFinanceSourceSelect();showFinanceField("fSourceIdLabel",!!source)}
+  if(type==="reserve"&&!["Outro","Compra"].includes(cat))$("#fReserveTarget").value="";
+  updateFinanceFormUi()
+}
+function onReserveUseChange(){
+  const b=reserveBucketByKey($("#fUseReserveTarget").value);
+  if(b?.accountId&&state.accounts.some(a=>a.id===b.accountId))$("#fAccount").value=b.accountId;
+  updateFinanceDynamicHint()
+}
 function openFinanceModal(sourceType="manual",sourceId=""){
-  editingFinanceId=null;$("#financeForm").reset();$("#financeModalTitle").textContent="Nova movimentação";$("#financeSubmitBtn").textContent="Salvar";$("#fNature").disabled=false;$("#fInstallments").disabled=false;$("#fDate").value=today();$("#fInstallments").value=1;$("#fNature").value="single";$("#fRecurring").value="monthly";$("#fRepeatCount").value=12;$("#fSourceType").value=sourceType;fillFinanceSourceSelect();$("#fSourceId").value=sourceId||"";updateFinanceRecurrenceUi();$("#financeModal").classList.remove("hidden")
+  editingFinanceId=null;$("#financeForm").reset();$("#financeModalTitle").textContent="Nova movimentação";$("#financeSubmitBtn").textContent="Salvar";$("#fType").disabled=false;$("#fNature").disabled=false;$("#fInstallments").disabled=false;
+  $("#fType").value="expense";$("#fDate").value=today();$("#fStatus").value="completed";$("#fInstallments").value=1;$("#fNature").value="single";$("#fRecurring").value="monthly";$("#fRepeatCount").value=12;$("#fReserveGoal").value="";
+  updateFinanceFormUi();
+  let uiSource=sourceType||"manual";
+  if(sourceType==="project"&&sourceId){const p=state.projects.find(x=>x.id===sourceId);if(p?.type==="learning"||p?.type==="career")uiSource="study";else if(p?.type==="travel")uiSource="travel"}
+  fillFinanceSourceTypeOptions(uiSource);$("#fSourceType").value=financeSourceOptions("expense").some(x=>x[0]===uiSource)?uiSource:"manual";fillFinanceSourceSelect(sourceId);$("#fSourceId").value=sourceId||"";
+  showFinanceField("fSourceIdLabel",$("#fSourceType").value!=="manual");updateFinanceDynamicHint();$("#financeModal").classList.remove("hidden")
 }
 function editFinance(id){
   const f=state.finance.find(x=>x.id===id);if(!f)return;editingFinanceId=id;$("#financeForm").reset();$("#financeModalTitle").textContent="Editar movimentação";$("#financeSubmitBtn").textContent="Salvar alterações";
-  $("#fType").value=f.type;$("#fAmount").value=money(f.amount);$("#fDescription").value=f.description||"";$("#fCategory").value=f.category||categories[0];$("#fDate").value=f.date||today();$("#fAccount").value=f.accountId||"";$("#fSourceType").value=f.sourceType||"manual";fillFinanceSourceSelect();$("#fSourceId").value=f.sourceId||"";$("#fNote").value=f.note||"";$("#fInstallments").value=1;$("#fNature").value="single";$("#fInstallments").disabled=true;$("#fNature").disabled=true;updateFinanceRecurrenceUi();$("#financeModal").classList.remove("hidden")
-}
-function fillFinanceSourceSelect(){
-  const type=$("#fSourceType").value;let html='<option value="">Nenhum</option>';
-  if(type==="project")html+=state.projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
-  if(type==="pet")html+=state.pets.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
-  if(type==="vehicle")html+=state.vehicles.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join("");
-  if(type==="book")html+=state.books.map(b=>`<option value="${b.id}">${esc(b.title)}</option>`).join("");
-  $("#fSourceId").innerHTML=html
+  $("#fType").value=f.type||"expense";$("#fType").disabled=false;updateFinanceFormUi();updateFinanceCategoryOptions(f.category||"");$("#fCategory").value=f.category||$("#fCategory").value;
+  $("#fAmount").value=money(f.amount);$("#fDescription").value=f.description||"";$("#fDate").value=f.date||today();$("#fStatus").value=f.status==="planned"?"planned":"completed";updateFinanceStatusOptions();$("#fAccount").value=f.accountId||"";$("#fToAccount").value=f.toAccountId||"";
+  const uiSource=financeUiSourceType(f);fillFinanceSourceTypeOptions(uiSource);$("#fSourceType").value=uiSource;fillFinanceSourceSelect(f.sourceId||"");$("#fSourceId").value=f.sourceId||"";
+  $("#fReserveTarget").value=f.type==="reserve"?(f.reserveTarget||""):"";$("#fReserveGoal").value=f.reserveGoal?money(f.reserveGoal):"";
+  fillReserveTargetOptions();if(f.type==="expense"&&f.reserveTarget){const key=reserveKey(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType||"",f.reserveSourceId||"");$("#fUseReserveTarget").value=key}
+  $("#fNote").value=f.note||"";$("#fInstallments").value=1;$("#fNature").value=f.recurring?"recurring":"single";$("#fNature").disabled=true;$("#fInstallments").disabled=true;updateFinanceFormUi();$("#fNature").disabled=true;$("#fInstallments").disabled=true;
+  $("#financeModal").classList.remove("hidden")
 }
 function updateFinanceRecurrenceUi(){
-  const recurring=$("#fNature")?.value==="recurring";$("#fRecurringGroup")?.classList.toggle("hidden",!recurring);if($("#fInstallmentsLabel"))$("#fInstallmentsLabel").classList.toggle("hidden",recurring);if($("#fInstallments"))$("#fInstallments").disabled=recurring||!!editingFinanceId
+  const type=$("#fType")?.value||"expense",recurring=type!=="transfer"&&$("#fNature")?.value==="recurring";
+  $("#fRecurringGroup")?.classList.toggle("hidden",!recurring);
+  const showInstallments=type==="expense"&&!recurring&&!editingFinanceId;
+  showFinanceField("fInstallmentsLabel",showInstallments);
+  if($("#fInstallments"))$("#fInstallments").disabled=!showInstallments||!!editingFinanceId
+}
+function financeFormPayload(amount,description,date){
+  const type=$("#fType").value,uiSource=type==="transfer"?"manual":$("#fSourceType").value||"manual",selectedSourceId=uiSource==="manual"?"":$("#fSourceId").value,hasLink=!!selectedSourceId,sourceType=hasLink?(uiSource==="study"||uiSource==="travel"?"project":uiSource):"manual";
+  const payload={type,amount:Number(amount.toFixed(2)),description,category:type==="transfer"?"Transferência":$("#fCategory").value,date,status:$("#fStatus").value==="planned"?"planned":"completed",accountId:$("#fAccount").value,toAccountId:type==="transfer"?$("#fToAccount").value:"",sourceType,sourceId:hasLink?selectedSourceId:"",linkKind:hasLink&&(uiSource==="study"||uiSource==="travel")?uiSource:"",note:$("#fNote").value.trim()};
+  if(type==="reserve"){
+    const linkedName=hasLink?financeSourceName(sourceType,selectedSourceId):"";
+    payload.reserveTarget=linkedName||$("#fReserveTarget").value.trim()||payload.category;payload.reserveGoal=Number(parseMoney($("#fReserveGoal").value).toFixed(2))
+  }
+  if(type==="expense"&&$("#fUseReserveTarget").value){const b=reserveBucketByKey($("#fUseReserveTarget").value);if(b){payload.reserveUse=true;payload.reserveTarget=b.target;payload.reserveAccountId=b.accountId;payload.reserveKey=b.key;payload.reserveSourceType=b.sourceType||"";payload.reserveSourceId=b.sourceId||""}}
+  return payload
+}
+function validateFinancePayload(payload,excludeEntryId=""){
+  if(payload.type==="transfer"){
+    if(!payload.accountId||!payload.toAccountId){toast("Escolha a conta de origem e a conta de destino.","error");return false}
+    if(payload.accountId===payload.toAccountId){toast("A conta de origem e destino precisam ser diferentes.","error");return false}
+  }
+  if(payload.type==="reserve"&&$("#fSourceType").value!=="manual"&&!$("#fSourceId").value){toast("Selecione a qual item esta reserva será vinculada.","error");return false}
+  if(payload.type==="reserve"&&!payload.reserveTarget){toast("Informe a finalidade da reserva.","error");return false}
+  if(payload.type==="expense"&&$("#fSourceType").value==="debt"&&!$("#fSourceId").value){toast("Selecione qual dívida será paga.","error");return false}
+  if(payload.type==="expense"&&payload.reserveUse){
+    const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
+    if(payload.status!=="planned"&&payload.amount>available+0.009){toast(`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");return false}
+  }
+  return true
+}
+function financeOccurrenceStatus(requested,date){return requested==="planned"||String(date||"")>today()?"planned":"completed"}
+function makeFinanceEntry(payload,extra={}){return {id:uid("fin"),...payload,...extra,createdAt:new Date().toISOString()}}
+async function syncDebtAfterFinanceChanges(ids=[]){const unique=[...new Set(ids.filter(Boolean))];if(unique.length&&typeof recomputeDebtIds==="function")await recomputeDebtIds(unique)}
+function financeAffectedProjectIds(f){return [...new Set([f?.sourceType==="project"?f.sourceId:"",f?.reserveSourceType==="project"?f.reserveSourceId:""].filter(Boolean))]}
+async function syncProjectsAfterFinanceChanges(ids=[]){
+  const unique=[...new Set(ids.filter(Boolean))];
+  for(const id of unique){const p=state.projects.find(x=>x.id===id);if(!p)continue;recordProjectSnapshot(p);p.updatedAt=new Date().toISOString();await persist("projects",p)}
 }
 async function saveFinanceEntry(e){
-  e.preventDefault();const amount=parseMoney($("#fAmount").value),description=$("#fDescription").value.trim(),date=$("#fDate").value||today();if(amount<=0||!description)return;
-  if(editingFinanceId){const f=state.finance.find(x=>x.id===editingFinanceId);if(!f)return;Object.assign(f,{type:$("#fType").value,amount:Number(amount.toFixed(2)),description,category:$("#fCategory").value,date,accountId:$("#fAccount").value,sourceType:$("#fSourceType").value,sourceId:$("#fSourceId").value,note:$("#fNote").value.trim(),updatedAt:new Date().toISOString()});await persist("finance",f);editingFinanceId=null;closeModal("financeModal");renderAll();toast("Movimentação atualizada.");return}
-  const nature=$("#fNature").value,installments=Math.max(1,Number($("#fInstallments").value||1)),recurring=$("#fRecurring").value,repeatCount=Math.max(2,Math.min(60,Number($("#fRepeatCount").value||12))),entries=[];
+  e.preventDefault();const amount=parseMoney($("#fAmount").value),description=$("#fDescription").value.trim(),date=$("#fDate").value||today();if(amount<=0||!description){toast("Informe uma descrição e um valor válido.","error");return}
+  const payload=financeFormPayload(amount,description,date);if(!validateFinancePayload(payload,editingFinanceId||""))return;
+  if(editingFinanceId){
+    const f=state.finance.find(x=>x.id===editingFinanceId);if(!f)return;const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
+    Object.assign(f,payload,{updatedAt:new Date().toISOString()});await persist("finance",f);const newDebt=f.sourceType==="debt"?f.sourceId:"";await syncDebtAfterFinanceChanges([oldDebt,newDebt]);await syncProjectsAfterFinanceChanges([...oldProjects,...financeAffectedProjectIds(f)]);
+    editingFinanceId=null;closeModal("financeModal");renderAll();toast("Movimentação atualizada.");return
+  }
+  const type=payload.type,nature=type==="transfer"?"single":$("#fNature").value,installments=type==="expense"?Math.max(1,Number($("#fInstallments").value||1)):1,recurring=$("#fRecurring").value,repeatCount=Math.max(2,Math.min(60,Number($("#fRepeatCount").value||12))),entries=[];
   if(nature==="recurring"){
-    const groupId=uid("rec");for(let i=0;i<repeatCount;i++){const occurrenceDate=recurring==="weekly"?addDays(date,i*7):recurring==="yearly"?addYears(date,i):addMonths(date,i);entries.push(makeFinanceEntry(amount,description,occurrenceDate,{groupId,recurring,occurrence:i+1,occurrences:repeatCount,nature:"recurring"}))}
-  }else if(installments>1){const part=amount/installments,groupId=uid("grp");for(let i=0;i<installments;i++)entries.push(makeFinanceEntry(part,`${description} (${i+1}/${installments})`,addMonths(date,i),{groupId,installment:i+1,installments,nature:"single"}))}
-  else entries.push(makeFinanceEntry(amount,description,date,{nature:"single"}));
-  state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
+    const groupId=uid("rec");for(let i=0;i<repeatCount;i++){const occurrenceDate=recurring==="weekly"?addDays(date,i*7):recurring==="yearly"?addYears(date,i):addMonths(date,i);entries.push(makeFinanceEntry({...payload,date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)},{groupId,recurring,occurrence:i+1,occurrences:repeatCount,nature:"recurring"}))}
+  }else if(installments>1){
+    const part=amount/installments,groupId=uid("grp");for(let i=0;i<installments;i++){const occurrenceDate=addMonths(date,i);entries.push(makeFinanceEntry({...payload,amount:Number(part.toFixed(2)),description:`${description} (${i+1}/${installments})`,date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)},{groupId,installment:i+1,installments,nature:"single"}))}
+  }else entries.push(makeFinanceEntry({...payload,status:financeOccurrenceStatus(payload.status,date)},{nature:"single"}));
+  state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);await syncDebtAfterFinanceChanges(entries.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));await syncProjectsAfterFinanceChanges(entries.flatMap(financeAffectedProjectIds));closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
 }
-function makeFinanceEntry(amount,description,date,extra){return {id:uid("fin"),type:$("#fType").value,amount:Number(amount.toFixed(2)),description,category:$("#fCategory").value,date,accountId:$("#fAccount").value,sourceType:$("#fSourceType").value,sourceId:$("#fSourceId").value,note:$("#fNote").value.trim(),...extra,createdAt:new Date().toISOString()}}
 function filteredFinance(){
-  const q=$("#finSearch").value.toLowerCase(),type=$("#finType").value,cat=$("#finCategory").value,acc=$("#finAccount").value,nature=$("#finNature").value,month=$("#finMonth").value;
-  return state.finance.filter(f=>(!q||`${f.description} ${f.category} ${financeSourceLabel(f)}`.toLowerCase().includes(q))&&(!type||f.type===type)&&(!cat||f.category===cat)&&(!acc||f.accountId===acc)&&(!nature||(nature==="recurring"?!!f.recurring:!f.recurring))&&(!month||monthKey(f.date)===month))
+  const q=$("#finSearch").value.toLowerCase(),type=$("#finType").value,cat=$("#finCategory").value,acc=$("#finAccount").value,nature=$("#finNature").value,status=$("#finStatus")?.value||"",month=$("#finMonth").value;
+  return state.finance.filter(f=>(!q||`${f.description} ${f.category} ${financeSourceLabel(f)} ${f.reserveTarget||""}`.toLowerCase().includes(q))&&(!type||f.type===type)&&(!cat||f.category===cat)&&(!acc||f.accountId===acc||f.toAccountId===acc)&&(!nature||(nature==="recurring"?!!f.recurring:!f.recurring))&&(!status||(status==="planned"?f.status==="planned":f.status!=="planned"))&&(!month||monthKey(f.date)===month))
 }
-function financeSourceLabel(f){if(f.sourceType==="project")return "Projeto: "+(state.projects.find(p=>p.id===f.sourceId)?.name||"removido");if(f.sourceType==="pet")return "Animal: "+(state.pets.find(p=>p.id===f.sourceId)?.name||"removido");if(f.sourceType==="vehicle")return "Veículo: "+(state.vehicles.find(v=>v.id===f.sourceId)?.name||"removido");if(f.sourceType==="book")return "Livro: "+(state.books.find(b=>b.id===f.sourceId)?.title||"removido");return "Geral"}
-function financeAccountLabel(f){return state.accounts.find(a=>a.id===f.accountId)?.name||"—"}
+function financeSourceLabel(f){
+  if(f.type==="transfer")return "Entre contas";
+  if(f.sourceType==="project"){const p=state.projects.find(p=>p.id===f.sourceId);const kind=f.linkKind==="study"?"Estudos":f.linkKind==="travel"?"Viagem":"Projeto";return `${kind}: ${p?.name||"removido"}`}
+  if(f.sourceType==="pet")return "Animal: "+(state.pets.find(p=>p.id===f.sourceId)?.name||"removido");
+  if(f.sourceType==="vehicle")return "Veículo: "+(state.vehicles.find(v=>v.id===f.sourceId)?.name||"removido");
+  if(f.sourceType==="book")return "Livro: "+(state.books.find(b=>b.id===f.sourceId)?.title||"removido");
+  if(f.sourceType==="debt")return "Dívida: "+(state.debts.find(d=>d.id===f.sourceId)?.name||state.debts.find(d=>d.id===f.sourceId)?.creditor||"removida");
+  if(f.type==="reserve"&&f.reserveTarget)return "Reserva: "+f.reserveTarget;
+  if(f.type==="expense"&&f.reserveUse&&f.reserveTarget)return "Reserva: "+f.reserveTarget;
+  return "Geral"
+}
+function financeAccountLabel(f){
+  const from=state.accounts.find(a=>a.id===f.accountId)?.name||"—";
+  if(f.type==="transfer"){const to=state.accounts.find(a=>a.id===f.toAccountId)?.name||"—";return `${from} → ${to}`}
+  return from
+}
+function renderReserveGoals(){
+  const box=$("#reserveGoalsGrid"),card=$("#reserveOverviewCard");if(!box||!card)return;
+  const buckets=reserveBuckets().filter(b=>b.allocated>0.009||b.used>0.009).sort((a,b)=>b.balance-a.balance);
+  card.classList.toggle("hidden",!buckets.length);
+  box.innerHTML=buckets.map(b=>{const acc=state.accounts.find(a=>a.id===b.accountId)?.name||"Sem conta específica",progress=b.goal>0?Math.min(100,Math.round(b.balance/b.goal*100)):0;return `<div class="reserve-goal-card"><div class="reserve-goal-head"><div><b>${esc(b.target)}</b><small>${esc(acc)}</small></div><strong>${money(b.balance)}</strong></div>${b.goal>0?`<div class="progress"><span style="width:${progress}%"></span></div><small>${progress}% da meta de ${money(b.goal)}</small>`:`<small>${money(b.allocated)} reservado${b.used?` • ${money(b.used)} já utilizado`:""}</small>`}</div>`}).join("")
+}
 function renderFinance(){
-  $("#accountsStrip").innerHTML=state.accounts.length?state.accounts.map(a=>`<div class="account-card" style="--account-color:${a.color}"><span>${esc(a.type)}</span><b>${esc(a.name)}</b><strong>${money(accountBalance(a))}</strong></div>`).join(""):'<div class="account-card"><span>Nenhuma conta</span><b>Cadastre banco, dinheiro ou carteira.</b></div>';
-  const arr=filteredFinance(),t=financeTotals(arr);$("#finIncome").textContent=money(t.income);$("#finExpense").textContent=money(t.expense);$("#finBalance").textContent=money(t.income-t.expense);$("#finReserve").textContent=money(t.reserve);$("#financeCount").textContent=`${arr.length} registro${arr.length===1?"":"s"}`;
-  $("#financeRows").innerHTML=arr.length?arr.map(f=>`<tr><td>${dateBR(f.date)}</td><td>${esc(f.description)}</td><td>${esc(f.category)}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeSourceLabel(f))}</td><td>${f.type==="income"?"Entrada":f.type==="expense"?"Saída":"Reserva"}${f.recurring?`<small class="table-sub"> • ${f.recurring==="weekly"?"Semanal":f.recurring==="yearly"?"Anual":"Mensal"}</small>`:""}</td><td class="${f.type==="income"?"money-in":f.type==="expense"?"money-out":"money-reserve"}">${f.type==="expense"?"− ":f.type==="income"?"+ ":""}${money(f.amount)}</td><td><div class="row-actions"><button class="btn ghost" onclick="Frontier.editFinance('${f.id}')">Editar</button><button class="btn ghost" onclick="Frontier.deleteFinance('${f.id}')">Excluir</button></div></td></tr>`).join(""):'<tr><td colspan="8" class="muted">Nenhuma movimentação.</td></tr>';
-  renderFinanceCharts()
+  $("#accountsStrip").innerHTML=state.accounts.length?state.accounts.map(a=>{const total=accountBalance(a),reserved=reservedBalanceForAccount(a.id),available=availableBalance(a);return `<div class="account-card" style="--account-color:${a.color}"><span>${esc(a.type)}</span><b>${esc(a.name)}</b><strong>${money(total)}</strong><small>${reserved>0.009?`${money(available)} disponível • ${money(reserved)} reservado`:"saldo disponível"}</small></div>`}).join(""):'<div class="account-card"><span>Nenhuma conta</span><b>Cadastre banco, dinheiro ou carteira.</b><small>O controle funciona mesmo sem conta específica.</small></div>';
+  const arr=filteredFinance(),t=financeTotals(arr),physical=physicalBalanceTotal(),reserved=reservedTotal();$("#finIncome").textContent=money(t.income);$("#finExpense").textContent=money(t.expense);$("#finBalance").textContent=money(physical);$("#finReserve").textContent=money(reserved);$("#finAvailable").textContent=money(physical-reserved);$("#financeCount").textContent=`${arr.length} registro${arr.length===1?"":"s"}`;renderReserveGoals();
+  $("#financeRows").innerHTML=arr.length?arr.map(f=>{const planned=f.status==="planned",type=financeTypeLabel(f.type),status=financeStatusLabel(f),sign=f.type==="expense"?"− ":f.type==="income"?"+ ":f.type==="transfer"?"↔ ":"",cls=f.type==="income"?"money-in":f.type==="expense"?"money-out":f.type==="reserve"?"money-reserve":"money-transfer";return `<tr class="${planned?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.reserveTarget?`<small class="table-sub"> • ${f.type==="reserve"?"Finalidade":"Reserva"}: ${esc(f.reserveTarget)}</small>`:""}</td><td>${esc(f.category||"—")}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeSourceLabel(f))}</td><td>${esc(type)}<small class="table-sub"> • ${esc(status)}${f.recurring?` • ${f.recurring==="weekly"?"Semanal":f.recurring==="yearly"?"Anual":"Mensal"}`:""}</small></td><td class="${cls}">${sign}${money(f.amount)}</td><td><div class="row-actions">${planned?`<button class="btn secondary compact" onclick="Frontier.realizeFinance('${f.id}')">Confirmar</button>`:""}<button class="btn ghost" onclick="Frontier.editFinance('${f.id}')">Editar</button><button class="btn ghost" onclick="Frontier.deleteFinance('${f.id}')">Excluir</button></div></td></tr>`}).join(""):'<tr><td colspan="8" class="muted">Nenhuma movimentação.</td></tr>';
+  renderFinanceCharts();renderDebts()
 }
-function renderFinanceCharts(){const arr=filteredFinance().filter(f=>!f.date||f.date<=today());Charts.cashFlow("financeLineChart","financeLineEmpty",arr);Charts.expensePie("financePieChart","financePieEmpty",arr)}
-async function deleteFinance(id){if(!confirm("Excluir esta movimentação?"))return;state.finance=state.finance.filter(x=>x.id!==id);await removePersist("finance",id);renderAll();toast("Movimentação excluída.")}
+function renderFinanceCharts(){const arr=filteredFinance().filter(f=>isFinanceRealized(f));Charts.cashFlow("financeLineChart","financeLineEmpty",arr);Charts.expensePie("financePieChart","financePieEmpty",arr)}
+async function realizeFinance(id){
+  const f=state.finance.find(x=>x.id===id);if(!f||f.status!=="planned")return;
+  if(f.type==="expense"&&f.reserveUse&&f.reserveKey){const available=reserveAvailableForKey(f.reserveKey);if(Number(f.amount||0)>available+0.009){toast(`A reserva selecionada tem apenas ${money(available)} disponíveis.`,"error");return}}
+  if(f.date>today())f.date=today();f.status="completed";f.updatedAt=new Date().toISOString();await persist("finance",f);await syncDebtAfterFinanceChanges(f.sourceType==="debt"?[f.sourceId]:[]);await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(f));renderAll();toast(`${financeTypeLabel(f.type)} confirmada.`)
+}
+async function deleteFinance(id){
+  if(!confirm("Excluir esta movimentação?"))return;const old=state.finance.find(x=>x.id===id),debtId=old?.sourceType==="debt"?old.sourceId:"",projectIds=financeAffectedProjectIds(old);state.finance=state.finance.filter(x=>x.id!==id);await removePersist("finance",id);await syncDebtAfterFinanceChanges([debtId]);await syncProjectsAfterFinanceChanges(projectIds);renderAll();toast("Movimentação excluída.")
+}
+
+/* DEBTS */
+function debtPayments(id,includePlanned=false){
+  return state.finance.filter(f=>f.type==="expense"&&f.sourceType==="debt"&&f.sourceId===id&&(includePlanned||isFinanceRealized(f)))
+}
+function debtPaymentAmount(id){return debtPayments(id).reduce((a,f)=>a+Number(f.amount||0),0)}
+function debtEquivalentInstallments(d,amount){
+  const installment=Number(d.installmentAmount||0);return installment>0?Math.max(0,Math.floor((Number(amount||0)+0.009)/installment)):0
+}
+function ensureDebtBaseline(d){
+  if(d.registeredBalance!==undefined&&d.registeredBalance!==null)return;
+  const paid=debtPaymentAmount(d.id),equiv=debtEquivalentInstallments(d,paid);
+  d.registeredBalance=Number((Number(d.balance||0)+paid).toFixed(2));
+  d.paidInstallmentsBase=Math.max(0,Number(d.paidInstallments||0)-equiv);
+  d.baseNextDueDate=d.nextDueDate?addMonths(d.nextDueDate,-equiv):""
+}
+async function recomputeDebtFromFinance(d,save=true){
+  if(!d)return;ensureDebtBaseline(d);
+  const paid=debtPaymentAmount(d.id),equiv=debtEquivalentInstallments(d,paid),total=Number(d.totalInstallments||0),wasRenegotiated=d.status==="Renegociada";
+  d.balance=Number(Math.max(0,Number(d.registeredBalance||0)-paid).toFixed(2));
+  d.paidInstallments=total?Math.min(total,Math.max(0,Number(d.paidInstallmentsBase||0)+equiv)):Math.max(0,Number(d.paidInstallmentsBase||0)+equiv);
+  if(d.balance<=0){d.balance=0;d.status="Quitada";d.nextDueDate="";if(!d.estimatedEndDate)d.estimatedEndDate=today()}
+  else{if(d.baseNextDueDate)d.nextDueDate=addMonths(d.baseNextDueDate,equiv);d.status=wasRenegotiated?"Renegociada":(d.nextDueDate&&d.nextDueDate<today()?"Atrasada":"Em dia")}
+  d.updatedAt=new Date().toISOString();if(save)await persist("debts",d)
+}
+async function recomputeDebtIds(ids=[]){for(const id of [...new Set(ids.filter(Boolean))]){const d=state.debts.find(x=>x.id===id);if(d)await recomputeDebtFromFinance(d,true)}}
+function openFinanceSection(section="movements"){
+  const debts=section==="debts";$("#financeMovementsPanel")?.classList.toggle("hidden",debts);$("#financeDebtsPanel")?.classList.toggle("hidden",!debts);
+  $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.classList.toggle("active",b.dataset.financeSection===section));
+  if(debts)renderDebts();else renderFinanceCharts()
+}
+function debtEffectiveStatus(d){if(Number(d.balance||0)<=0||d.status==="Quitada")return "Quitada";if(d.status==="Renegociada")return "Renegociada";if(d.nextDueDate&&d.nextDueDate<today())return "Atrasada";return d.status||"Em dia"}
+function debtProgress(d){const original=Math.max(0,Number(d.originalAmount||0)),balance=Math.max(0,Number(d.balance||0));if(!original)return balance<=0?100:0;return Math.max(0,Math.min(100,Math.round((original-balance)/original*100)))}
+function priorityLabel(p){return p==="high"?"Alta":p==="low"?"Baixa":"Média"}
+function openDebtModal(id=""){
+  const form=$("#debtForm"),modal=$("#debtModal");
+  if(!form||!modal){console.error("Frontier: modal de dívida não encontrado na página.");toast("Não foi possível abrir o cadastro de dívida. Atualize a página.","error");return}
+  editingDebtId=id||null;form.reset();fillDebtAccountSelects();$("#debtModalTitle").textContent=id?"Editar dívida":"Nova dívida";$("#debtSubmitBtn").textContent=id?"Salvar alterações":"Salvar dívida";$("#debtPriority").value="medium";$("#debtStatus").value="Em dia";$("#debtOriginal").value=money(0);$("#debtBalance").value=money(0);$("#debtInstallmentAmount").value=money(0);
+  if(id){const d=state.debts.find(x=>x.id===id);if(!d)return;$("#debtCreditor").value=d.creditor||"";$("#debtName").value=d.name||"";$("#debtOriginal").value=money(d.originalAmount);$("#debtBalance").value=money(d.balance);$("#debtInstallments").value=Number(d.totalInstallments||0);$("#debtPaidInstallments").value=Number(d.paidInstallments||0);$("#debtInstallmentAmount").value=money(d.installmentAmount);$("#debtNextDate").value=d.nextDueDate||"";$("#debtInterest").value=d.interestRate||"";$("#debtAccount").value=d.accountId||"";$("#debtStatus").value=d.status||"Em dia";$("#debtPriority").value=d.priority||"medium";$("#debtEndDate").value=d.estimatedEndDate||"";$("#debtNote").value=d.note||""}
+  modal.classList.remove("hidden");setTimeout(()=>$("#debtCreditor")?.focus(),0)
+}
+function editDebt(id){openDebtModal(id)}
+async function saveDebt(e){
+  e.preventDefault();const creditor=$("#debtCreditor").value.trim(),name=$("#debtName").value.trim(),originalAmount=parseMoney($("#debtOriginal").value),balance=parseMoney($("#debtBalance").value);if(!creditor||!name||originalAmount<0||balance<0){toast("Preencha credor, descrição e valores válidos.","error");return}
+  const totalInstallments=Math.max(0,Number($("#debtInstallments").value||0)),paidInstallments=Math.max(0,Number($("#debtPaidInstallments").value||0)),installmentAmount=Number(parseMoney($("#debtInstallmentAmount").value).toFixed(2)),nextDueDate=$("#debtNextDate").value;
+  const base={creditor,name,originalAmount:Number(originalAmount.toFixed(2)),totalInstallments,installmentAmount,nextDueDate,interestRate:Math.max(0,Number($("#debtInterest").value||0)),accountId:$("#debtAccount").value,status:balance<=0?"Quitada":$("#debtStatus").value,priority:$("#debtPriority").value,estimatedEndDate:$("#debtEndDate").value,note:$("#debtNote").value.trim(),updatedAt:new Date().toISOString()};
+  try{
+    if(editingDebtId){
+      const d=state.debts.find(x=>x.id===editingDebtId);if(!d)return;const paid=debtPaymentAmount(d.id),equiv=debtEquivalentInstallments({...d,installmentAmount},paid);
+      Object.assign(d,base,{registeredBalance:Number((balance+paid).toFixed(2)),paidInstallmentsBase:Math.max(0,paidInstallments-equiv),baseNextDueDate:nextDueDate?addMonths(nextDueDate,-equiv):"",balance:Number(balance.toFixed(2)),paidInstallments});
+      await recomputeDebtFromFinance(d,true);toast("Dívida atualizada.")
+    }else{
+      const d={id:uid("debt"),...base,balance:Number(balance.toFixed(2)),paidInstallments,registeredBalance:Number(balance.toFixed(2)),paidInstallmentsBase:paidInstallments,baseNextDueDate:nextDueDate,createdAt:new Date().toISOString()};state.debts.unshift(d);await persist("debts",d);toast("Dívida cadastrada.")
+    }
+    editingDebtId=null;closeModal("debtModal");renderAll();openFinanceSection("debts")
+  }catch(err){console.error(err);toast(err.message?.includes("debts")?"A tabela de dívidas ainda não foi criada no Supabase. Execute a migration_1_4_debts.sql.":(err.message||"Não foi possível salvar a dívida."),"error")}
+}
+function filteredDebts(){const q=($("#debtSearch")?.value||"").toLowerCase(),status=$("#debtStatusFilter")?.value||"",priority=$("#debtPriorityFilter")?.value||"";return state.debts.filter(d=>(!q||`${d.creditor||""} ${d.name||""} ${d.note||""}`.toLowerCase().includes(q))&&(!status||debtEffectiveStatus(d)===status)&&(!priority||d.priority===priority))}
+function renderDebts(){
+  if(!$("#debtsGrid"))return;const active=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"),outstanding=active.reduce((a,d)=>a+Number(d.balance||0),0),monthly=active.reduce((a,d)=>a+Number(d.installmentAmount||0),0),overdue=active.filter(d=>debtEffectiveStatus(d)==="Atrasada").length,next=[...active].filter(d=>d.nextDueDate).sort((a,b)=>String(a.nextDueDate).localeCompare(String(b.nextDueDate)))[0];
+  $("#debtOutstanding").textContent=money(outstanding);$("#debtMonthly").textContent=money(monthly);$("#debtActive").textContent=active.length;$("#debtActiveSub").textContent=overdue?`${overdue} atrasada${overdue===1?"":"s"}`:"nenhuma atrasada";$("#debtNextDue").textContent=next?dateBR(next.nextDueDate):"—";$("#debtNextDueSub").textContent=next?`${next.creditor} • ${money(Math.min(Number(next.installmentAmount||next.balance||0),Number(next.balance||0)))}`:"sem vencimentos";const badge=$("#debtTabBadge");if(badge){badge.textContent=active.length;badge.classList.toggle("hidden",!active.length)}
+  const arr=filteredDebts();$("#debtsGrid").innerHTML=arr.length?arr.map(d=>{const status=debtEffectiveStatus(d),progress=debtProgress(d),total=Number(d.totalInstallments||0),paid=Math.min(total||Infinity,Number(d.paidInstallments||0)),remaining=total?Math.max(0,total-paid):0,over=status==="Atrasada",quit=status==="Quitada",payments=debtPayments(d.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),last=payments[0];return `<article class="debt-card ${over?"overdue":""} ${quit?"paid":""}" id="debt-card-${d.id}"><div class="debt-card-head"><div><span class="debt-priority ${d.priority||"medium"}">Prioridade ${priorityLabel(d.priority)}</span><h3>${esc(d.name||d.creditor)}</h3><p>${esc(d.creditor)}${d.interestRate?` • ${Number(d.interestRate).toLocaleString("pt-BR")}% a.m.`:""}</p></div><span class="debt-status ${over?"overdue":quit?"paid":""}">${esc(status)}</span></div><div class="debt-progress"><span style="width:${progress}%"></span></div><div class="debt-progress-row"><span>${progress}% pago</span><span>${money(d.balance)} restantes</span></div><div class="debt-metrics"><div class="debt-metric"><small>Parcela</small><b>${d.installmentAmount?money(d.installmentAmount):"—"}</b></div><div class="debt-metric"><small>Parcelas</small><b>${total?`${paid}/${total}`:"—"}</b></div><div class="debt-metric"><small>Próximo vencimento</small><b>${d.nextDueDate?dateBR(d.nextDueDate):"—"}</b></div></div>${last?`<p class="debt-last-payment">Último pagamento: <b>${money(last.amount)}</b> em ${dateBR(last.date)}</p>`:""}${d.estimatedEndDate?`<p class="muted" style="margin:10px 0 0">Previsão de quitação: ${dateBR(d.estimatedEndDate)}${remaining?` • ${remaining} parcela(s) restante(s)`:""}</p>`:""}<div class="debt-actions">${!quit?`<button class="btn primary" onclick="Frontier.openDebtPayment('${d.id}')">Registrar pagamento</button>`:""}<button class="btn secondary" onclick="Frontier.openDebtHistory('${d.id}')">Histórico</button><button class="btn secondary" onclick="Frontier.editDebt('${d.id}')">Editar</button><button class="btn ghost" onclick="Frontier.deleteDebt('${d.id}')">Excluir</button></div></article>`}).join(""):'<div class="empty-hero"><div class="empty-icon">💳</div><h2>Nenhuma dívida cadastrada.</h2><p>Cadastre financiamentos, empréstimos, parcelamentos ou acordos para acompanhar o saldo devedor.</p><button class="btn primary" type="button" data-open-debt>Cadastrar dívida</button></div>'
+}
+function openDebtPayment(id){
+  const d=state.debts.find(x=>x.id===id);if(!d||debtEffectiveStatus(d)==="Quitada")return;payingDebtId=id;fillAccountSelects();$("#debtPaymentTitle").textContent=`Pagar — ${d.name||d.creditor}`;$("#debtPaymentSub").textContent=`Saldo atual: ${money(d.balance)} • informe qualquer valor até o saldo devedor. Pagamentos parciais são aceitos.`;$("#debtPaymentAmount").value=money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)));$("#debtPaymentDate").value=today();$("#debtPaymentAccount").value=d.accountId||"";$("#debtPaymentNote").value="";$("#debtPaymentModal").classList.remove("hidden")
+}
+async function saveDebtPayment(e){
+  e.preventDefault();const d=state.debts.find(x=>x.id===payingDebtId);if(!d)return;const amount=parseMoney($("#debtPaymentAmount").value),date=$("#debtPaymentDate").value||today();if(amount<=0){toast("Informe o valor pago.","error");return}if(date>today()){toast("Para um pagamento futuro, crie uma saída prevista no Financeiro.","error");return}if(amount>Number(d.balance||0)+0.009){toast("O pagamento não pode ser maior que o saldo devedor.","error");return}
+  const f={id:uid("fin"),type:"expense",amount:Number(amount.toFixed(2)),description:`Dívida — ${d.name||d.creditor}`,category:"Dívidas",date,status:"completed",accountId:$("#debtPaymentAccount").value||d.accountId||"",toAccountId:"",sourceType:"debt",sourceId:d.id,linkKind:"",note:$("#debtPaymentNote").value.trim(),nature:"single",createdAt:new Date().toISOString()};state.finance.unshift(f);await persist("finance",f);await recomputeDebtFromFinance(d,true);payingDebtId=null;closeModal("debtPaymentModal");renderAll();openFinanceSection("debts");toast(d.balance<=0?"Dívida quitada! 🎉":"Pagamento registrado e saldo devedor atualizado.")
+}
+function openDebtHistory(id){
+  const d=state.debts.find(x=>x.id===id);if(!d)return;const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date))),realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0),planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
+  $("#debtHistoryTitle").textContent=d.name||d.creditor;$("#debtHistorySub").textContent=`${d.creditor} • ${money(d.balance)} ainda em aberto`;
+  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><button class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;$("#debtHistoryModal").classList.remove("hidden")
+}
+function editDebtPaymentFinance(id){closeModal("debtHistoryModal");editFinance(id)}
+async function deleteDebt(id){if(!confirm("Excluir esta dívida? Os pagamentos já registrados continuarão no Financeiro."))return;state.debts=state.debts.filter(x=>x.id!==id);await removePersist("debts",id);renderAll();openFinanceSection("debts");toast("Dívida excluída.")}
+function goDebt(id=""){openPage("finance");openFinanceSection("debts");if(id)setTimeout(()=>document.getElementById(`debt-card-${id}`)?.scrollIntoView({behavior:"smooth",block:"center"}),100)}
 
 /* CALENDAR */
 function getCalendarEvents(){
@@ -621,7 +995,8 @@ function getCalendarEvents(){
   state.projects.forEach(p=>{if(p.deadline)list.push({id:"pd_"+p.id,title:"Prazo: "+p.name,date:p.deadline,type:"Projeto",source:"project"});if(p.type==="travel"&&p.travel?.startDate)list.push({id:"ts_"+p.id,title:"Início: "+p.name,date:p.travel.startDate,type:"Viagem",source:"project"});if(p.type==="travel"&&p.travel?.endDate)list.push({id:"te_"+p.id,title:"Retorno: "+p.name,date:p.travel.endDate,type:"Viagem",source:"project"})});
   state.pets.forEach(p=>{(p.vaccines||[]).forEach((v,i)=>{if(v.nextDate)list.push({id:`vac_${p.id}_${i}`,title:`Vacina ${v.name} — ${p.name}`,date:v.nextDate,type:"Saúde",source:"pet"})});(p.visits||[]).forEach((v,i)=>{if(v.date)list.push({id:`visit_${p.id}_${i}`,title:`Veterinário — ${p.name}`,date:v.date,type:"Saúde",source:"pet"})})});
   state.vehicles.forEach(v=>{(v.maintenances||[]).forEach((m,i)=>{if(m.nextDate)list.push({id:`veh_${v.id}_${i}`,title:`Manutenção — ${v.name}: ${m.service}`,date:m.nextDate,type:"Veículo",source:"vehicle"})})});
-  state.finance.filter(f=>localDate(f.date)>new Date()&&f.type==="expense").forEach(f=>list.push({id:"fin_"+f.id,title:f.description,date:f.date,type:"Financeiro",source:"finance"}));
+  state.finance.filter(f=>f.status==="planned"&&f.date&&daysUntil(f.date)>=0&&f.sourceType!=="debt").forEach(f=>{const verb=f.type==="income"?"Receber":f.type==="expense"?"Pagar":f.type==="reserve"?"Reservar":"Transferir";list.push({id:"fin_"+f.id,title:`${verb}: ${f.description}`,date:f.date,type:"Financeiro",source:"finance"})});
+  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>list.push({id:"debt_"+d.id,title:`Parcela — ${d.name||d.creditor}`,date:d.nextDueDate,type:"Financeiro",source:"debt"}));
   return list.sort((a,b)=>String(a.date).localeCompare(String(b.date)))
 }
 function openCalendarModal(date=selectedCalendarDate||today()){editingCalendarId=null;$("#calendarModalTitle").textContent="Novo compromisso";$("#calendarSubmitBtn").textContent="Salvar";$("#calendarModal").classList.remove("hidden");$("#calendarForm").reset();$("#calTitle").value="";$("#calDate").value=date||today();$("#calNote").value=""}
@@ -779,7 +1154,8 @@ function getAlerts(){
   state.projects.forEach(p=>{if(p.deadline&&p.status!=="Concluído"){const d=daysUntil(p.deadline);if(d!==null&&d<=14)arr.push({id:`project:${p.id}:${p.deadline}`,domain:"project",kind:"deadline",icon:"🧭",title:d<0?`Projeto atrasado: ${p.name}`:`Prazo de ${p.name} em ${d} dia(s)`,subtitle:p.category,date:p.deadline})}});
   state.pets.forEach(p=>{(p.vaccines||[]).forEach((v,i)=>{const d=daysUntil(v.nextDate);if(v.nextDate&&d!==null&&d<=30)arr.push({id:`pet:vaccine:${p.id}:${i}:${v.nextDate}`,domain:"pet",petId:p.id,kind:"vaccine",icon:"💉",title:d<0?`${v.name} de ${p.name} está atrasada`:`${v.name} de ${p.name} em ${d} dia(s)`,subtitle:"Vacina",date:v.nextDate})});(p.visits||[]).forEach((v,i)=>{const d=daysUntil(v.date);if(v.date&&d!==null&&d>=0&&d<=14)arr.push({id:`pet:visit:${p.id}:${i}:${v.date}`,domain:"pet",petId:p.id,kind:"visit",icon:"🐾",title:`Consulta de ${p.name} em ${d} dia(s)`,subtitle:v.reason||"Veterinário",date:v.date})})});
   state.vehicles.forEach(v=>(v.maintenances||[]).forEach((m,i)=>{const d=daysUntil(m.nextDate);if(m.nextDate&&d!==null&&d>=0&&d<=30)arr.push({id:`vehicle:${v.id}:${i}:${m.nextDate}`,domain:"vehicle",vehicleId:v.id,kind:"maintenance",icon:"🔧",title:`${v.name}: ${m.service} em ${d} dia(s)`,subtitle:"Manutenção",date:m.nextDate})}));
-  state.finance.filter(f=>f.type==="expense"&&daysUntil(f.date)!==null&&daysUntil(f.date)>=0&&daysUntil(f.date)<=7&&localDate(f.date)>now).forEach(f=>arr.push({id:`finance:${f.id}:${f.date}`,domain:"finance",kind:"bill",icon:"💵",title:`${f.description} vence em ${daysUntil(f.date)} dia(s)`,subtitle:money(f.amount),date:f.date}));
+  state.finance.filter(f=>f.status==="planned"&&f.sourceType!=="debt"&&daysUntil(f.date)!==null&&daysUntil(f.date)>=0&&daysUntil(f.date)<=7).forEach(f=>{const d=daysUntil(f.date),verb=f.type==="income"?"Receber":f.type==="expense"?"Pagar":f.type==="reserve"?"Reservar":"Transferir";arr.push({id:`finance:${f.id}:${f.date}`,domain:"finance",kind:"bill",icon:f.type==="income"?"💰":f.type==="reserve"?"🏦":f.type==="transfer"?"↔️":"💵",title:d===0?`${verb} hoje: ${f.description}`:`${verb} em ${d} dia(s): ${f.description}`,subtitle:money(f.amount),date:f.date})});
+  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>{const days=daysUntil(d.nextDueDate);if(days!==null&&days>=-30&&days<=7)arr.push({id:`debt:${d.id}:${d.nextDueDate}`,domain:"debt",kind:"debt_due",icon:"💳",title:days<0?`Dívida atrasada: ${d.name||d.creditor}`:days===0?`Dívida vence hoje: ${d.name||d.creditor}`:`${d.name||d.creditor} vence em ${days} dia(s)`,subtitle:`${d.creditor} • ${money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)))}`,date:d.nextDueDate})});
   state.calendar.forEach(e=>{const d=daysUntil(e.date);if(e.date&&d!==null&&d>=0&&d<=2)arr.push({id:`calendar:${e.id}:${e.date}`,domain:"calendar",kind:"calendar",icon:"📅",title:d===0?`Hoje: ${e.title}`:d===1?`Amanhã: ${e.title}`:`${e.title} em ${d} dias`,subtitle:e.type||"Agenda",date:e.date})});
   const prev=previousMonthKey(),day=new Date().getDate();if(day<=7&&monthHasActivity(prev))arr.push({id:`review:${prev}`,domain:"review",kind:"monthly_review",icon:"📊",title:`Sua revisão de ${monthLabel(prev)} está pronta`,subtitle:"Veja finanças, estudos, leitura, hábitos e projetos.",date:today(),reviewMonth:prev});
   return arr.sort((a,b)=>String(a.date).localeCompare(String(b.date)))
@@ -827,8 +1203,8 @@ async function togglePushNotifications(){
 /* PUBLIC API */
 window.Frontier={
   openPagePublic:openPage,
-  openProjectWizard,selectProjectType,addProjectSuggestions,addWizardItem,removeWizardItem,openProjectDetail,openProjectEdit,toggleProjectItem,addProjectProgress,changeProjectStatus,deleteProject,addTravelItem,removeTravelItem,
-  openFinanceModal,openAccountModal,editFinance,deleteFinance,
+  openProjectWizard,selectProjectType,addProjectSuggestions,addWizardItem,removeWizardItem,openProjectDetail,openProjectEdit,toggleProjectItem,openProjectReserve,addProjectProgress,changeProjectStatus,deleteProject,addTravelItem,removeTravelItem,
+  openFinanceModal,openAccountModal,editFinance,deleteFinance,realizeFinance,openFinanceSection,openDebtModal,editDebt,deleteDebt,openDebtPayment,openDebtHistory,editDebtPaymentFinance,goDebt,
   openCalendarModal,editCalendarEvent,selectCalendarDay,openSelectedCalendarModal,deleteCalendarEvent,
   newNote,openNote,openNoteFromSearch,openFolderModal,
   openPetModal,openPetDetail,addPetRecord,removePetRecord,deletePet,

@@ -1,12 +1,10 @@
-# Frontier 1.3 — Notificações no celular (opcional)
+# Frontier — Notificações no celular (opcional)
 
 A Central de Notificações interna funciona assim que as novas tabelas do Supabase forem criadas. O **Web Push** é opcional e só é necessário se você quiser receber notificações com o Frontier fechado.
 
 ## 1. Atualizar o banco
 
-No Supabase, abra **SQL Editor** e execute o arquivo:
-
-`supabase/migration_1_3.sql`
+Confira a [instalação do banco](README.md#instalação-com-supabase). Em instalações antigas sem as tabelas de notificações, consulte [a migração 1.3](supabase/migration_1_3.sql).
 
 O script é preparado para criar as novas tabelas sem apagar as antigas. As novidades são `habits`, `habit_logs`, `notifications`, `push_subscriptions` e `push_delivery_log`.
 
@@ -58,6 +56,8 @@ Na área de Secrets das Edge Functions, adicione:
 A chave privada fica somente no Supabase.
 
 ## 6. Agendar o envio
+
+Antes de habilitar o envio, restrinja a execução ao agendador autorizado. O código atual da função verifica o método HTTP e as configurações VAPID, mas não identifica por conta própria quem solicitou a execução.
 
 Use o agendador/Cron do Supabase para chamar a função `frontier-push` uma vez por dia, de preferência pela manhã. A função verifica compromissos, contas, prazos de projetos, vacinas, consultas e manutenções próximas e só envia se houver algo importante.
 
