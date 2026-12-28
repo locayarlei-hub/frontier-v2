@@ -874,6 +874,23 @@ function validateDebtPayment(payment,{excludeEntryId="",entries=[]}={}){
   }
   return true
 }
+function validateReserveChange(entry,replacement=null){
+  if(entry.type!=="reserve")return true;
+  // Use a mesma identificação de conta, finalidade e vínculo dos saldos exibidos.
+  const [original]=reserveBuckets([entry]);
+  if(!original)return true; // Um aporte previsto ainda não financia despesas.
+  const updated=replacement?.type==="reserve"?reserveBucketByKey(original.key,[replacement]):null;
+  const keptCents=Math.round((updated?.allocated||0)*100);
+  if(keptCents>=Math.round(original.allocated*100))return true;
+
+  // O saldo exibido nunca é negativo. Compare o uso com os demais aportes em centavos.
+  const others=reserveBucketByKey(original.key,state.finance.filter(f=>f.id!==entry.id));
+  if(!others)return true;
+  const minimumCents=Math.round(others.used*100)-Math.round(others.allocated*100);
+  if(keptCents>=minimumCents)return true;
+  toast(`A reserva “${original.target}” já cobriu ${money(others.used)} em despesas. Mantenha pelo menos ${money(minimumCents/100)} neste aporte ou desvincule as despesas.`,"error");
+  return false
+}
 function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="transfer"){
     if(!payload.accountId||!payload.toAccountId){toast("Escolha a conta de origem e a conta de destino.","error");return false}
@@ -909,7 +926,9 @@ async function saveFinanceEntry(e){
   e.preventDefault();const amount=parseMoney($("#fAmount").value),description=$("#fDescription").value.trim(),date=$("#fDate").value||today();if(amount<=0||!description){toast("Informe uma descrição e um valor válido.","error");return}
   const payload=financeFormPayload(amount,description,date);if(!validateFinancePayload(payload,editingFinanceId||""))return;
   if(editingFinanceId){
-    const f=state.finance.find(x=>x.id===editingFinanceId);if(!f)return;const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
+    const f=state.finance.find(x=>x.id===editingFinanceId);
+    if(!f||!validateReserveChange(f,payload))return;
+    const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
     // Object.assign mantém campos ausentes. Remova os dados antigos da reserva antes de salvar a edição.
     for(const key of ["reserveUse","reserveAccountId","reserveKey","reserveSourceType","reserveSourceId","reserveTarget","reserveGoal"]){
       if(!(key in payload))delete f[key]
@@ -977,7 +996,7 @@ async function realizeFinance(id){
 }
 async function deleteFinance(id,question="Excluir esta movimentação?"){
   const index=state.finance.findIndex(f=>f.id===id);
-  if(index<0||!confirm(question))return false;
+  if(index<0||!validateReserveChange(state.finance[index])||!confirm(question))return false;
   const [old]=state.finance.splice(index,1);
   try{
     await removePersist("finance",id)

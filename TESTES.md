@@ -20,6 +20,15 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Desvincule uma saída prevista e confirme o pagamento. O saldo da reserva deve permanecer igual.
 - [ ] Em uma meta de R$ 2.000 com R$ 500 reservados, pague R$ 200 usando a reserva. Confira 15% de progresso. Desvincule a despesa e confira o retorno a 25%.
 
+### Proteger uma reserva já utilizada
+
+- [ ] Reserve R$ 800 e pague uma despesa de R$ 400 com essa reserva. Tente reduzir o aporte para R$ 399,99 ou excluí-lo. O aviso deve indicar o mínimo de R$ 400. Recarregue e confira que o aporte, a despesa e os R$ 400 restantes continuam iguais.
+- [ ] Tente mudar a conta, a finalidade, o projeto vinculado, o tipo, o status para previsto ou a data para o futuro. Se a mudança deixar a despesa sem cobertura, o app deve recusá-la.
+- [ ] Reduza o aporte para R$ 400. A reserva deve ficar zerada e o saldo total da conta deve permanecer igual. Tente excluir o aporte e confira a recusa.
+- [ ] Acrescente R$ 150 à mesma reserva. O mínimo do primeiro aporte deve cair para R$ 250. Uma reserva com o mesmo nome em outra conta e um aporte previsto não devem reduzir esse mínimo.
+- [ ] Acrescente mais R$ 250 à mesma reserva. Agora exclua o primeiro aporte. Os outros dois devem cobrir exatamente os R$ 400 pagos. A despesa deve continuar registrada uma única vez.
+- [ ] Na saída, selecione **Não usar reserva** e salve. Verifique se os aportes sem uso podem ser excluídos, com confirmação.
+
 ### Arredondamento de parcelas
 
 - [ ] Em **Finanças → + Movimentação**, crie uma saída de R$ 100,01 em três parcelas. Confira R$ 33,34, R$ 33,34 e R$ 33,33, nessa ordem. Recarregue e confira se o total permanece em R$ 100,01.
