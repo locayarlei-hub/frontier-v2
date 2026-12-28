@@ -12,6 +12,14 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Crie uma meta de compra de R$ 2.000 sem valor inicial. Vincule uma reserva de R$ 500 e confira 25% de progresso sem lançamento manual adicional.
 - [ ] Crie uma recorrência mensal no dia 31 de janeiro. Confira o último dia de fevereiro e o dia 31 de março.
 
+### Desvincular uma despesa da reserva
+
+- [ ] Em uma conta com entrada de R$ 3.000, reserve R$ 800 e use R$ 400 dessa reserva em uma saída. Em **Editar**, selecione **Não usar reserva** e cancele. A saída deve continuar vinculada.
+- [ ] Repita e salve. Recarregue e confira R$ 2.600 no total, R$ 800 reservados, R$ 1.800 disponíveis e uma única despesa de R$ 400. A conta, a data e a descrição devem permanecer iguais.
+- [ ] Volte a vincular a despesa. Confira R$ 400 reservados e R$ 2.200 disponíveis. Use os R$ 400 restantes em outra saída. Mesmo com a reserva zerada, edite essa saída e confirme que o vínculo está selecionado. Desvincule apenas a segunda saída e confira que voltaram R$ 400 à reserva.
+- [ ] Desvincule uma saída prevista e confirme o pagamento. O saldo da reserva deve permanecer igual.
+- [ ] Em uma meta de R$ 2.000 com R$ 500 reservados, pague R$ 200 usando a reserva. Confira 15% de progresso. Desvincule a despesa e confira o retorno a 25%.
+
 ### Arredondamento de parcelas
 
 - [ ] Em **Finanças → + Movimentação**, crie uma saída de R$ 100,01 em três parcelas. Confira R$ 33,34, R$ 33,34 e R$ 33,33, nessa ordem. Recarregue e confira se o total permanece em R$ 100,01.

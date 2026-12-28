@@ -732,15 +732,29 @@ function financeSourceName(type,id){
   if(type==="debt")return state.debts.find(d=>d.id===id)?.name||state.debts.find(d=>d.id===id)?.creditor||"Dívida removida";
   return ""
 }
+function expenseReserveKey(f){
+  if(f?.type!=="expense"||!f.reserveTarget||!(f.reserveUse||f.reserveAccountId))return "";
+  return f.reserveKey||reserveKey(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType,f.reserveSourceId)
+}
 function fillReserveTargetOptions(){
-  const suggestions=[...new Set([...reserveDefaultTargets,...reserveBuckets().map(b=>b.target)])];
+  const all=reserveBuckets();
+  const suggestions=[...new Set([...reserveDefaultTargets,...all.map(b=>b.target)])];
   if($("#reserveTargetSuggestions"))$("#reserveTargetSuggestions").innerHTML=suggestions.map(x=>`<option value="${esc(x)}"></option>`).join("");
-  const current=$("#fUseReserveTarget")?.value||"";
-  const buckets=reserveBuckets().filter(b=>b.balance>0.009);
-  if($("#fUseReserveTarget")){
-    $("#fUseReserveTarget").innerHTML='<option value="">Não usar reserva</option>'+buckets.map(b=>{const acc=state.accounts.find(a=>a.id===b.accountId)?.name||"Sem conta";const linked=b.sourceType&&b.sourceId?` • ${financeSourceName(b.sourceType,b.sourceId)}`:"";return `<option value="${esc(b.key)}">${esc(b.target)}${esc(linked)} — ${money(b.balance)} (${esc(acc)})</option>`}).join("");
-    if(buckets.some(b=>b.key===current))$("#fUseReserveTarget").value=current
+  const select=$("#fUseReserveTarget");
+  if(!select)return;
+  const current=select.value,editing=editingFinanceId&&state.finance.find(f=>f.id===editingFinanceId);
+  const linkedKey=expenseReserveKey(editing);
+  // A reserva da própria despesa deve continuar selecionável mesmo com saldo zero.
+  const buckets=all.filter(b=>b.balance>0.009||b.key===linkedKey);
+  select.replaceChildren(new Option("Não usar reserva",""));
+  for(const b of buckets){
+    const account=state.accounts.find(a=>a.id===b.accountId)?.name||"Sem conta";
+    const linked=b.sourceType&&b.sourceId?` • ${financeSourceName(b.sourceType,b.sourceId)}`:"";
+    select.add(new Option(`${b.target}${linked} — ${money(b.balance)} (${account})`,b.key))
   }
+  if(linkedKey&&!buckets.some(b=>b.key===linkedKey))select.add(new Option(`${editing.reserveTarget} (indisponível)`,linkedKey));
+  select.value=current;
+  if(select.selectedIndex<0)select.value=""
 }
 function fillDebtAccountSelects(){
   const options=state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
@@ -778,7 +792,7 @@ function updateFinanceFormUi(){
   const transfer=type==="transfer",reserve=type==="reserve",expense=type==="expense",reserveLinked=reserve&&$("#fSourceType").value!=="manual";
   const reserveNeedsName=reserve&&!reserveLinked&&["Outro","Compra"].includes($("#fCategory").value);
   showFinanceField("fCategoryLabel",!transfer);showFinanceField("fToAccountLabel",transfer);showFinanceField("fSourceTypeLabel",!transfer&&!reserve);showFinanceField("fSourceIdLabel",!transfer&&$("#fSourceType").value!=="manual");
-  showFinanceField("fReserveTargetLabel",reserveNeedsName);showFinanceField("fReserveGoalLabel",reserve);showFinanceField("fUseReserveLabel",expense&&reserveBuckets().some(b=>b.balance>0.009));showFinanceField("fNatureLabel",!transfer);
+  showFinanceField("fReserveTargetLabel",reserveNeedsName);showFinanceField("fReserveGoalLabel",reserve);showFinanceField("fUseReserveLabel",expense&&$("#fUseReserveTarget").options.length>1);showFinanceField("fNatureLabel",!transfer);
   setFieldLabelText("fCategoryLabel",reserve?"Finalidade da reserva":"Categoria");
   setFieldLabelText("fAccountLabel",type==="income"?"Conta que recebeu":type==="expense"?"Conta de pagamento":type==="reserve"?"Conta onde o dinheiro ficará":"Conta de origem");
   setFieldLabelText("fSourceTypeLabel",type==="income"?"Destinação (opcional)":"Relacionar gasto a");
@@ -815,7 +829,7 @@ function editFinance(id){
   $("#fAmount").value=money(f.amount);$("#fDescription").value=f.description||"";$("#fDate").value=f.date||today();$("#fStatus").value=f.status==="planned"?"planned":"completed";updateFinanceStatusOptions();$("#fAccount").value=f.accountId||"";$("#fToAccount").value=f.toAccountId||"";
   const uiSource=financeUiSourceType(f);fillFinanceSourceTypeOptions(uiSource);$("#fSourceType").value=uiSource;fillFinanceSourceSelect(f.sourceId||"");$("#fSourceId").value=f.sourceId||"";
   $("#fReserveTarget").value=f.type==="reserve"?(f.reserveTarget||""):"";$("#fReserveGoal").value=f.reserveGoal?money(f.reserveGoal):"";
-  fillReserveTargetOptions();if(f.type==="expense"&&f.reserveTarget){const key=reserveKey(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType||"",f.reserveSourceId||"");$("#fUseReserveTarget").value=key}
+  $("#fUseReserveTarget").value=expenseReserveKey(f);
   $("#fNote").value=f.note||"";$("#fInstallments").value=1;$("#fNature").value=f.recurring?"recurring":"single";$("#fNature").disabled=true;$("#fInstallments").disabled=true;updateFinanceFormUi();$("#fNature").disabled=true;$("#fInstallments").disabled=true;
   $("#financeModal").classList.remove("hidden")
 }
@@ -869,6 +883,9 @@ function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="reserve"&&!payload.reserveTarget){toast("Informe a finalidade da reserva.","error");return false}
   if(payload.type==="expense"&&$("#fSourceType").value==="debt"&&!$("#fSourceId").value){toast("Selecione qual dívida será paga.","error");return false}
   if(excludeEntryId&&!validateDebtPayment(payload,{excludeEntryId}))return false;
+  if(payload.type==="expense"&&$("#fUseReserveTarget").value&&!payload.reserveUse){
+    toast("Reserva indisponível. Selecione outra ou escolha “Não usar reserva”.","error");return false
+  }
   if(payload.type==="expense"&&payload.reserveUse){
     const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
     if(payload.status!=="planned"&&payload.amount>available+0.009){toast(`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");return false}
@@ -893,6 +910,10 @@ async function saveFinanceEntry(e){
   const payload=financeFormPayload(amount,description,date);if(!validateFinancePayload(payload,editingFinanceId||""))return;
   if(editingFinanceId){
     const f=state.finance.find(x=>x.id===editingFinanceId);if(!f)return;const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
+    // Object.assign mantém campos ausentes. Remova os dados antigos da reserva antes de salvar a edição.
+    for(const key of ["reserveUse","reserveAccountId","reserveKey","reserveSourceType","reserveSourceId","reserveTarget","reserveGoal"]){
+      if(!(key in payload))delete f[key]
+    }
     Object.assign(f,payload,{updatedAt:new Date().toISOString()});await persist("finance",f);const newDebt=f.sourceType==="debt"?f.sourceId:"";await syncDebtAfterFinanceChanges([oldDebt,newDebt]);await syncProjectsAfterFinanceChanges([...oldProjects,...financeAffectedProjectIds(f)]);
     editingFinanceId=null;closeModal("financeModal");renderAll();toast("Movimentação atualizada.");return
   }

@@ -12,6 +12,8 @@ Ao parcelar uma nova saída, o app divide o total em centavos e distribui a sobr
 
 Em **Finanças → Dívidas → Histórico**, use **Excluir** ao lado do pagamento desejado. Confira o valor e a data antes de confirmar. O app remove apenas a saída selecionada do histórico e de Finanças. A dívida permanece cadastrada. Excluir um pagamento realizado devolve o valor ao saldo devedor. Excluir uma previsão mantém o saldo atual.
 
+Para desvincular uma despesa, abra **Finanças → Editar** na saída e escolha **Usar dinheiro reservado → Não usar reserva → Salvar alterações**. A despesa continua na conta. Se já foi paga, o valor volta à reserva e o saldo disponível diminui na mesma quantia. O saldo total permanece igual. Você também pode desfazer o vínculo quando a reserva estiver zerada.
+
 ## Teste local pelo VS Code
 
 1. Abra uma cópia de trabalho da pasta que contém `index.html`.
