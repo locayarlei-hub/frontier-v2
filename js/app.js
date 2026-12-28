@@ -417,7 +417,7 @@ function projectLinkedReserveBalance(p){
   state.finance.forEach(f=>{
     if(!isFinanceRealized(f))return;
     if(f.type==="reserve"&&f.sourceType==="project"&&f.sourceId===p.id)allocated+=Number(f.amount||0);
-    if(f.type==="expense"&&f.reserveUse&&f.reserveSourceType==="project"&&f.reserveSourceId===p.id)used+=Number(f.amount||0);
+    if(hasExpenseReserve(f)&&f.reserveSourceType==="project"&&f.reserveSourceId===p.id)used+=Number(f.amount||0);
   });
   return Math.max(0,Number((allocated-used).toFixed(2)))
 }
@@ -615,6 +615,13 @@ function financeTotals(arr,includeFuture=false){
   },{income:0,expense:0,reserve:0})
 }
 function reserveKey(accountId,target,sourceType="",sourceId=""){return `${accountId||""}|||${String(target||"").trim().toLowerCase()}|||${sourceType||""}|||${sourceId||""}`}
+function hasExpenseReserve(f){
+  return f?.type==="expense"&&!!(f.reserveUse||f.reserveKey||(f.reserveTarget&&f.reserveAccountId!=null))
+}
+function expenseReserveAccountId(f){
+  // "" identifica uma reserva sem conta, mesmo que o pagamento tenha saído de uma conta.
+  return f.reserveAccountId??f.accountId
+}
 function reserveBuckets(entries=state.finance){
   const map=new Map();
   const ensure=(accountId,target,sourceType="",sourceId="")=>{
@@ -627,8 +634,8 @@ function reserveBuckets(entries=state.finance){
     if(f.type==="reserve"){
       const b=ensure(f.accountId,f.reserveTarget||f.description||f.category||"Reserva",f.sourceType||"",f.sourceId||"");
       b.allocated+=Number(f.amount||0);b.goal=Math.max(b.goal,Number(f.reserveGoal||0))
-    }else if(f.type==="expense"&&(f.reserveUse||f.reserveAccountId)&&f.reserveTarget){
-      const b=ensure(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType||"",f.reserveSourceId||"");
+    }else if(hasExpenseReserve(f)&&f.reserveTarget){
+      const b=ensure(expenseReserveAccountId(f),f.reserveTarget,f.reserveSourceType,f.reserveSourceId);
       b.used+=Number(f.amount||0)
     }
   });
@@ -733,8 +740,10 @@ function financeSourceName(type,id){
   return ""
 }
 function expenseReserveKey(f){
-  if(f?.type!=="expense"||!f.reserveTarget||!(f.reserveUse||f.reserveAccountId))return "";
-  return f.reserveKey||reserveKey(f.reserveAccountId||f.accountId,f.reserveTarget,f.reserveSourceType,f.reserveSourceId)
+  if(!hasExpenseReserve(f))return "";
+  // Use os mesmos campos do cálculo do saldo, inclusive em lançamentos antigos sem chave.
+  if(!f.reserveTarget)return f.reserveKey||"";
+  return reserveKey(expenseReserveAccountId(f),f.reserveTarget,f.reserveSourceType,f.reserveSourceId)
 }
 function fillReserveTargetOptions(){
   const all=reserveBuckets();
@@ -895,8 +904,12 @@ function validateReserveChange(entry,replacement=null){
   return false
 }
 function validateReserveUse(payload,{excludeEntryId="",entries=[]}={}){
-  if(payload.type!=="expense"||!payload.reserveUse||payload.status==="planned")return true;
-  const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
+  if(payload.status==="planned"||!hasExpenseReserve(payload))return true;
+  if(!payload.reserveTarget){
+    toast("Reserva incompleta. Edite a saída e selecione a reserva ou escolha “Não usar reserva”.","error");
+    return false
+  }
+  const available=reserveAvailableForKey(expenseReserveKey(payload),excludeEntryId);
   // Na recorrência o valor informado é por ocorrência. Só as saídas pagas consomem a reserva agora.
   const recurring=entries[0]?.nature==="recurring";
   const requiredCents=recurring?realizedTotalCents(entries):Math.round(payload.amount*100);
@@ -939,6 +952,8 @@ async function saveFinanceEntry(e){
   if(editingFinanceId){
     const f=state.finance.find(x=>x.id===editingFinanceId);
     if(!f||!validateReserveChange(f,payload))return;
+    // Adiar um gasto não pode debitar a reserva automaticamente no vencimento.
+    if(payload.reserveUse)payload.status=financeOccurrenceStatus(payload.status,date);
     const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
     // Object.assign mantém campos ausentes. Remova os dados antigos da reserva antes de salvar a edição.
     for(const key of ["reserveUse","reserveAccountId","reserveKey","reserveSourceType","reserveSourceId","reserveTarget","reserveGoal"]){
@@ -978,7 +993,7 @@ function financeSourceLabel(f){
   if(f.sourceType==="book")return "Livro: "+(state.books.find(b=>b.id===f.sourceId)?.title||"removido");
   if(f.sourceType==="debt")return "Dívida: "+(state.debts.find(d=>d.id===f.sourceId)?.name||state.debts.find(d=>d.id===f.sourceId)?.creditor||"removida");
   if(f.type==="reserve"&&f.reserveTarget)return "Reserva: "+f.reserveTarget;
-  if(f.type==="expense"&&f.reserveUse&&f.reserveTarget)return "Reserva: "+f.reserveTarget;
+  if(hasExpenseReserve(f)&&f.reserveTarget)return "Reserva: "+f.reserveTarget;
   return "Geral"
 }
 function financeAccountLabel(f){
@@ -1001,8 +1016,7 @@ function renderFinance(){
 function renderFinanceCharts(){const arr=filteredFinance().filter(f=>isFinanceRealized(f));Charts.cashFlow("financeLineChart","financeLineEmpty",arr);Charts.expensePie("financePieChart","financePieEmpty",arr)}
 async function realizeFinance(id){
   const f=state.finance.find(x=>x.id===id);if(!f||f.status!=="planned")return;
-  if(!validateDebtPayment(f))return;
-  if(f.type==="expense"&&f.reserveUse&&f.reserveKey){const available=reserveAvailableForKey(f.reserveKey);if(Number(f.amount||0)>available+0.009){toast(`A reserva selecionada tem apenas ${money(available)} disponíveis.`,"error");return}}
+  if(!validateDebtPayment(f)||!validateReserveUse({...f,status:"completed"}))return;
   if(f.date>today())f.date=today();f.status="completed";f.updatedAt=new Date().toISOString();await persist("finance",f);await syncDebtAfterFinanceChanges(f.sourceType==="debt"?[f.sourceId]:[]);await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(f));renderAll();toast(`${financeTypeLabel(f.type)} confirmada.`)
 }
 async function deleteFinance(id,question="Excluir esta movimentação?"){

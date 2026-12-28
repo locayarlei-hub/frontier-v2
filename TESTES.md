@@ -37,6 +37,13 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Com R$ 799,99 disponíveis, tente registrar duas saídas semanais pagas de R$ 400. A série deve ser recusada. Ajuste para R$ 399,99 por saída e confira que sobrou R$ 0,01.
 - [ ] Crie uma série anual com status **Prevista** e confira que o saldo fica igual até a confirmação.
 
+### Reservas esgotadas
+
+- [ ] Crie uma reserva de R$ 800 e vincule uma saída prevista de R$ 0,01. Use os R$ 800 em outra saída paga. Confira que a reserva sumiu das opções para novas despesas. Tente aumentar a saída paga para R$ 800,01 e confirme que o app recusa o aumento. Edite só a descrição e confira que o vínculo permanece.
+- [ ] Tente confirmar a previsão de R$ 0,01 do cenário anterior pelo botão **Confirmar** e depois por **Editar**, escolhendo **Paga** com a data de hoje. Recarregue e confira que a previsão manteve o valor, o status e a data. Faça um aporte de R$ 0,01 na mesma reserva e confirme. O valor deve sair uma única vez. Repita com uma previsão antiga sem o campo `reserveKey`, se disponível.
+- [ ] Reserve R$ 100 com **Sem conta específica** e faça outra reserva de mesmo nome na conta A. Pague R$ 100 pela conta A usando a reserva sem conta. Só essa reserva deve zerar. Recarregue, confira os dois saldos e verifique se apenas a reserva da conta A continua disponível para novos gastos.
+- [ ] Pague R$ 800 com uma nova reserva de R$ 800. Edite a saída e mude a data para amanhã. Confira o status **Prevista** e use os R$ 800 liberados em outra saída. Ao chegar a data, o total gasto deve continuar em R$ 800 e a confirmação da previsão deve ser recusada por falta de saldo.
+
 ### Arredondamento de parcelas
 
 - [ ] Em **Finanças → + Movimentação**, crie uma saída de R$ 100,01 em três parcelas. Confira R$ 33,34, R$ 33,34 e R$ 33,33, nessa ordem. Recarregue e confira se o total permanece em R$ 100,01.

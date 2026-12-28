@@ -14,6 +14,8 @@ Em **Finanças → Dívidas → Histórico**, use **Excluir** ao lado do pagamen
 
 Ao editar ou excluir um aporte, o Frontier verifica se a reserva ainda cobre as despesas pagas com ela. Se você reservou R$ 800 e já usou R$ 400, pode reduzir o total reservado até R$ 400. Outros aportes já realizados na mesma conta, com a mesma finalidade e o mesmo vínculo, também contam. Se faltar dinheiro, o aviso mostra o valor mínimo que precisa permanecer no aporte.
 
+Quando o saldo da reserva chega a zero, ela sai da lista para novos gastos. Você ainda pode editar uma despesa vinculada ou desfazer o vínculo. Se adiar a saída para uma data futura, ela fica como **Prevista** e precisa de confirmação. Ao confirmar, o app verifica o saldo da reserva original, mesmo que você tenha escolhido **Sem conta específica** ao criá-la e pague por outra conta.
+
 Para desvincular uma despesa, abra **Finanças → Editar** na saída e escolha **Usar dinheiro reservado → Não usar reserva → Salvar alterações**. A despesa continua na conta. Se já foi paga, o valor volta à reserva e o saldo disponível diminui na mesma quantia. O saldo total permanece igual. Você também pode desfazer o vínculo quando a reserva estiver zerada.
 
 ## Teste local pelo VS Code
