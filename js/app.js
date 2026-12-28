@@ -225,6 +225,7 @@ function bindStaticEvents(){
   ["debtSearch","debtStatusFilter","debtPriorityFilter"].forEach(id=>$("#"+id)?.addEventListener("input",renderDebts));
   $("#debtForm")?.addEventListener("submit",saveDebt);
   $("#debtPaymentForm")?.addEventListener("submit",saveDebtPayment);
+  $("#debtHistoryBody")?.addEventListener("click",deleteDebtPayment);
   document.addEventListener("click",e=>{const target=e.target instanceof Element?e.target:null;const btn=target?.closest("[data-open-debt]");if(!btn)return;e.preventDefault();openDebtModal()});
   $("#fType").addEventListener("change",()=>updateFinanceFormUi());
   $("#fCategory").addEventListener("change",onFinanceCategoryChange);
@@ -953,8 +954,26 @@ async function realizeFinance(id){
   if(f.type==="expense"&&f.reserveUse&&f.reserveKey){const available=reserveAvailableForKey(f.reserveKey);if(Number(f.amount||0)>available+0.009){toast(`A reserva selecionada tem apenas ${money(available)} disponíveis.`,"error");return}}
   if(f.date>today())f.date=today();f.status="completed";f.updatedAt=new Date().toISOString();await persist("finance",f);await syncDebtAfterFinanceChanges(f.sourceType==="debt"?[f.sourceId]:[]);await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(f));renderAll();toast(`${financeTypeLabel(f.type)} confirmada.`)
 }
-async function deleteFinance(id){
-  if(!confirm("Excluir esta movimentação?"))return;const old=state.finance.find(x=>x.id===id),debtId=old?.sourceType==="debt"?old.sourceId:"",projectIds=financeAffectedProjectIds(old);state.finance=state.finance.filter(x=>x.id!==id);await removePersist("finance",id);await syncDebtAfterFinanceChanges([debtId]);await syncProjectsAfterFinanceChanges(projectIds);renderAll();toast("Movimentação excluída.")
+async function deleteFinance(id,question="Excluir esta movimentação?"){
+  const index=state.finance.findIndex(f=>f.id===id);
+  if(index<0||!confirm(question))return false;
+  const [old]=state.finance.splice(index,1);
+  try{
+    await removePersist("finance",id)
+  }catch{
+    state.finance.splice(index,0,old);
+    toast("Não foi possível excluir a movimentação. Tente novamente.","error");
+    return false
+  }
+  try{
+    if(old.sourceType==="debt")await syncDebtAfterFinanceChanges([old.sourceId]);
+    await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(old));
+    toast("Movimentação excluída.")
+  }catch{
+    toast("Movimentação excluída, mas houve uma falha ao atualizar os dados vinculados. Confira os saldos.","error")
+  }
+  renderAll();
+  return true
 }
 
 /* DEBTS */
@@ -1044,9 +1063,28 @@ async function saveDebtPayment(e){
 function openDebtHistory(id){
   const d=state.debts.find(x=>x.id===id);if(!d)return;const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date))),realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0),planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
   $("#debtHistoryTitle").textContent=d.name||d.creditor;$("#debtHistorySub").textContent=`${d.creditor} • ${money(d.balance)} ainda em aberto`;
-  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><button class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;$("#debtHistoryModal").classList.remove("hidden")
+  $("#debtHistoryBody").dataset.debtId=id;
+  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><div class="row-actions"><button type="button" class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button><button type="button" class="btn danger compact" data-delete-payment="${esc(f.id)}" aria-label="Excluir ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Excluir</button></div></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;$("#debtHistoryModal").classList.remove("hidden")
 }
 function editDebtPaymentFinance(id){closeModal("debtHistoryModal");editFinance(id)}
+async function deleteDebtPayment(event){
+  const button=event.target.closest("[data-delete-payment]");
+  if(!button)return;
+  const body=event.currentTarget,debtId=body.dataset.debtId;
+  const payment=debtPayments(debtId,true).find(f=>f.id===button.dataset.deletePayment);
+  if(!payment)return;
+  const kind=payment.status==="planned"?"a saída prevista":"o pagamento";
+  const question=`Excluir ${kind} de ${money(payment.amount)} (${dateBR(payment.date)})?\nA saída também será excluída de Finanças. A dívida será mantida.`;
+  const actions=body.querySelectorAll(".row-actions button");
+  actions.forEach(action=>action.disabled=true);
+  try{
+    const removed=await deleteFinance(payment.id,question);
+    const sameHistory=body.dataset.debtId===debtId&&!$("#debtHistoryModal").classList.contains("hidden");
+    if(sameHistory&&(removed||!button.isConnected))openDebtHistory(debtId)
+  }finally{
+    actions.forEach(action=>action.disabled=false)
+  }
+}
 async function deleteDebt(id){if(!confirm("Excluir esta dívida? Os pagamentos já registrados continuarão no Financeiro."))return;state.debts=state.debts.filter(x=>x.id!==id);await removePersist("debts",id);renderAll();openFinanceSection("debts");toast("Dívida excluída.")}
 function goDebt(id=""){openPage("finance");openFinanceSection("debts");if(id)setTimeout(()=>document.getElementById(`debt-card-${id}`)?.scrollIntoView({behavior:"smooth",block:"center"}),100)}
 

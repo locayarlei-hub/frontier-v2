@@ -423,3 +423,17 @@ body.theme-kuromi .global-search-results,body.theme-kuromi .quick-menu{box-shado
 @media(max-width:1180px){.finance-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.reserve-goals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.finance-stats{grid-template-columns:1fr 1fr}.reserve-goals-grid{grid-template-columns:1fr}.debt-history-stats{grid-template-columns:1fr 1fr}}
 @media(max-width:460px){.finance-stats,.debt-history-stats{grid-template-columns:1fr}}
+
+/* Mantenha as ações de cada pagamento visíveis em telas estreitas. */
+body.theme-barbie #debtHistoryBody .btn.danger{color:#922642}
+@media(max-width:760px){
+  #debtHistoryBody table,#debtHistoryBody tbody{display:block}
+  #debtHistoryBody thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #debtHistoryBody tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #debtHistoryBody td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+  #debtHistoryBody td:nth-child(2),#debtHistoryBody td:last-child{grid-column:1/-1}
+  #debtHistoryBody td.money-out{grid-area:1/2;text-align:right}
+  #debtHistoryBody td:nth-child(4){text-align:right}
+  #debtHistoryBody .row-actions{gap:10px;margin-top:4px}
+  #debtHistoryBody .row-actions .btn{flex:1;min-height:44px;font-size:.85rem}
+}

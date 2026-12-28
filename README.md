@@ -10,6 +10,8 @@ Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se a so
 
 Ao parcelar uma nova saída, o app divide o total em centavos e distribui a sobra pelas primeiras parcelas. Por exemplo, R$ 100,01 em três parcelas gera R$ 33,34, R$ 33,34 e R$ 33,33. Cada parcela precisa valer pelo menos R$ 0,01. Lançamentos anteriores mantêm os valores originais.
 
+Em **Finanças → Dívidas → Histórico**, use **Excluir** ao lado do pagamento desejado. Confira o valor e a data antes de confirmar. O app remove apenas a saída selecionada do histórico e de Finanças. A dívida permanece cadastrada. Excluir um pagamento realizado devolve o valor ao saldo devedor. Excluir uma previsão mantém o saldo atual.
+
 ## Teste local pelo VS Code
 
 1. Abra uma cópia de trabalho da pasta que contém `index.html`.

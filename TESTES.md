@@ -30,6 +30,14 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Reabra o pagamento de R$ 4.700,00 e confirme que a dívida continua selecionada. Tente aumentar em R$ 0,01 e confira a recusa. Reduza o pagamento para R$ 300 e verifique se o saldo retorna a R$ 4.400.
 - [ ] Exclua uma das saídas no Financeiro e verifique se o saldo da dívida e o histórico foram recalculados.
 
+### Exclusão pelo histórico da dívida
+
+- [ ] Cadastre uma dívida de R$ 300 em três parcelas de R$ 100. Pague R$ 100 e depois R$ 200. Abra **Histórico** e clique em **Excluir** na linha de R$ 200. Confira o valor, a data e o aviso sobre Finanças. Cancele e verifique se ambos os pagamentos continuam na lista.
+- [ ] Repita e confirme. O histórico deve permanecer aberto com R$ 100 pagos, R$ 200 em aberto e 1/3 parcelas pagas. Confira o próximo vencimento e verifique se só a saída de R$ 200 sumiu de Finanças.
+- [ ] Recarregue a página. Confira a persistência dos valores, abra e cancele **Editar** e exclua o último pagamento. A dívida deve continuar cadastrada com saldo de R$ 300 e histórico vazio.
+- [ ] Vincule à dívida uma saída prevista de R$ 90 em três parcelas. Pelo histórico, exclua a segunda previsão. Confira se as duas restantes somam R$ 60 e se o saldo devedor continua em R$ 300.
+- [ ] No celular, confira se os botões **Editar** e **Excluir** aparecem junto a cada lançamento sem rolagem lateral.
+
 ### Limite ao criar e confirmar pagamentos em Finanças
 
 - [ ] Cadastre uma nova dívida de R$ 1.000. Em **Finanças → + Movimentação**, vincule uma saída de R$ 1.000,01 a essa dívida. Confira o aviso de limite e verifique que nenhuma saída foi criada.
