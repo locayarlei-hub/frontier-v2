@@ -8,6 +8,8 @@ Em **Finanças**, o app verifica o saldo da dívida ao criar, editar ou confirma
 
 Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se a soma ultrapassar o saldo da dívida, o app recusa a série inteira. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
 
+Ao parcelar uma nova saída, o app divide o total em centavos e distribui a sobra pelas primeiras parcelas. Por exemplo, R$ 100,01 em três parcelas gera R$ 33,34, R$ 33,34 e R$ 33,33. Cada parcela precisa valer pelo menos R$ 0,01. Lançamentos anteriores mantêm os valores originais.
+
 ## Teste local pelo VS Code
 
 1. Abra uma cópia de trabalho da pasta que contém `index.html`.

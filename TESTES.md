@@ -12,6 +12,13 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Crie uma meta de compra de R$ 2.000 sem valor inicial. Vincule uma reserva de R$ 500 e confira 25% de progresso sem lançamento manual adicional.
 - [ ] Crie uma recorrência mensal no dia 31 de janeiro. Confira o último dia de fevereiro e o dia 31 de março.
 
+### Arredondamento de parcelas
+
+- [ ] Em **Finanças → + Movimentação**, crie uma saída de R$ 100,01 em três parcelas. Confira R$ 33,34, R$ 33,34 e R$ 33,33, nessa ordem. Recarregue e confira se o total permanece em R$ 100,01.
+- [ ] Repita com R$ 100,00. As parcelas devem ficar em R$ 33,34, R$ 33,33 e R$ 33,33. Com R$ 99,99, as três devem valer R$ 33,33.
+- [ ] Tente dividir R$ 0,02 em três parcelas. Confira o aviso e verifique que nenhuma saída foi criada. Reduza para duas parcelas e confira duas saídas de R$ 0,01.
+- [ ] Cadastre uma dívida de R$ 100,01 com três parcelas e valor da parcela de R$ 33,34. Em **Finanças**, vincule uma saída de R$ 100,01 em três parcelas a essa dívida, com início hoje. Confira o saldo de R$ 66,67. Confirme as duas previsões em ordem e confira os saldos de R$ 33,33 e R$ 0,00. O histórico deve mostrar 3/3 parcelas e uma dívida quitada.
+
 ## Dívidas
 
 - [ ] Em **Finanças → Dívidas**, abra e cancele o cadastro pelos botões disponíveis, inclusive em uma lista vazia.

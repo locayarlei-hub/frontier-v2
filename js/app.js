@@ -882,6 +882,11 @@ async function syncProjectsAfterFinanceChanges(ids=[]){
   const unique=[...new Set(ids.filter(Boolean))];
   for(const id of unique){const p=state.projects.find(x=>x.id===id);if(!p)continue;recordProjectSnapshot(p);p.updatedAt=new Date().toISOString();await persist("projects",p)}
 }
+function splitInstallmentCents(totalCents,count){
+  // Cada centavo que sobra na divisão vai para uma das primeiras parcelas.
+  const baseCents=Math.floor(totalCents/count),extraCents=totalCents%count;
+  return Array.from({length:count},(_,i)=>baseCents+(i<extraCents?1:0))
+}
 async function saveFinanceEntry(e){
   e.preventDefault();const amount=parseMoney($("#fAmount").value),description=$("#fDescription").value.trim(),date=$("#fDate").value||today();if(amount<=0||!description){toast("Informe uma descrição e um valor válido.","error");return}
   const payload=financeFormPayload(amount,description,date);if(!validateFinancePayload(payload,editingFinanceId||""))return;
@@ -894,7 +899,17 @@ async function saveFinanceEntry(e){
   if(nature==="recurring"){
     const groupId=uid("rec");for(let i=0;i<repeatCount;i++){const occurrenceDate=recurring==="weekly"?addDays(date,i*7):recurring==="yearly"?addYears(date,i):addMonths(date,i);entries.push(makeFinanceEntry({...payload,date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)},{groupId,recurring,occurrence:i+1,occurrences:repeatCount,nature:"recurring"}))}
   }else if(installments>1){
-    const part=amount/installments,groupId=uid("grp");for(let i=0;i<installments;i++){const occurrenceDate=addMonths(date,i);entries.push(makeFinanceEntry({...payload,amount:Number(part.toFixed(2)),description:`${description} (${i+1}/${installments})`,date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)},{groupId,installment:i+1,installments,nature:"single"}))}
+    const totalCents=Math.round(payload.amount*100);
+    if(!Number.isSafeInteger(totalCents)){toast("Valor muito alto para parcelar com precisão.","error");return}
+    if(totalCents<installments){toast("Reduza o número de parcelas. Cada parcela deve ter pelo menos R$ 0,01.","error");return}
+    const parts=splitInstallmentCents(totalCents,installments),groupId=uid("grp");
+    for(let i=0;i<installments;i++){
+      const occurrenceDate=addMonths(date,i);
+      entries.push(makeFinanceEntry({
+        ...payload,amount:parts[i]/100,description:`${description} (${i+1}/${installments})`,
+        date:occurrenceDate,status:financeOccurrenceStatus(payload.status,occurrenceDate)
+      },{groupId,installment:i+1,installments,nature:"single"}))
+    }
   }else entries.push(makeFinanceEntry({...payload,status:financeOccurrenceStatus(payload.status,date)},{nature:"single"}));
   if(!validateDebtPayment(payload,{entries}))return;
   state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);await syncDebtAfterFinanceChanges(entries.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));await syncProjectsAfterFinanceChanges(entries.flatMap(financeAffectedProjectIds));closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
@@ -948,7 +963,22 @@ function debtPayments(id,includePlanned=false){
 }
 function debtPaymentAmount(id){return debtPayments(id).reduce((a,f)=>a+Number(f.amount||0),0)}
 function debtEquivalentInstallments(d,amount){
-  const installment=Number(d.installmentAmount||0);return installment>0?Math.max(0,Math.floor((Number(amount||0)+0.009)/installment)):0
+  const installment=Number(d.installmentAmount||0);
+  if(installment<=0)return 0;
+  const count=Number(d.totalInstallments||0)-Number(d.paidInstallmentsBase||0);
+  const totalCents=Math.round(Number(d.registeredBalance)*100);
+  // Só aplique a divisão quando a parcela cadastrada corresponder à primeira do plano.
+  if(Number.isInteger(count)&&count>1&&count<=600&&totalCents>=count&&totalCents%count!==0
+      &&Math.ceil(totalCents/count)===Math.round(installment*100)){
+    let paidCents=Math.round(Number(amount||0)*100),completed=0;
+    for(const part of splitInstallmentCents(totalCents,count)){
+      if(paidCents<part)break;
+      paidCents-=part;
+      completed++
+    }
+    return completed
+  }
+  return Math.max(0,Math.floor((Number(amount||0)+0.009)/installment))
 }
 function ensureDebtBaseline(d){
   if(d.registeredBalance!==undefined&&d.registeredBalance!==null)return;
