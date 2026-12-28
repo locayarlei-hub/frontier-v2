@@ -16,9 +16,11 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 
 - [ ] Em **Finanças → Dívidas**, abra e cancele o cadastro pelos botões disponíveis, inclusive em uma lista vazia.
 - [ ] Cadastre uma dívida de R$ 5.000 com parcela de R$ 600 e confira o registro depois de recarregar a página.
-- [ ] Abra **Pagar**. Há uma falha conhecida nesta versão com a variável `payingDebtId`. Se o formulário não abrir, registre a falha e interrompa o teste desse botão.
+- [ ] Clique em **Registrar pagamento**. Confira se o formulário exibe a dívida correta e sugere a parcela de R$ 600.
 - [ ] Registre dois pagamentos de R$ 300. Confira os saldos de R$ 4.700 e R$ 4.400, duas saídas e o equivalente a uma parcela paga.
-- [ ] Edite um pagamento, confira o novo saldo e teste a rejeição de um valor superior ao limite, descontando o efeito do pagamento anterior. Essa validação está pendente na edição geral.
+- [ ] Em **Finanças**, edite uma das duas saídas de R$ 300 e tente salvar R$ 4.700,01. O aviso deve indicar o limite de R$ 4.700,00. Recarregue a página e confira que os pagamentos e o saldo de R$ 4.400 continuam iguais.
+- [ ] Edite a mesma saída para R$ 4.699,99. Deve restar R$ 0,01. Pelo **Histórico** da dívida, altere esse pagamento para R$ 4.700,00 e confirme a quitação com apenas duas saídas.
+- [ ] Reabra o pagamento de R$ 4.700,00 e confirme que a dívida continua selecionada. Tente aumentar em R$ 0,01 e confira a recusa. Reduza o pagamento para R$ 300 e verifique se o saldo retorna a R$ 4.400.
 - [ ] Exclua uma das saídas no Financeiro e verifique se o saldo da dívida e o histórico foram recalculados.
 
 ## Outros módulos

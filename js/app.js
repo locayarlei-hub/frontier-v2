@@ -714,7 +714,11 @@ function fillFinanceSourceSelect(preferred=""){
   if(type==="pet")items=state.pets.map(p=>[p.id,p.name]);
   if(type==="vehicle")items=state.vehicles.map(v=>[v.id,v.name]);
   if(type==="book")items=state.books.map(b=>[b.id,b.title]);
-  if(type==="debt")items=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").map(d=>[d.id,d.name||d.creditor]);
+  if(type==="debt"){
+    // Preserve a dívida do pagamento em edição mesmo se ela já estiver quitada.
+    const payment=editingFinanceId&&state.finance.find(f=>f.id===editingFinanceId&&f.type==="expense"&&f.sourceType==="debt");
+    items=state.debts.filter(d=>d.id===payment?.sourceId||debtEffectiveStatus(d)!=="Quitada").map(d=>[d.id,d.name||d.creditor])
+  }
   const current=preferred||$("#fSourceId")?.value||"";
   $("#fSourceId").innerHTML='<option value="">Nenhum</option>'+items.map(([id,name])=>`<option value="${id}">${esc(name)}</option>`).join("");
   if(items.some(x=>x[0]===current))$("#fSourceId").value=current
@@ -839,6 +843,19 @@ function validateFinancePayload(payload,excludeEntryId=""){
   if(payload.type==="reserve"&&$("#fSourceType").value!=="manual"&&!$("#fSourceId").value){toast("Selecione a qual item esta reserva será vinculada.","error");return false}
   if(payload.type==="reserve"&&!payload.reserveTarget){toast("Informe a finalidade da reserva.","error");return false}
   if(payload.type==="expense"&&$("#fSourceType").value==="debt"&&!$("#fSourceId").value){toast("Selecione qual dívida será paga.","error");return false}
+  if(excludeEntryId&&payload.type==="expense"&&payload.sourceType==="debt"){
+    const debt=state.debts.find(d=>d.id===payload.sourceId);
+    if(!debt){toast("Selecione uma dívida válida.","error");return false}
+    // O novo valor substitui o anterior. Só os outros pagamentos realizados reduzem o limite.
+    const otherPaidCents=debtPayments(debt.id)
+      .filter(f=>f.id!==excludeEntryId)
+      .reduce((sum,f)=>sum+Math.round(Number(f.amount)*100),0);
+    const limitCents=Math.max(0,Math.round(Number(debt.registeredBalance)*100)-otherPaidCents);
+    if(Math.round(payload.amount*100)>limitCents){
+      toast(`O valor máximo para este pagamento é ${money(limitCents/100)}.`,"error");
+      return false
+    }
+  }
   if(payload.type==="expense"&&payload.reserveUse){
     const available=reserveAvailableForKey(payload.reserveKey,excludeEntryId);
     if(payload.status!=="planned"&&payload.amount>available+0.009){toast(`Essa reserva tem apenas ${money(available)} disponíveis.`,"error");return false}

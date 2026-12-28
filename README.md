@@ -4,7 +4,7 @@ Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, 
 
 ## Antes de publicar
 
-Esta versão corrige a abertura do cadastro de dívidas. Há uma pendência no botão **Pagar**. A função `openDebtPayment()` usa `payingDebtId` sem declaração em `js/app.js`. A edição de uma saída vinculada também precisa validar o saldo da dívida. Confira o [roteiro de testes](TESTES.md) em uma conta de demonstração antes de usar dados reais.
+Ao editar um pagamento em Finanças ou no histórico da dívida, o novo valor substitui o anterior. O limite é o saldo registrado da dívida menos os outros pagamentos já realizados. Se o valor ultrapassar esse limite, o formulário informa o máximo permitido e mantém o lançamento original. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
 
 ## Teste local pelo VS Code
 
