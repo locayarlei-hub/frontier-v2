@@ -179,20 +179,22 @@ async function boot(){
   if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("Service Worker:",err))}
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;updatePwaUi()});
   window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;updatePwaUi()});
-  Backend.onAuthStateChange(async(event,authUser)=>{
+  Backend.onAuthStateChange((event,authUser)=>{
+    if(event==="SIGNED_OUT" || (user && authUser && user.id!==authUser.id)){user=null;state=Backend.blankState();$("#appShell").classList.add("hidden");location.reload();return;}
+    setTimeout(async()=>{
     if(event==="PASSWORD_RECOVERY"){
       const newPassword=prompt("Digite sua nova senha (mínimo 6 caracteres):");
       if(newPassword&&newPassword.length>=6){
         try{await Backend.updatePassword(newPassword);alert("Senha atualizada com sucesso.")}catch(err){alert(err.message||"Não foi possível atualizar a senha.")}
       }
     }
+    },0);
   });
   $("#backendModeLabel").textContent=Backend.mode==="supabase"
     ?"Modo Supabase ativo: autenticação e dados serão salvos no projeto configurado."
-    :"Modo demonstração local: funciona agora no navegador. Configure o Supabase depois para sincronizar entre dispositivos.";
+    :"Supabase indisponível. O acesso permanece bloqueado até a conexão ser restaurada.";
   bindStaticEvents();
-  user=await Backend.getCurrentUser();
-  if(user){await enterApp()}
+  try{user=await Backend.getCurrentUser();if(user){await enterApp()}}catch(err){user=null;state=Backend.blankState();showMessage($("#loginMessage"),"Não foi possível validar a sessão. Entre novamente.","error")}
 }
 function bindStaticEvents(){
   $$(".auth-tabs button").forEach(b=>b.onclick=()=>switchAuthTab(b.dataset.authTab));
@@ -258,7 +260,11 @@ async function onRegister(e){e.preventDefault();const p=$("#registerPassword").v
 async function onForgotPassword(){const email=$("#loginEmail").value.trim();if(!email){showMessage($("#loginMessage"),"Informe seu e-mail primeiro.","error");return}try{await Backend.resetPassword(email);showMessage($("#loginMessage"),"Se a conta existir, o link de recuperação foi enviado.","success")}catch(err){showMessage($("#loginMessage"),err.message,"error")}}
 async function onLogout(){try{const sub=await currentPushSubscription();if(sub){await Backend.removePushSubscription(user,sub.endpoint);await sub.unsubscribe()}}catch{}await Backend.logout();location.reload()}
 async function enterApp(){
-  state=await Backend.loadState(user);normalizeState();
+  const verified=await Backend.getCurrentUser();
+  if(!verified || verified.id!==user?.id){user=null;throw new Error("Sessão inválida. Entre novamente.")}
+  const loaded=await Backend.loadState(verified);
+  if(user?.id!==verified.id)throw new Error("Sessão encerrada.");
+  user=verified;state=loaded;normalizeState();
   $("#authScreen").classList.add("hidden");$("#appShell").classList.remove("hidden");
   applyPreferences();
   $("#currentDateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
@@ -268,7 +274,7 @@ function normalizeState(){
   const blank=Backend.blankState();state={...blank,...state};
   Object.keys(blank).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
 }
-function openPage(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$$(`[data-mobile-page]`).forEach(b=>b.classList.toggle("active",b.dataset.mobilePage===id));$("#globalSearchResults").classList.add("hidden");if(id==="finance")renderFinance();if(id==="calendar")renderCalendar();if(id==="notes")renderNotes();if(id==="pets")renderPets();if(id==="studies")renderStudies();if(id==="vehicles")renderVehicles();if(id==="books")renderBooks();if(id==="habits")renderHabits();if(id==="alerts")renderAlerts();if(id==="settings")renderSettings();window.scrollTo({top:0,behavior:"smooth"})}
+function openPage(id){if(!user || $("#appShell").classList.contains("hidden"))return; if(!document.getElementById(id)?.classList.contains("page"))id="dashboard";$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$$(`[data-mobile-page]`).forEach(b=>b.classList.toggle("active",b.dataset.mobilePage===id));$("#globalSearchResults").classList.add("hidden");if(id==="finance")renderFinance();if(id==="calendar")renderCalendar();if(id==="notes")renderNotes();if(id==="pets")renderPets();if(id==="studies")renderStudies();if(id==="vehicles")renderVehicles();if(id==="books")renderBooks();if(id==="habits")renderHabits();if(id==="alerts")renderAlerts();if(id==="settings")renderSettings();window.scrollTo({top:0,behavior:"smooth"})}
 function closeModal(id){$("#"+id)?.classList.add("hidden")}
 function closeQuickMenu(){$("#quickAddMenu").classList.add("hidden")}
 function fillStaticOptions(){
