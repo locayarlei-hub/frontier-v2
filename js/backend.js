@@ -27,7 +27,7 @@
   function saveLocalAccounts(a) { localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(a)); }
 
   const api = {
-    mode: hasSupabase ? "supabase" : "local",
+    mode: hasSupabase ? "supabase" : "unavailable",
     client,
     blankState,
 
@@ -42,6 +42,7 @@
         if (error) throw error;
         return { user: data.user, session: data.session, needsConfirmation: !data.session };
       }
+      throw new Error("Supabase indisponível. Não é possível criar uma conta local.");
       const accounts = localAccounts();
       if (accounts[email]) throw new Error("Já existe uma conta local com este e-mail.");
       accounts[email] = { name, password, preferences: { display_name: name, week_start: "sunday", theme: "dark", default_page: "dashboard" } };
@@ -58,6 +59,7 @@
         if (error) throw error;
         return data;
       }
+      throw new Error("Supabase indisponível. Tente novamente mais tarde.");
       const accounts = localAccounts();
       const a = accounts[email];
       if (!a || a.password !== password) throw new Error("E-mail ou senha inválidos.");
@@ -107,13 +109,12 @@
       if (hasSupabase) {
         const { data: { session }, error } = await client.auth.getSession();
         if (error) throw error;
-        return session?.user || null;
+        if (!session) return null;
+        const { data, error: userError } = await client.auth.getUser();
+        if (userError) throw userError;
+        return data.user || null;
       }
-      const email = localStorage.getItem(LOCAL_SESSION_KEY);
-      if (!email) return null;
-      const a = localAccounts()[email];
-      if (!a) return null;
-      return { id: encodeEmail(email), email, user_metadata: { display_name: a.name, ...(a.preferences || {}) } };
+      return null;
     },
 
     async loadState(user) {
@@ -131,7 +132,7 @@
       ];
       const result = blankState();
       for (const [table,key] of tables) {
-        const { data, error } = await client.from(table).select("*").order("created_at", { ascending: false });
+        const { data, error } = await client.from(table).select("*").eq("user_id", user.id).order("created_at", { ascending: false });
         if (error) {
           const optional = ["habits","habit_logs","notifications"].includes(table);
           if (optional && (error.code === "42P01" || String(error.message || "").toLowerCase().includes("does not exist"))) continue;
@@ -159,7 +160,7 @@
 
     async deleteEntity(user, table, id) {
       if (!hasSupabase) return;
-      const { error } = await client.from(table).delete().eq("id", id);
+      const { error } = await client.from(table).delete().eq("user_id", user.id).eq("id", id);
       if (error) throw error;
     },
 
