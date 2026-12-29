@@ -1,13 +1,12 @@
-const fs = require('node:fs');
-const { chromium } = require('playwright');
+const abrirChromium = require('../../scripts/playwright.cjs');
 const plano = require('./plano.json');
 const executar = require('./ambiente.cjs');
 
 async function main() {
   const [nome, modo] = process.argv.slice(2);
-  const casos = plano.filter(caso => !nome || caso.nome === nome);
+  const casos = plano.filter((caso) => !nome || caso.nome === nome);
   if (!casos.length || (modo && modo !== 'mobile') || process.argv.length > 4) {
-    throw new Error('Use node tests/preservados/executar.cjs [nome do caso] [mobile]');
+    throw new Error('Use npm test -- [nome do caso] [mobile]');
   }
   const pendentes = [];
   for (const caso of casos) {
@@ -16,9 +15,12 @@ async function main() {
   }
   const total = pendentes.length;
   const falhas = [];
-  const executablePath = process.env.CHROMIUM_PATH ||
-    (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : chromium.executablePath());
-  const browser = await chromium.launch({ executablePath, headless: true, args: ['--disable-dev-shm-usage'] });
+  const browser = await abrirChromium();
+  console.log(
+    'Chromium',
+    browser.version(),
+    process.env.CHROMIUM_PATH ? '(CHROMIUM_PATH)' : '(Playwright)',
+  );
   async function proximo() {
     while (pendentes.length) {
       const [caso, mobile] = pendentes.shift();
@@ -44,7 +46,7 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error(error);
+main().catch((error) => {
+  console.error(error.stack ?? error);
   process.exitCode = 1;
 });

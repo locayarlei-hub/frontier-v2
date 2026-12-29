@@ -4,7 +4,7 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 
 ## Bateria preservada
 
-A partir da raiz, com Node.js, Playwright e Chromium disponíveis, use `node tests/preservados/executar.cjs`. Veja [ambiente, cenários e limitações](tests/preservados/README.md). A execução usa dados fictícios e dispensa editar `js/config.js`.
+Depois de [preparar o ambiente](README.md#teste-local-pelo-vs-code), use `npm run check` na raiz para verificar as ferramentas e o isolamento e executar a bateria. Para rodar somente os 60 testes financeiros, use `npm test`. Veja [ambiente, cenários e limitações](tests/preservados/README.md). A execução usa dados fictícios e dispensa editar `js/config.js`.
 
 As caixas abaixo registram verificações manuais. A aprovação da bateria automatizada não marca esses itens. Consulte as [regras de negócio](docs/BUSINESS_RULES.md) em caso de dúvida sobre os valores esperados.
 

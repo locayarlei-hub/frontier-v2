@@ -5,3 +5,13 @@
 supabase/functions/.env
 supabase/.env.local
 .DS_Store
+
+# Dependências e saídas das ferramentas locais
+node_modules/
+.npm/
+.playwright/
+playwright-report/
+test-results/
+coverage/
+.eslintcache
+npm-debug.log*

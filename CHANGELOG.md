@@ -1,5 +1,12 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 2 — Ambiente de desenvolvimento reproduzível
+
+- Registradas as versões de referência do Node.js e npm e fixadas as dependências em `package-lock.json`. O Playwright instala e usa o Chromium do projeto.
+- Adicionado `npm run dev` para abrir a demonstração local com configuração isolada. O [guia de instalação](README.md#teste-local-pelo-vs-code) explica como preparar uma cópia nova.
+- Adicionado `npm run check` para conferir ESLint, Prettier, duas verificações de isolamento e 60 execuções financeiras. Registradas as ocorrências preexistentes do ESLint para acompanhar sua redução.
+- Preservados os 41 roteiros, o aplicativo, a versão e os arquivos de banco da [Etapa 1](https://github.com/locayarlei-hub/frontier-v2/commit/e8c415b7d5f313c180b197418468836748d0c5f8).
+
 ## Etapa 1 — Continuidade do projeto
 
 - Registradas as [instruções para o Codex](AGENTS.md), o [estado do projeto](docs/PROJECT_STATUS.md) e as [regras de negócio](docs/BUSINESS_RULES.md).

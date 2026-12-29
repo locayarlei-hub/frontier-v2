@@ -42,10 +42,51 @@ Se a resposta se perder, o Frontier consulta os mesmos lançamentos para conferi
 
 ## Teste local pelo VS Code
 
-1. Abra uma cópia de trabalho da pasta que contém `index.html`.
-2. Para usar a demonstração, somente nessa cópia, deixe vazias as propriedades `SUPABASE_URL` e `SUPABASE_ANON_KEY` de `js/config.js`. Não publique essa alteração.
-3. Abra `index.html` com o Live Server e confirme a indicação **Modo demonstração local** antes de criar uma conta fictícia.
-4. Use dados fictícios e uma senha descartável. A demonstração guarda os dados e a senha no navegador, sem sincronização com a nuvem.
+Use o terminal do VS Code ou outro terminal na raiz do projeto. A versão de referência é **Node.js 24.22.3** com **npm 11.19.1**. Se usa nvm no Linux ou macOS, rode `nvm install` e `nvm use` na pasta do projeto para ler o [.nvmrc](.nvmrc).
+
+### Preparar uma cópia limpa
+
+Quem já está na branch `frontier-1.5.4-limpeza` pode pular a clonagem. Para começar em uma pasta nova, use uma conta com acesso ao repositório.
+
+```sh
+git clone --branch frontier-1.5.4-limpeza https://github.com/locayarlei-hub/frontier-v2.git
+cd frontier-v2
+```
+
+Confira as versões e instale as dependências de desenvolvimento e o navegador de teste.
+
+```sh
+node --version
+npm --version
+npm ci
+npm run browser:install
+npm run check
+```
+
+O `npm ci` recria `node_modules` a partir do [arquivo de versões](package-lock.json). O Playwright 1.62.1 instala o Chromium sem interface gráfica (Chrome Headless Shell 151.0.7922.34, revisão 1234) em `.playwright/`. Repita a instalação ao mudar as dependências ou a versão do navegador. Os downloads exigem internet.
+
+Se o ambiente restringir a escrita na pasta pessoal, use `npm ci --cache .npm` para manter o cache do npm no projeto. Em uma máquina Linux sem as bibliotecas necessárias ao navegador, consulte os [requisitos do Playwright](https://playwright.dev/docs/browsers#install-system-dependencies) e use `npx playwright install-deps chromium` com permissão para instalar pacotes do sistema.
+
+### Abrir a demonstração
+
+Execute `npm run dev` e acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Confira **Modo demonstração local** antes de criar uma conta. Use dados fictícios e uma senha descartável, pois a demonstração guarda ambos no navegador. Para encerrar o servidor, pressione Ctrl+C. Para usar outra porta, defina a variável `PORT` antes de iniciar.
+
+O servidor escuta apenas no próprio computador. Ele substitui a configuração em memória, remove o carregamento externo do Supabase e restringe conexões à própria origem. O Service Worker local não faz cache nem envia notificações. Para testar com isolamento, use esse comando e um perfil de navegador limpo. Abrir o HTML diretamente ou pelo Live Server pode carregar a configuração real de [js/config.js](js/config.js). Preserve esse arquivo.
+
+### Comandos de verificação
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run check` | Roda ESLint, conferência de formatação, dois testes do ambiente e a bateria financeira. Dispensa iniciar o servidor manualmente. |
+| `npm test` | Executa os [41 roteiros preservados](tests/preservados/README.md) em 60 execuções. |
+| `npm test -- main08 mobile` | Repete um caso em tela móvel simulada. |
+| `npm run test:dev` | Verifica os arquivos expostos e abre a demonstração no Chromium para conferir o isolamento. |
+| `npm run lint` | Compara o JavaScript com as contagens existentes por arquivo e regra. |
+| `npm run lint:full` | Mostra também as pendências antigas e retorna erro enquanto elas existirem. |
+| `npm run format:check` | Confere o formato das ferramentas e do executor da bateria. |
+| `npm run format` | Reescreve os arquivos desse escopo com Prettier. Confira o que mudou com `git diff`. |
+
+O [registro inicial do ESLint](eslint-baseline.json) contém 344 ocorrências em 44 arquivos, das quais 333 estão nos roteiros preservados. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, os cenários existentes e os arquivos gerados.
 
 ## Instalação com Supabase
 

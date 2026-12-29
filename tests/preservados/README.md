@@ -4,19 +4,21 @@ Estes são os cenários que passaram na última verificação da [correção 10]
 
 ## Execução
 
-Na Etapa 1 usamos Node.js 24.22.3, biblioteca `playwright` 1.62.1 disponível para o Node e Chromium 156 no Linux. A preparação automática de uma máquina nova continua pendente. O executor aceita `CHROMIUM_PATH` para indicar outro binário, procura `/usr/bin/chromium` ou usa o Chromium instalado pelo Playwright.
-
-Na raiz do repositório, execute a bateria completa.
+Siga a [preparação na raiz](../../README.md#teste-local-pelo-vs-code) com Node.js 24.22.3 e npm 11.19.1. Em uma cópia nova, execute os comandos abaixo. Se o ambiente já estiver preparado, basta o último comando.
 
 ```sh
-node tests/preservados/executar.cjs
+npm ci
+npm run browser:install
+npm test
 ```
+
+O executor informa a versão do navegador. Na Etapa 2, o Playwright 1.62.1 usa o Chromium 151.0.7922.34 instalado em `.playwright/`. Para alterar o diretório, mantenha o mesmo `PLAYWRIGHT_BROWSERS_PATH` durante a instalação e a execução. Definir `CHROMIUM_PATH` força um executável alternativo. Para reproduzir a referência, deixe essa variável sem definir.
 
 Para investigar uma única situação, use o nome do arquivo de [casos](casos) sem a extensão. O parâmetro `mobile` seleciona a tela móvel.
 
 ```sh
-node tests/preservados/executar.cjs main08
-node tests/preservados/executar.cjs main08 mobile
+npm test -- main08
+npm test -- main08 mobile
 ```
 
 O resultado de referência é **60/60 execuções aprovadas**. Qualquer falha retorna um código de saída diferente de zero. Investigue o cenário identificado e a mensagem de erro antes de repetir. Os roteiros não exigem Live Server, credenciais nem alterações em `js/config.js`.
