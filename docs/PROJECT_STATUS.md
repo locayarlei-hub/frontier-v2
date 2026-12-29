@@ -1,6 +1,6 @@
 # Estado do Frontier
 
-**Etapa 2 concluída.** O [ambiente de desenvolvimento](../README.md#teste-local-pelo-vs-code) foi validado em uma cópia limpa no Linux. A Etapa 3 e a correção 11 continuam pendentes. Aguarde a decisão do responsável pelo produto.
+**Etapa 3 concluída com uma pendência na Agenda.** A [suíte permanente](../TESTES.md#testes-automatizados) executou 87 verificações. Passaram 86 e uma reproduziu um aviso de prazo incorreto. A correção dessa falha e a Etapa 4 dependem da decisão do responsável pelo produto.
 
 ## Como retomar em uma nova conversa
 
@@ -12,7 +12,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | --- | --- |
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 1, o site estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
-| Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. A Etapa 3 propõe migrar os roteiros preservados para uma suíte permanente e ampliar a cobertura. |
+| Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. A Etapa 4 prevê validações em pull requests e procedimentos de publicação e recuperação. |
 | Limite atual | Encerrar a entrega após informar os resultados. A definição da próxima correção funcional continua pendente. |
 
 Os commits acima identificam a base funcional e o site observado na Etapa 1. Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
@@ -40,12 +40,27 @@ Na Etapa 2, a instalação partiu de uma cópia sem dependências ou navegador e
 
 A bateria preservada desde a Etapa 1 repetiu com sucesso as **60 execuções** da correção 10. São 41 roteiros distintos em computador, dos quais 19 também são executados com tela móvel simulada. Foram 40 execuções em demonstração local e 20 com respostas simuladas do Supabase. Veja [como repetir](../tests/preservados/README.md).
 
-**Qualidade do código.** O ESLint passou na comparação com o [registro inicial](../eslint-baseline.json). O diagnóstico completo ainda indica 344 ocorrências em 44 arquivos, com 341 variáveis sem uso, duas atribuições desnecessárias e um bloco vazio. Destas, 333 estão nos roteiros preservados. O Prettier conferiu a configuração, as ferramentas e o executor. O aplicativo e os cenários permaneceram intactos.
+Na Etapa 3, `npm run check` verificou ESLint, Prettier e a suíte completa. Os resultados foram registrados no Linux com Chromium em segundo plano.
 
-O [roteiro manual](../TESTES.md) contém 62 itens de verificação. A bateria preservada concentra-se em Finanças e seus vínculos. A aprovação não cobre o banco real, políticas de acesso, instalação e atualização da PWA, uso offline, notificações push, telas em aparelhos físicos ou todos os demais módulos.
+| Grupo | Passaram | Pendentes |
+| --- | ---: | ---: |
+| Isolamento do ambiente | 2 | 0 |
+| Finanças e dívidas | 60 | 0 |
+| Cálculos | 10 | 0 |
+| Autenticação local, demais módulos e temas | 11 | 1 |
+| PWA, cache e atualização | 3 | 0 |
+| **Total** | **86** | **1** |
+
+**[Pendência da Agenda](../TESTES.md#pendência-da-agenda).** Um compromisso de amanhã aparece como “em 2 dias”. A verificação do texto é executada e registrada como `todo` quando reproduz exatamente essa divergência. O teste de seleção do dia e de persistência da leitura passou. Nenhum teste foi cancelado ou ignorado. Antes de corrigir, confira os outros usos de `daysUntil` em `js/app.js`.
+
+**Qualidade do código.** A consolidação dos testes eliminou 333 ocorrências do ESLint. O [registro atual](../eslint-baseline.json) mantém 11 ocorrências em três arquivos do aplicativo. O Prettier passou a verificar também os roteiros financeiros e o simulador.
+
+O [roteiro manual](../TESTES.md#roteiro-manual) mantém 62 itens de verificação. O teste offline recuperou uma nota local com a rede desativada e o servidor encerrado. A atualização usou o Service Worker do projeto sobre uma versão anterior simulada. Permanecem fora da validação o Supabase real, as políticas de acesso, a entrega de push, a instalação em aparelho físico e a sincronização de dados na nuvem.
 
 **Ponto de atenção da correção 10.** A gravação de uma movimentação e as atualizações de dívidas e projetos são separadas no Supabase. Se o lançamento já foi confirmado, repetir a operação pode duplicar a despesa. Confira os saldos e o histórico antes de agir.
 
 ## Recuperação
+
+A [árvore da Etapa 2](https://github.com/locayarlei-hub/frontier-v2/tree/ccafcbb0d0cc189a17e68946973683e32fab2699) contém a versão dos roteiros antes da migração para o testador do Node.js.
 
 A [árvore da Etapa 1](https://github.com/locayarlei-hub/frontier-v2/tree/e8c415b7d5f313c180b197418468836748d0c5f8) preserva o estado anterior à configuração do ambiente. Para consultar o código anterior à Etapa 1 sem sobrescrever a cópia de trabalho, abra a [árvore original](https://github.com/locayarlei-hub/frontier-v2/tree/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) ou use `git show 804c6be:js/app.js`. O Git preserva o código. A recuperação de dados do Supabase exige um backup próprio.

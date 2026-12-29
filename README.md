@@ -11,10 +11,10 @@ A versão 1.5.4 está em desenvolvimento na branch `frontier-1.5.4-limpeza`. Par
 | Trabalhar com o Codex nesta branch | [Instruções do repositório](AGENTS.md) |
 | Entender saldos, pagamentos e reservas | [Regras de negócio](docs/BUSINESS_RULES.md) |
 | Conferir mudanças anteriores | [Histórico de alterações](CHANGELOG.md) |
-| Verificar uma entrega | [Roteiro manual](TESTES.md) e [testes preservados](tests/preservados/README.md) |
+| Verificar uma entrega | [Roteiro manual](TESTES.md) e [suíte automatizada](TESTES.md#testes-automatizados) |
 | Acompanhar as próximas etapas | [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) |
 
-**Atenção ao testar.** A branch de desenvolvimento e a versão publicada usam o mesmo projeto Supabase. Os testes preservados interceptam a configuração e usam dados fictícios. Para testar manualmente, siga o [procedimento de demonstração](#teste-local-pelo-vs-code).
+**Atenção ao testar.** A branch de desenvolvimento e a versão publicada usam o mesmo projeto Supabase. Os testes automatizados usam dados fictícios e substituem a configuração em memória. Para testar manualmente, siga o [procedimento de demonstração](#teste-local-pelo-vs-code).
 
 ## Antes de publicar
 
@@ -77,16 +77,20 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run check` | Roda ESLint, conferência de formatação, dois testes do ambiente e a bateria financeira. Dispensa iniciar o servidor manualmente. |
-| `npm test` | Executa os [41 roteiros preservados](tests/preservados/README.md) em 60 execuções. |
-| `npm test -- main08 mobile` | Repete um caso em tela móvel simulada. |
-| `npm run test:dev` | Verifica os arquivos expostos e abre a demonstração no Chromium para conferir o isolamento. |
+| `npm run check` | Verifica ESLint e formatação e roda toda a suíte. Dispensa iniciar o servidor manualmente. |
+| `npm test` | Executa todos os [testes automatizados](TESTES.md#testes-automatizados) com o testador do Node.js. Confira também as pendências indicadas por `todo`. |
+| `npm run test:calculos` | Testa valores, parcelas, reservas, saldos, datas e progresso sem abrir navegador. |
+| `npm run test:financas` | Executa os [41 roteiros financeiros](tests/preservados/README.md) em 60 execuções de referência. |
+| `npm test -- main08 mobile` | Repete um caso financeiro em tela móvel simulada. |
+| `npm run test:modulos` | Exercita autenticação local, módulos, pesquisa, preferências e temas no Chromium. |
+| `npm run test:pwa` | Verifica cache, leitura sem rede e atualização com o Service Worker do projeto. |
+| `npm run test:dev` | Verifica os arquivos expostos e o isolamento do servidor de demonstração. |
 | `npm run lint` | Compara o JavaScript com as contagens existentes por arquivo e regra. |
 | `npm run lint:full` | Mostra também as pendências antigas e retorna erro enquanto elas existirem. |
-| `npm run format:check` | Confere o formato das ferramentas e do executor da bateria. |
+| `npm run format:check` | Confere o formato das ferramentas e dos testes. |
 | `npm run format` | Reescreve os arquivos desse escopo com Prettier. Confira o que mudou com `git diff`. |
 
-O [registro inicial do ESLint](eslint-baseline.json) contém 344 ocorrências em 44 arquivos, das quais 333 estão nos roteiros preservados. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, os cenários existentes e os arquivos gerados.
+O [registro do ESLint](eslint-baseline.json) contém 11 ocorrências anteriores em três arquivos do aplicativo. A Etapa 3 eliminou as 333 ocorrências dos testes. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, a matriz financeira de referência e os arquivos gerados.
 
 ## Instalação com Supabase
 

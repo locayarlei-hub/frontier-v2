@@ -2,9 +2,34 @@
 
 Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados fictícios. Os itens abaixo descrevem os resultados esperados. Registre separadamente o que passou e o que falhou.
 
-## Bateria preservada
+## Testes automatizados
 
-Depois de [preparar o ambiente](README.md#teste-local-pelo-vs-code), use `npm run check` na raiz para verificar as ferramentas e o isolamento e executar a bateria. Para rodar somente os 60 testes financeiros, use `npm test`. Veja [ambiente, cenários e limitações](tests/preservados/README.md). A execução usa dados fictícios e dispensa editar `js/config.js`.
+Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm run check` na raiz. Esse comando roda ESLint, Prettier e `npm test`. O testador do Node.js identifica cada teste e exibe os totais. O Playwright inicia o navegador em segundo plano. Os grupos usam dados fictícios, dispensam credenciais e preservam `js/config.js`.
+
+| Grupo | Comando | Comportamentos exercitados |
+| --- | --- | --- |
+| [Ambiente](scripts/dev.test.mjs) | `npm run test:dev` | Arquivos permitidos e configuração de demonstração em memória |
+| [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
+| [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
+| [Módulos](tests/modulos.test.mjs) | `npm run test:modulos` | Cadastro, sessão, isolamento entre contas locais, notas, pesquisa, projetos, estudos, agenda, notificações, hábitos, revisão mensal, livros, veículos, animais e preferências. Inclui temas em computador e tela móvel |
+| [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
+
+Para repetir só um cenário financeiro, use `npm run test:financas -- main08 mobile`. Para filtrar por nome em outro grupo, rode, por exemplo, `node --test --test-name-pattern="Agenda" tests/modulos.test.mjs`. O nome do cenário e a linha da falha aparecem no relatório.
+
+### Pendência da Agenda
+
+No fuso de São Paulo, com a data fixada em 20/05/2026, o teste cria um compromisso em 21/05/2026. A seleção do dia e o estado de leitura da notificação são verificados separadamente. O aviso deveria dizer **Amanhã** e mostra **em 2 dias**. A função `daysUntil` compara o meio-dia da data escolhida com a meia-noite de hoje e arredonda 1,5 para 2. Verifique outros avisos que usam essa função ao corrigir o problema.
+
+A verificação do texto roda sempre. Somente essa divergência exata aparece como `todo`, uma pendência conhecida. Ela não conta como aprovação e permite que o comando termine com código zero. Outras divergências falham normalmente. Quando a mensagem estiver certa, o teste passará sem a marcação. Remova então a condição de pendência e atualize este registro.
+
+### Como ampliar a suíte
+
+- Adicione arquivos `tests/*.test.mjs` ou `tests/*.test.cjs` com `node:test` para que `npm test` os encontre. Preserve os identificadores e o [plano da bateria financeira](tests/preservados/plano.json).
+- Para testar uma tela, use o [ambiente de navegador](tests/apoio/navegador.mjs). Cada teste recebe uma sessão vazia. Espere o resultado visível ou a gravação, confira os valores após recarregar e evite esperas por tempo fixo.
+- Os [testes de cálculo](tests/calculos.test.mjs) carregam as funções originais de `js/app.js` em memória, antes da inicialização da interface. Revise esse ponto quando a estrutura do arquivo mudar.
+- A PWA usa o Service Worker do projeto em uma origem temporária. A demonstração comum mantém seu Service Worker local sem cache. O teste offline desliga a rede no navegador, encerra o servidor e comprova que o conteúdo veio do cache. A sessão usada é local. Autenticação real, políticas do Supabase, instalação física e push externo exigem validações próprias.
+
+## Roteiro manual
 
 As caixas abaixo registram verificações manuais. A aprovação da bateria automatizada não marca esses itens. Consulte as [regras de negócio](docs/BUSINESS_RULES.md) em caso de dúvida sobre os valores esperados.
 

@@ -1,0 +1,308 @@
+import assert from 'node:assert/strict';
+import { before, suite, test } from 'node:test';
+import {
+  iniciar,
+  abrir,
+  criarConta,
+  aba,
+  dados,
+  preencher,
+  recarregar,
+} from './apoio/navegador.mjs';
+
+let ambiente;
+before(async (t) => {
+  ambiente = await iniciar(t);
+});
+
+async function buscar(p, termo, tipo) {
+  await p.fill('#globalSearch', termo);
+  const item = p
+    .locator('#globalSearchResults button')
+    .filter({ has: p.locator('small', { hasText: tipo + ' •' }) });
+  await item.waitFor();
+  assert.equal(await item.count(), 1);
+  await item.click();
+}
+
+async function criarNota(p) {
+  await aba(p, 'notes');
+  await p.click('#notes [onclick*="newNote"]');
+  await preencher(p, {
+    noteTitle: 'Rascunho Azul',
+    noteTags: 'pessoal, estudo',
+    noteContent: 'Lista de materiais',
+  });
+  await p.getByText('Salvo automaticamente', { exact: true }).waitFor();
+}
+
+async function verificarSaida(p, tipo, id, valor) {
+  await aba(p, 'finance');
+  const { finance } = await dados(p);
+  assert.equal(finance.length, 1);
+  const [saida] = finance;
+  assert.equal(saida.type, 'expense');
+  assert.equal(saida.sourceType, tipo);
+  assert.equal(saida.sourceId, id);
+  assert.equal(saida.amount, valor);
+  assert.equal(
+    (await p.innerText('#finExpense')).replace(/\s/g, ' '),
+    'R$ ' + valor.toFixed(2).replace('.', ','),
+  );
+}
+
+suite('Autenticação local', () => {
+  test('recusa confirmação divergente e senha incorreta, mantém sessão válida e permite sair', async (t) => {
+    const p = await abrir(t, ambiente, { cadastrar: false });
+    const email = 'ana@frontier.test';
+    await criarConta(p, email, 'outra123');
+    assert.match(await p.innerText('#registerMessage'), /não coincidem/);
+    assert.equal(await p.isVisible('#appShell'), false);
+    await criarConta(p);
+    await recarregar(p);
+    await p.click('#logoutBtn');
+    await p.waitForSelector('#loginEmail');
+    await preencher(p, { loginEmail: email, loginPassword: 'errada123' });
+    await p.click('#loginForm [type=submit]');
+    assert.match(await p.innerText('#loginMessage'), /inválidos/);
+    assert.equal(await p.isVisible('#appShell'), false);
+    await p.click('#forgotPasswordBtn');
+    assert.match(await p.innerText('#loginMessage'), /Supabase/);
+    await p.fill('#loginPassword', 'exemplo123');
+    await p.click('#loginForm [type=submit]');
+    await p.waitForSelector('#appShell');
+    assert.equal(await p.textContent('#sideUserEmail'), email);
+  });
+
+  test('contas no mesmo navegador têm notas separadas e cadastro duplicado é recusado', async (t) => {
+    const p = await abrir(t, ambiente);
+    await criarNota(p);
+    await p.click('#logoutBtn');
+    await p.waitForSelector('#loginEmail');
+    await p.click('[data-auth-tab=register]');
+    await preencher(p, {
+      registerName: 'Outra',
+      registerEmail: 'ANA@frontier.test',
+      registerPassword: 'exemplo123',
+      registerPassword2: 'exemplo123',
+    });
+    await p.click('#registerForm button[type=submit]');
+    assert.match(await p.innerText('#registerMessage'), /Já existe/);
+    await criarConta(p, 'bia@frontier.test');
+    assert.deepEqual((await dados(p)).notes, []);
+    await aba(p, 'notes');
+    assert.doesNotMatch(await p.innerText('#notesList'), /Rascunho Azul/);
+    await p.click('#logoutBtn');
+    await p.waitForSelector('#loginEmail');
+    await preencher(p, { loginEmail: 'ana@frontier.test', loginPassword: 'exemplo123' });
+    await p.click('#loginForm [type=submit]');
+    await p.waitForSelector('#appShell');
+    assert.equal((await dados(p)).notes[0].title, 'Rascunho Azul');
+  });
+});
+
+test('Notas · salvamento automático, etiquetas, pesquisa por conteúdo e exclusão', async (t) => {
+  const p = await abrir(t, ambiente);
+  await criarNota(p);
+  await p.click('#notePinBtn');
+  await recarregar(p);
+  await buscar(p, 'materiais', 'Nota');
+  assert.equal(await p.inputValue('#noteTitle'), 'Rascunho Azul');
+  assert.equal(await p.innerText('#noteContent'), 'Lista de materiais');
+  const [nota] = (await dados(p)).notes;
+  assert.deepEqual(nota.tags, ['pessoal', 'estudo']);
+  assert.equal(nota.pinned, true);
+  p.once('dialog', (dialog) => dialog.accept());
+  await p.click('#noteDeleteBtn');
+  await recarregar(p);
+  assert.deepEqual((await dados(p)).notes, []);
+});
+
+test('Projetos e Estudos · edição, progresso por horas, painel e remoção da sessão', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'projects');
+  await p.click('#projects [onclick*="openProjectWizard"]');
+  await p.click('.type-card[onclick*="learning"]');
+  await p.click('#projectNextBtn');
+  await preencher(p, { wpName: 'Idiomas', wpDeadline: '2026-11-20' });
+  await p.click('#projectNextBtn');
+  await p.fill('#wpTarget', '6');
+  await p.click('#projectNextBtn');
+  await p.click('#projectNextBtn');
+  await p.click('#projectsGrid .project-card');
+  await p.click('[onclick*="openProjectEdit"]');
+  await p.fill('#peName', 'Curso de Italiano');
+  await p.click('#projectEditForm .primary');
+  await p.click('[data-close="projectDetailModal"]');
+  await aba(p, 'studies');
+  await p.click('#studies [onclick*="openStudyModal"]');
+  await p.selectOption('#studyProject', { label: 'Curso de Italiano' });
+  await preencher(p, { studySubject: 'Leitura', studyMinutes: '90', studyScore: '80' });
+  await p.click('#studyForm .primary');
+  await recarregar(p);
+  assert.equal(await p.innerText('#dashProgress'), '25%');
+  await aba(p, 'studies');
+  assert.match(await p.innerText('#studyProjects'), /Curso de Italiano[\s\S]*25%/);
+  assert.equal(await p.innerText('#studyHoursTotal'), '1.5h');
+  assert.equal(await p.innerText('#studyScoreAvg'), '80.0%');
+  p.once('dialog', (d) => d.accept());
+  await p.click('#studyRows [onclick*="deleteStudySession"]');
+  await recarregar(p);
+  assert.equal(await p.innerText('#dashProgress'), '0%');
+  assert.equal((await dados(p)).studySessions.length, 0);
+});
+
+test('Agenda e Notificações · seleção do dia e leitura persistente', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'calendar');
+  await p.click('#calendarGrid [aria-label="21/05/2026"]');
+  await p.click('#calendar [onclick*="openSelectedCalendarModal"]');
+  assert.equal(await p.inputValue('#calDate'), '2026-05-21');
+  await p.fill('#calTitle', 'Encontro do clube');
+  await p.click('#calendarSubmitBtn');
+  await p.click('#calendarGrid [aria-label="20/05/2026"]');
+  assert.doesNotMatch(await p.innerText('#calendarSelectedEvents'), /Encontro/);
+  await p.click('#calendarGrid [aria-label="21/05/2026"]');
+  assert.match(await p.innerText('#calendarSelectedEvents'), /Encontro do clube/);
+  await aba(p, 'alerts');
+  const titulo = await p.innerText('#alertsList .unread h4');
+  assert.match(titulo, /Encontro do clube/);
+  await p.click('#alertsList .unread button');
+  await recarregar(p);
+  await aba(p, 'alerts');
+  await p.selectOption('#notificationFilter', 'unread');
+  assert.equal(await p.locator('#alertsList .notification-card').count(), 0);
+  await p.selectOption('#notificationFilter', 'read');
+  assert.match(await p.innerText('#alertsList .read'), /Encontro do clube/);
+  assert.match(await p.innerText('#notificationSummary'), /^0 não lida/);
+  await t.test('Agenda · dia 21 é amanhã quando hoje é dia 20', (pendencia) => {
+    // Apenas a divergência já reproduzida fica pendente. Outra resposta falha normalmente.
+    if (titulo === 'Encontro do clube em 2 dias')
+      pendencia.todo('daysUntil soma um dia ao prazo. Ver TESTES.md.');
+    assert.equal(titulo, 'Amanhã: Encontro do clube');
+  });
+});
+
+test('Hábitos · marcar e desmarcar altera a Visão Geral e a revisão mensal', async (t) => {
+  const p = await abrir(t, ambiente);
+  await criarNota(p);
+  await aba(p, 'dashboard');
+  await p.click('#dashboard [onclick*="habits"]');
+  await p.click('#habits [onclick*="openHabitModal"]');
+  await p.fill('#habitName', 'Caminhar');
+  await p.click('#habitForm .primary');
+  assert.equal(await p.innerText('#habitStatToday'), '0/1');
+  await p.click('#habitsGrid [onclick*="toggleHabitToday"]');
+  assert.equal(await p.innerText('#habitStatToday'), '1/1');
+  await recarregar(p);
+  assert.match(await p.innerText('#dashboardHabits .done'), /Caminhar/);
+  await p.click('#dashboard [onclick*="openMonthlyReview"]');
+  assert.match(await p.innerText('#monthlyReviewBody'), /cumpriu 1 de 20 hábitos/);
+  await p.click('[data-close="monthlyReviewModal"]');
+  await p.click('#dashboardHabits .done');
+  await recarregar(p);
+  assert.equal((await dados(p)).habitLogs.length, 0);
+  await p.click('#dashboard [onclick*="openMonthlyReview"]');
+  assert.match(await p.innerText('#monthlyReviewBody'), /cumpriu 0 de 20 hábitos/);
+});
+
+test('Livros · compra, conclusão por sessão, edição sem duplicar a despesa e pesquisa', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'books');
+  await p.click('#books [onclick*="openBookModal"]');
+  await preencher(p, {
+    bookTitle: 'Horizontes de Papel',
+    bookTotalPages: '100',
+    bookCurrentPage: '80',
+    bookPrice: '35,90',
+  });
+  await p.click('#bookSubmitBtn');
+  await buscar(p, 'Horizontes', 'Livro');
+  await preencher(p, { bookSessionPages: '20', bookSessionMinutes: '25' });
+  await p.click('[onclick*="addBookSession"]');
+  assert.equal(await p.inputValue('#bookPageUpdate'), '100');
+  assert.equal(await p.inputValue('#bookStatusUpdate'), 'Concluído');
+  await p.click('[onclick*="editBook"]');
+  await p.fill('#bookAuthor', 'Ana Exemplo');
+  await p.click('#bookSubmitBtn');
+  await recarregar(p);
+  const [livro] = (await dados(p)).books;
+  assert.equal(livro.author, 'Ana Exemplo');
+  assert.equal(livro.sessions.length, 1);
+  assert.equal(livro.endDate, '2026-05-20');
+  assert.match(await p.innerText('#dashboardReview'), /20 pág/);
+  await verificarSaida(p, 'book', livro.id, 35.9);
+});
+
+test('Veículos · abastecimento atualiza odômetro, pesquisa e única despesa', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'vehicles');
+  await p.click('#vehicles [onclick*="openVehicleModal"]');
+  await preencher(p, { vehicleName: 'Estrada Azul', vehicleOdometer: '1200' });
+  await p.click('#vehicleSubmitBtn');
+  await buscar(p, 'Estrada', 'Veículo');
+  await preencher(p, { fuelLiters: '20', fuelAmount: '109,50', fuelKm: '1500' });
+  await p.click('[onclick*="addVehicleFuel"]');
+  await recarregar(p);
+  const [veiculo] = (await dados(p)).vehicles;
+  assert.equal(veiculo.fuel.length, 1);
+  assert.equal(veiculo.fuel[0].liters, 20);
+  assert.equal(veiculo.odometer, 1500);
+  await verificarSaida(p, 'vehicle', veiculo.id, 109.5);
+});
+
+test('Animais · pesquisa, registro de peso, vacina e aviso na central', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'pets');
+  await p.click('#pets [onclick*="openPetModal"]');
+  await p.fill('#petName', 'Pipoca');
+  await p.click('#petForm .primary');
+  await buscar(p, 'Pipoca', 'Animal');
+  await p.fill('#weightValue', '7.5');
+  await p.click('[onclick*="addPetRecord"][onclick*="weight"]');
+  await preencher(p, { vacName: 'Reforço anual', vacDate: '2026-05-20', vacNext: '2026-05-25' });
+  await p.click('[onclick*="addPetRecord"][onclick*="vaccine"]');
+  await recarregar(p);
+  const { pets, finance } = await dados(p);
+  assert.equal(pets[0].weight, 7.5);
+  assert.equal(pets[0].vaccines.length, 1);
+  assert.equal(finance.length, 0);
+  assert.equal(await p.innerText('#dashPetCount'), '1');
+  await aba(p, 'alerts');
+  assert.match(await p.innerText('#alertsList'), /Reforço anual de Pipoca/);
+});
+
+for (const celular of [false, true]) {
+  test(
+    'Configurações · temas, nome, navegação e preferências em ' +
+      (celular ? 'celular' : 'computador'),
+    async (t) => {
+      const p = await abrir(t, ambiente, { celular });
+      const navegacao = p.locator(celular ? '.mobile-nav button small' : '.nav button');
+      const abas = await navegacao.allTextContents();
+      assert.ok(abas.some((texto) => texto.includes('Finanças')));
+      const temas = [
+        ['barbie', '#f45bb4'],
+        ['kuromi', '#211225'],
+        ['light', '#f3e7d5'],
+        ['dark', '#2b1b14'],
+      ];
+      for (const [tema, cor] of temas) {
+        await aba(p, 'settings');
+        await p.selectOption('#settingsTheme', tema);
+        await p.selectOption('#settingsWeekStart', 'monday');
+        await p.selectOption('#settingsDefaultPage', 'calendar');
+        await p.click('#settingsForm button[type=submit]');
+        await recarregar(p);
+        await p.waitForSelector('#calendar.active');
+        assert.equal(await p.textContent('#calendarWeekHeader span:first-child'), 'Seg');
+        assert.equal(await p.getAttribute('meta[name=theme-color]', 'content'), cor);
+        assert.equal(await p.evaluate(() => localStorage.getItem('frontier_theme')), tema);
+        assert.equal(await p.textContent('.brand b'), 'FRONTIER');
+        assert.deepEqual(await navegacao.allTextContents(), abas);
+        await aba(p, 'finance');
+        assert.ok(await p.isVisible('#finBalance'));
+      }
+    },
+  );
+}

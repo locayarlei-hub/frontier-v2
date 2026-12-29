@@ -2,6 +2,8 @@
 
 Estes são os cenários que passaram na última verificação da [correção 10](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35). As verificações específicas de cada cenário foram preservadas. As cópias idênticas de celular usam o mesmo arquivo com uma tela diferente.
 
+Desde a Etapa 3, [financas.test.cjs](../financas.test.cjs) registra cada execução como um teste do Node.js. O [apoio compartilhado](apoio.cjs) reúne ações e verificações antes repetidas nos roteiros. O simulador pode pausar uma gravação até que o teste libere a resposta. Assim, os testes de clique duplo e de edição simultânea verificam a operação ainda em andamento.
+
 ## Execução
 
 Siga a [preparação na raiz](../../README.md#teste-local-pelo-vs-code) com Node.js 24.22.3 e npm 11.19.1. Em uma cópia nova, execute os comandos abaixo. Se o ambiente já estiver preparado, basta o último comando.
@@ -9,23 +11,25 @@ Siga a [preparação na raiz](../../README.md#teste-local-pelo-vs-code) com Node
 ```sh
 npm ci
 npm run browser:install
-npm test
+npm run test:financas
 ```
 
-O executor informa a versão do navegador. Na Etapa 2, o Playwright 1.62.1 usa o Chromium 151.0.7922.34 instalado em `.playwright/`. Para alterar o diretório, mantenha o mesmo `PLAYWRIGHT_BROWSERS_PATH` durante a instalação e a execução. Definir `CHROMIUM_PATH` força um executável alternativo. Para reproduzir a referência, deixe essa variável sem definir.
+O executor informa a versão do navegador. O Playwright 1.62.1 usa o Chromium 151.0.7922.34 instalado em `.playwright/`. Para alterar o diretório, mantenha o mesmo `PLAYWRIGHT_BROWSERS_PATH` durante a instalação e a execução. Definir `CHROMIUM_PATH` força um executável alternativo. Para reproduzir a referência, deixe essa variável sem definir.
 
 Para investigar uma única situação, use o nome do arquivo de [casos](casos) sem a extensão. O parâmetro `mobile` seleciona a tela móvel.
 
 ```sh
-npm test -- main08
-npm test -- main08 mobile
+npm run test:financas -- main08
+npm run test:financas -- main08 mobile
 ```
 
-O resultado de referência é **60/60 execuções aprovadas**. Qualquer falha retorna um código de saída diferente de zero. Investigue o cenário identificado e a mensagem de erro antes de repetir. Os roteiros não exigem Live Server, credenciais nem alterações em `js/config.js`.
+O atalho anterior `npm test -- main08 mobile` continua válido. Sem argumentos, `npm test` executa [todos os grupos](../../TESTES.md#testes-automatizados).
+
+O resultado de referência de `npm run test:financas` é **60/60 execuções aprovadas**. Qualquer falha retorna um código de saída diferente de zero. Investigue o cenário identificado e a mensagem de erro antes de repetir. Os roteiros não exigem Live Server, credenciais nem alterações em `js/config.js`.
 
 ## O que é reproduzido
 
-- [plano.json](plano.json) lista 41 casos. Todos rodam em computador e 19 também em tela de 390 × 844 com toque simulado.
+- [plano.json](plano.json) lista 41 casos. O executor confere a correspondência com os arquivos e os totais antes de abrir o navegador. Todos rodam em computador e 19 também em tela de 390 × 844 com toque simulado.
 - [ambiente.cjs](ambiente.cjs) abre um contexto isolado por execução, com data inicial de 20 de maio de 2026, idioma pt-BR e fuso de São Paulo. Prepara as contas A e B, uma entrada de R$ 3.000 e uma reserva de R$ 800 para Curso.
 - O navegador usa `https://frontier.test` com respostas locais. Requisições externas são bloqueadas e a configuração da instalação é substituída em memória. O Service Worker permanece desativado.
 - 31 casos usam a demonstração local. Os 10 com `simulado` ativo carregam [supabase-simulado.js](supabase-simulado.js) para testar o cliente do Frontier com respostas controladas, inclusive recusa, demora e perda da resposta.

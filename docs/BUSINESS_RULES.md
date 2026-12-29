@@ -1,16 +1,16 @@
 # Regras de negócio do Frontier
 
-Referência para revisar mudanças e decidir o que testar. Os identificadores continuam estáveis quando uma função ou arquivo muda de nome. A coluna de verificação indica exemplos da [bateria preservada](../tests/preservados/README.md) ou uma conferência do [roteiro manual](../TESTES.md). Uma referência manual não implica execução automatizada.
+Referência para revisar mudanças e decidir o que testar. Os identificadores continuam estáveis quando uma função ou arquivo muda de nome. A coluna de verificação indica exemplos da [bateria financeira](../tests/preservados/README.md), dos [testes de cálculo](../tests/calculos.test.mjs) ou uma conferência do [roteiro manual](../TESTES.md). Uma referência manual não implica execução automatizada.
 
 ## Saldos e lançamentos
 
 | ID | Comportamento esperado | Verificação |
 | --- | --- | --- |
 | FIN-001 | Entrada realizada aumenta o patrimônio. Saída realizada reduz o patrimônio uma vez, mesmo quando aparece também em outro módulo. | `partial`, `debt`, `linked10` |
-| FIN-002 | Transferência entre contas próprias desloca o valor da origem para o destino. Exige contas diferentes e preserva receitas, despesas e patrimônio total. | Manual, Finanças e projetos |
+| FIN-002 | Transferência entre contas próprias desloca o valor da origem para o destino. Exige contas diferentes e preserva receitas, despesas e patrimônio total. | Cálculo `FIN-002` e conferência manual do formulário |
 | FIN-003 | Uma previsão só passa a afetar os saldos quando realizada. Confirmar uma previsão futura antecipa a data para hoje. Uma confirmação recusada preserva data, valor e status. | `planned08`, `confirm10`, `future09` |
 | FIN-004 | Saldo total é a soma dos saldos iniciais e das entradas realizadas, menos as saídas realizadas. Disponível é o total menos o saldo ainda reservado. Filtros da lista não mudam o patrimônio. | `full`, `partial` e conferência manual dos filtros |
-| PAR-001 | A soma das parcelas deve reproduzir o total em centavos. A sobra vai para as primeiras parcelas. Cada parcela precisa ter pelo menos um centavo. | `bulk10` e roteiro manual de arredondamento |
+| PAR-001 | A soma das parcelas deve reproduzir o total em centavos. A sobra vai para as primeiras parcelas. Cada parcela precisa ter pelo menos um centavo. | Cálculo `PAR-001`, `bulk10` e roteiro manual de arredondamento |
 | REC-001 | O valor recorrente é por ocorrência. Some todas as saídas pagas da série antes de gravar. Se ultrapassarem o limite da dívida ou da reserva, recuse a série inteira. Reavalie previsões quando forem confirmadas. | `main08`, `debt08`, `planned08`, `cents08` |
 
 **Exemplo de parcelamento.** R$ 100,01 em três parcelas gera R$ 33,34, R$ 33,34 e R$ 33,33. Uma recorrência de R$ 100,01 por três meses gera três saídas de R$ 100,01.
@@ -41,7 +41,7 @@ Referência para revisar mudanças e decidir o que testar. Os identificadores co
 | --- | --- | --- |
 | DIV-001 | Registrar um pagamento cria uma única saída. A dívida e o histórico usam essa mesma movimentação. Uma previsão ainda não abate o saldo. | `debt`, `payment10` |
 | DIV-002 | Criar, editar ou confirmar um pagamento exige conferir o limite. Na edição, o novo valor substitui o antigo. O limite disponível corresponde ao saldo de referência menos os demais pagamentos realizados. | `debt08`, `payment10` e roteiro manual de edição |
-| DIV-003 | Alterar ou excluir um pagamento recalcula saldo, parcelas equivalentes, vencimento e situação da dívida. Excluir a saída pelo histórico também a remove de Finanças. A dívida permanece cadastrada. | `payment10` e roteiro manual do histórico |
+| DIV-003 | Alterar ou excluir um pagamento recalcula saldo, parcelas equivalentes, vencimento e situação da dívida. Excluir a saída pelo histórico também a remove de Finanças. A dívida permanece cadastrada. | Cálculo `DIV-003`, `payment10` e roteiro manual do histórico |
 | DIV-004 | Excluir o cadastro da dívida preserva os pagamentos já registrados em Finanças. Essa preservação é intencional. | Conferência manual com dívida que já recebeu pagamento |
 
 ## Gravação e recuperação

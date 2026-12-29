@@ -24,12 +24,14 @@ const arquivos = new Set([
   'js/theme-worlds-1.5.js',
 ]);
 
-async function conteudo(nome) {
+async function conteudo(nome, lerServiceWorker) {
   if (nome === 'js/config.js') {
     return 'window.FRONTIER_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", VAPID_PUBLIC_KEY: "" };';
   }
   // O logout aguarda serviceWorker.ready. Mantenha o registro local sem cache ou push.
   if (nome === 'service-worker.js') {
+    // Só a suíte de PWA fornece o arquivo real em uma origem temporária.
+    if (lerServiceWorker) return lerServiceWorker();
     return 'self.addEventListener("install", () => self.skipWaiting());';
   }
   if (!arquivos.has(nome)) return null;
@@ -43,7 +45,7 @@ async function conteudo(nome) {
     );
 }
 
-export function criarServidor() {
+export function criarServidor({ lerServiceWorker } = {}) {
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,7 +59,7 @@ export function criarServidor() {
     const rota = req.url.split('?')[0];
     const nome = rota === '/' ? 'index.html' : rota.slice(1);
     try {
-      const resposta = await conteudo(nome);
+      const resposta = await conteudo(nome, lerServiceWorker);
       if (resposta === null) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': tipos[extname(nome)] });
       res.end(req.method === 'HEAD' ? undefined : resposta);

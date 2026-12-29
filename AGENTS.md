@@ -19,7 +19,7 @@ Estas instruções valem para este repositório. O responsável pelo produto dec
 
 ## Antes de concluir
 
-- Releia o diff. Siga o [guia do ambiente](README.md#teste-local-pelo-vs-code) e execute `npm run check` na raiz. Para repetir apenas a [bateria financeira preservada](tests/preservados/README.md), use `npm test`. Se algum teste falhar, investigue a causa e preserve as verificações aprovadas.
+- Releia o diff. Siga o [guia do ambiente](README.md#teste-local-pelo-vs-code) e execute `npm run check` na raiz. Confira os totais de aprovados, falhas, cancelamentos, testes ignorados e pendências (`todo`). Informe divergências mesmo quando o comando terminar com sucesso. Para repetir apenas a [bateria financeira](tests/preservados/README.md), use `npm run test:financas`. Se algum teste falhar, investigue a causa e preserve as verificações aprovadas.
 - Atualize os documentos afetados. Registre a decisão e o próximo passo em `docs/PROJECT_STATUS.md` quando houver mudança de etapa. Mantenha o histórico de entregas no `CHANGELOG.md` e as tarefas na Issue.
 - Se houver commit, inclua somente os arquivos da tarefa e confira a branch de destino. Evite sobrescrever alterações remotas.
 - Informe o resultado, o que foi testado, as limitações e, se aplicável, o link do commit. Diferencie testes locais, Supabase simulado, banco real e dispositivo físico.

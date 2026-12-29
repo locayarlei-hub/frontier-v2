@@ -1,4 +1,4 @@
-# A primeira adoção preserva os arquivos existentes e a bateria de referência.
+# O aplicativo e a matriz de referência têm formatação própria.
 *.md
 index.html
 manifest.webmanifest
@@ -6,9 +6,6 @@ service-worker.js
 css/
 js/
 supabase/
-tests/preservados/casos/
-tests/preservados/ambiente.cjs
-tests/preservados/supabase-simulado.js
 tests/preservados/plano.json
 
 # Artefatos gerados
