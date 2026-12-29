@@ -86,6 +86,7 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 | `npm run test:financas` | Executa os [41 roteiros financeiros](tests/preservados/README.md) em 60 execuções de referência. |
 | `npm test -- main08 mobile` | Repete um caso financeiro em tela móvel simulada. |
 | `npm run test:modulos` | Exercita autenticação local, módulos, pesquisa, preferências e temas no Chromium. |
+| `npm run test:banco` | Valida migrações, restauração, permissões e integração no [PostgreSQL descartável](docs/BANCO_E_SEGURANCA.md). Requer Docker. |
 | `npm run test:pwa` | Verifica cache, leitura sem rede e atualização com o Service Worker do projeto. |
 | `npm run test:dev` | Verifica os arquivos expostos e o isolamento do servidor de demonstração. |
 | `npm run lint` | Compara o JavaScript com as contagens existentes por arquivo e regra. |
@@ -96,6 +97,8 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 O [registro do ESLint](eslint-baseline.json) contém 11 ocorrências anteriores em três arquivos do aplicativo. A Etapa 3 eliminou as 333 ocorrências dos testes. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, a matriz financeira de referência e os arquivos gerados.
 
 ## Instalação com Supabase
+
+Antes de intervir em um projeto existente, leia o [guia de banco e segurança](docs/BANCO_E_SEGURANCA.md). Os testes de banco usam somente dados fictícios. A estrutura do projeto hospedado precisa ser conferida separadamente.
 
 Preserve o `js/config.js` da instalação em uso. O cliente espera a URL em `SUPABASE_URL` e a chave pública do projeto em `SUPABASE_ANON_KEY`. Mantenha as credenciais privadas fora do site e do GitHub.
 

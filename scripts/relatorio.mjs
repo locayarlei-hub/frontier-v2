@@ -13,6 +13,10 @@ const minimos = new Map([
 ]);
 
 export default async function* relatorio(eventos) {
+  yield* conferir(eventos, minimos);
+}
+
+export async function* conferir(eventos, limites) {
   const aprovados = new Map();
   let total;
   async function* acompanhar() {
@@ -30,7 +34,7 @@ export default async function* relatorio(eventos) {
     process.exitCode = 1;
     yield 'Verificação incompleta. Confira falhas, cancelamentos e pendências.\n';
   }
-  for (const [arquivo, minimo] of minimos) {
+  for (const [arquivo, minimo] of limites) {
     if ((aprovados.get(resolve(arquivo)) ?? 0) < minimo) {
       process.exitCode = 1;
       yield `A suíte exige pelo menos ${minimo} aprovações em ${arquivo}.\n`;

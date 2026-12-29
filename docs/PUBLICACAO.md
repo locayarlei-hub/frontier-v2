@@ -9,7 +9,7 @@ O GitHub Pages publica a raiz da `main`. **Incorporar uma mudança na `main` ini
 3. Para propor uma versão, abra um PR de desenvolvimento para a `main` e preencha o [roteiro de revisão](../.github/pull_request_template.md). Copie o roteiro se ainda não aparecer automaticamente. Aguarde o resultado do último commit em **Checks**. Uma execução na branch de desenvolvimento não substitui a verificação do PR contra a `main`.
 4. Se houver falha, abra o passo em vermelho, corrija a causa e envie outro commit. Confira o diff da versão completa, inclusive os testes, a automação, as dependências e qualquer mudança em permissões ou SQL. Registre o commit estável anterior no PR.
 
-O fluxo usa um token de leitura e dispensa segredos. Instala as dependências do arquivo de trava sem scripts de instalação, executa `npm audit --include=dev --audit-level=high`, prepara o Chromium e roda `npm run check`. Interrompa a publicação se a auditoria falhar, se o resultado estiver ausente ou se houver qualquer pendência nos [testes](../TESTES.md#testes-automatizados). O fluxo termina na validação. O Pages continua responsável pela publicação.
+O fluxo usa um token de leitura e dispensa segredos. Instala as dependências do arquivo de trava sem scripts de instalação, executa `npm audit --include=dev --audit-level=high`, executa os [testes de banco](BANCO_E_SEGURANCA.md) com `npm run test:banco`, prepara o Chromium e roda `npm run check`. Interrompa a publicação se a auditoria falhar, se o resultado estiver ausente ou se houver qualquer pendência nos [testes](../TESTES.md#testes-automatizados). O fluxo termina na validação. O Pages continua responsável pela publicação.
 
 ## Como tornar o teste obrigatório
 
@@ -32,10 +32,11 @@ Use `X.Y.Z` estável. Aumente X para uma quebra de compatibilidade, Y para funci
 - Confira manualmente o destino de `js/config.js`. O verificador aceita a URL do Supabase, a chave publicável e a chave VAPID pública opcional. Rejeita a configuração vazia e arquivos de ambiente ou de chaves com extensões conhecidas no Git. A verificação de formato não identifica todo segredo possível nem confirma permissões do banco.
 - Se a alteração depender de banco, interrompa a publicação até confirmar a compatibilidade com os dados, a restauração de um backup e as permissões em ambiente descartável. Obtenha autorização específica antes de tocar em produção.
 
-Para comparar localmente com a versão publicada, use Git Bash ou outro terminal compatível na raiz da branch candidata, com o ambiente preparado e as alterações registradas.
+Para comparar localmente com a versão publicada, use Git Bash ou outro terminal compatível na raiz da branch candidata, com Docker em execução, o ambiente preparado e as alterações registradas.
 
 ```sh
 git fetch origin main
+npm run test:banco
 FRONTIER_BASE_SHA="$(git rev-parse FETCH_HEAD)" npm run check
 ```
 

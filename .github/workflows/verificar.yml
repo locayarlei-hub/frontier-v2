@@ -39,6 +39,9 @@ jobs:
       - name: Verificar vulnerabilidades altas e críticas
         run: npm audit --include=dev --audit-level=high
 
+      - name: Testar migrações, isolamento e restauração em banco descartável
+        run: npm run test:banco
+
       - name: Preparar o Chromium do Playwright
         run: |
           ./node_modules/.bin/playwright install-deps chromium

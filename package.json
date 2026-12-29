@@ -19,12 +19,14 @@
     "test:financas": "node tests/financas.test.cjs",
     "test:calculos": "node --test tests/calculos.test.mjs",
     "test:modulos": "node --test tests/modulos.test.mjs",
+    "test:banco": "node --test --test-reporter=./scripts/relatorio-banco.mjs tests/banco/banco.test.mjs",
     "test:pwa": "node --test tests/pwa.test.mjs",
     "check:publicacao": "node scripts/publicacao.mjs",
     "check": "npm run check:publicacao && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@supabase/supabase-js": "2.121.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
     "playwright": "1.62.1",

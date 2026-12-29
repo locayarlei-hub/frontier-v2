@@ -1,0 +1,46 @@
+# Banco de dados e segurança do Frontier
+
+**A Etapa 5 valida os scripts do repositório em um banco descartável.** A estrutura, os dados e as permissões do Supabase em uso continuam sem verificação direta. A versão exibida pelo site não informa quais migrações o banco recebeu.
+
+## Repetir os testes
+
+Use Node.js 24, npm 11 e Docker com contêineres Linux. Execute na raiz do projeto.
+
+```sh
+npm ci --ignore-scripts
+npm run test:banco
+```
+
+O comando exige sete aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 94 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+
+Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
+
+A execução encerra os contêineres e descarta os dados. Se o processo for interrompido à força, confira `docker ps --filter label=frontier.teste=banco`. Encerre apenas os contêineres da execução interrompida com `docker stop <id>`.
+
+## O que foi conferido
+
+| Verificação | Evidência esperada |
+| --- | --- |
+| Instalação nova | O [esquema](../supabase/schema.sql) cria os perfis, mantém o bucket de anexos privado e ativa a segurança por linha (RLS) nas 17 tabelas públicas do Frontier. Reaplicar o esquema preserva os registros. |
+| Atualização | Duas pessoas fictícias já têm dados antes das migrações. A base inicial mais a [migração 1.3](../supabase/migration_1_3.sql) reproduzem o SQL do [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/blob/9301c55ffc622871c0d39acaab5deeb48aa7713a/supabase/schema.sql). A [migração 1.4](../supabase/migration_1_4_debts.sql) cria Dívidas. A repetição das migrações preserva os dados e a estrutura final coincide com a instalação nova. |
+| Restauração | O teste gera um arquivo com `pg_dump -Fc`, restaura com `pg_restore` em um terceiro banco vazio no mesmo servidor temporário e compara a estrutura e todos os registros fictícios. Os papéis de conexão já existem nesse servidor. |
+| Isolamento em três bancos | As [verificações SQL](../tests/banco/isolamento.sql) rodam na instalação nova, na migrada e na restaurada. O papel autenticado opera nos próprios registros. O teste recusa acesso cruzado, troca de titular e gravação em pasta alheia. O visitante fica sem acesso aos registros. O histórico de entrega de notificações é reservado ao serviço. |
+| Integração | O [backend do Frontier](../js/backend.js) usa o cliente Supabase JS e o PostgREST locais contra a base restaurada. As duas sessões leem seus 14 grupos de dados. O teste confere edição de dívida, parcelas, exclusão, recusa integral de lote com registro de outro titular e cadastro e remoção de assinatura push fictícia. |
+
+Os [substitutos de Auth e Storage](../tests/banco/base.sql) reproduzem as identidades e os metadados de anexos necessários às políticas. O teste usa tokens temporários de duas identidades. Cadastro por e-mail, recuperação de senha, sessão em aparelho físico, arquivos binários, entrega de push e configurações hospedadas dependem de verificações próprias.
+
+## Pontos de segurança antes de publicar
+
+- **Banco hospedado.** Conferir em cópia isolada as tabelas, os proprietários, os papéis, as permissões, as políticas adicionais, os gatilhos e a privacidade do bucket. Uma tabela preexistente pode ter estrutura diferente mesmo quando `CREATE TABLE IF NOT EXISTS` termina sem erro. A 1.5.4 usa os campos JSONB das movimentações. Aplique somente as migrações ausentes, em ordem, após autorização.
+- **Notificações.** A [função de envio](../supabase/functions/frontier-push/index.ts) usa credenciais de serviço. O código verifica o método HTTP e as chaves VAPID, mas não confirma por conta própria a identidade do agendador. Antes de habilitar o envio, exija autorização exclusiva do agendador e verifique a recusa de chamadas sem autorização em ambiente de teste. Confira o [guia de notificações](../GUIA_NOTIFICACOES.md). O teste de assinaturas não envia mensagens.
+- **Demonstração.** O modo local mantém a senha de demonstração em texto simples no navegador. Use somente senhas inventadas e dados fictícios. Se o acesso em nuvem estiver indisponível, confira o modo indicado antes de digitar dados.
+- **Finanças.** A gravação em lote vale para uma tabela por pedido. A atualização de dívida ou projeto depois de uma movimentação ainda usa outro pedido. Em caso de aviso de confirmação parcial, recarregue e confira o histórico antes de repetir. Consulte as [regras financeiras](BUSINESS_RULES.md).
+
+## Recuperação dos dados reais
+
+1. Antes de uma intervenção autorizada, identifique o projeto, a versão do PostgreSQL e a data do último backup. Registre o intervalo de dados que pode precisar de reconciliação. Proteja a cópia com acesso restrito e mantenha-a fora do Git.
+2. Confirme o que o backup inclui. Planeje separadamente a recuperação das identidades do Auth, dos papéis e permissões, dos arquivos do Storage, das funções e das configurações. Uma cópia dos metadados de anexos não recupera os arquivos.
+3. Restaure primeiro em destino isolado e vazio, com envios externos desativados. Verifique a estrutura, as contagens por titular, os saldos, as parcelas e os vínculos. Teste a separação de duas contas de teste. Registre as divergências sem copiar dados pessoais para a Issue.
+4. Se houver divergência, suspenda a publicação. Obtenha autorização específica e planeje a preservação das gravações posteriores ao backup antes de qualquer restauração em produção. Reverter o [código do site](PUBLICACAO.md) não recupera dados.
+
+Nenhum desses procedimentos de produção integra os comandos automatizados do repositório.

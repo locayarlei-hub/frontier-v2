@@ -6,6 +6,12 @@ supabase/functions/.env
 supabase/.env.local
 .DS_Store
 
+# Cópias do banco ficam fora do repositório
+backups/
+*.dump
+*.backup
+*.sql.gz
+
 # Dependências e saídas das ferramentas locais
 node_modules/
 .npm/

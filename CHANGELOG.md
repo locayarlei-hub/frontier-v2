@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 5 — Banco de dados e segurança
+
+- Adicionados sete testes em PostgreSQL descartável. Eles cobrem a instalação, as migrações 1.3 e 1.4, a restauração em outro banco, as permissões e a comunicação do backend com o PostgREST.
+- Incluído `npm run test:banco` no GitHub Actions, com o cliente Supabase JS como dependência de desenvolvimento. Os 94 testes anteriores continuam disponíveis sem Docker.
+- Registrados os [limites da verificação e os cuidados de recuperação](docs/BANCO_E_SEGURANCA.md). A validação usou dados fictícios. Os scripts de produção permaneceram intactos.
+
 ## Etapa 4 — Automação e publicação segura
 
 - Preparado o fluxo de validação de envios à branch de desenvolvimento e pull requests para ela ou para a `main`. A automação usa permissões de leitura e inclui auditoria das dependências.

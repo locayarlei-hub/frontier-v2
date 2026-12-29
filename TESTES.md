@@ -21,6 +21,12 @@ O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com
 
 Para repetir só um cenário financeiro, use `npm run test:financas -- main08 mobile`. Para filtrar por nome em outro grupo, rode, por exemplo, `node --test --test-name-pattern="Agenda" tests/modulos.test.mjs`. O nome do cenário e a linha da falha aparecem no relatório.
 
+### Banco de dados e segurança
+
+Com Docker disponível, execute `npm run test:banco` na raiz. São sete verificações adicionais em PostgreSQL descartável. O [roteiro de banco](docs/BANCO_E_SEGURANCA.md) descreve a instalação nova, as migrações, a restauração, a separação entre contas e o teste do backend com PostgREST. Os testes executam apenas com identidades fictícias. O [relatório do banco](scripts/relatorio-banco.mjs) exige as sete aprovações.
+
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **7 testes de banco e 94 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+
 ### Prazos da Agenda
 
 Para conferir a contagem de dias e os avisos, execute `node --test --test-name-pattern="Agenda|Animais" tests/calculos.test.mjs tests/modulos.test.mjs`. O dia de referência é o do dispositivo. A contagem considera as datas do calendário, inclusive quando o horário de verão altera a duração de um dia.
