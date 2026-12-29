@@ -51,6 +51,19 @@ Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados 
 - [ ] Tente dividir R$ 0,02 em três parcelas. Confira o aviso e verifique que nenhuma saída foi criada. Reduza para duas parcelas e confira duas saídas de R$ 0,01.
 - [ ] Cadastre uma dívida de R$ 100,01 com três parcelas e valor da parcela de R$ 33,34. Em **Finanças**, vincule uma saída de R$ 100,01 em três parcelas a essa dívida, com início hoje. Confira o saldo de R$ 66,67. Confirme as duas previsões em ordem e confira os saldos de R$ 33,33 e R$ 0,00. O histórico deve mostrar 3/3 parcelas e uma dívida quitada.
 
+### Falhas de gravação em Finanças
+
+Use dados fictícios e um Supabase de teste ou simulado. O modo demonstração local funciona sem rede. Desligar a internet nesse modo não simula uma falha no Supabase.
+
+- [ ] Com R$ 800 reservados, simule a recusa de uma saída de R$ 100. Confira o aviso e os valores preenchidos. Cancele e reabra Finanças. Verifique R$ 800 na reserva e nenhuma saída nova, inclusive após recarregar.
+- [ ] Simule a recusa de uma edição, da confirmação de uma previsão e de uma exclusão. A data, o status, o vínculo, o valor e os saldos devem permanecer iguais. Restaure a conexão e confirme que é possível concluir cada operação uma vez.
+- [ ] Crie três saídas mensais de R$ 100 já pagas. Verifique um único pedido de gravação para as três. Se o banco recusar, nenhuma deve aparecer. Se aceitar, confira R$ 300 em saídas. Repita com R$ 100,01 em três parcelas e confira o total.
+- [ ] Simule duas tentativas de salvar enquanto a primeira resposta demora. Confira um único lançamento. Simule também a perda da resposta após a gravação. Se a consulta de conferência falhar, confira o bloqueio do reenvio. Reconecte, recarregue e verifique o histórico.
+- [ ] Em uma dívida de R$ 500, aceite o pagamento de R$ 100 e simule uma falha só na atualização da dívida. Confira o aviso de movimentação salva, o fechamento do formulário, uma única saída e R$ 400 em aberto após recarregar. Repita ao excluir pelo histórico e confira o retorno a R$ 500.
+- [ ] Em uma meta de R$ 2.000 com R$ 500 reservados, aceite uma saída de R$ 200 e simule falha ao atualizar o projeto. Confira o aviso, R$ 300 na reserva e 15% de progresso após recarregar.
+- [ ] Com rede lenta, confirme uma reserva prevista vinculada a um projeto. Enquanto a resposta demora, marque o projeto como concluído. Confira se a reserva foi contabilizada e se a conclusão foi preservada após recarregar.
+- [ ] No modo demonstração, simule falta de espaço ao salvar um pagamento. Confira que o navegador preservou os valores anteriores da reserva e da dívida.
+
 ## Dívidas
 
 - [ ] Em **Finanças → Dívidas**, abra e cancele o cadastro pelos botões disponíveis, inclusive em uma lista vazia.

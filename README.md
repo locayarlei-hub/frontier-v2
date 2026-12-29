@@ -18,6 +18,14 @@ Quando o saldo da reserva chega a zero, ela sai da lista para novos gastos. Voc�
 
 Para desvincular uma despesa, abra **Finanças → Editar** na saída e escolha **Usar dinheiro reservado → Não usar reserva → Salvar alterações**. A despesa continua na conta. Se já foi paga, o valor volta à reserva e o saldo disponível diminui na mesma quantia. O saldo total permanece igual. Você também pode desfazer o vínculo quando a reserva estiver zerada.
 
+## Se a conexão cair em Finanças
+
+Uma série de movimentações é enviada ao Supabase em um único pedido. Quando o banco recusa a gravação, os saldos anteriores continuam na tela. Corrija o problema e tente novamente.
+
+Se a resposta se perder, o Frontier consulta os mesmos lançamentos para conferir o resultado. Quando essa verificação também falha, o app bloqueia novas gravações financeiras naquela página. Recupere a conexão, recarregue a página e confira o histórico antes de repetir a operação.
+
+**Se o aviso disser que a movimentação foi salva ou excluída, não a repita.** O Supabase atualiza as dívidas e o histórico dos projetos em pedidos separados. Ao reabrir o app, o Frontier confere o saldo devedor a partir dos pagamentos carregados e calcula o progresso atual pelas reservas. Se a atualização de um vínculo falhar, o registro desse vínculo no Supabase pode continuar desatualizado até a próxima gravação bem-sucedida.
+
 ## Teste local pelo VS Code
 
 1. Abra uma cópia de trabalho da pasta que contém `index.html`.

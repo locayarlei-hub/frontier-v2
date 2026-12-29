@@ -151,10 +151,48 @@
 
     async upsertEntity(user, table, entity) {
       if (!hasSupabase) return entity;
-      const payload = { id: entity.id, user_id: user.id, payload: entity, updated_at: new Date().toISOString() };
+      const row = item => ({ id: item.id, user_id: user.id, payload: item, updated_at: new Date().toISOString() });
+      // Uma série inteira vai no mesmo pedido e na mesma transação do Postgres.
+      const payload = Array.isArray(entity) ? entity.map(row) : row(entity);
       const { error } = await client.from(table).upsert(payload);
       if (error) throw error;
       return entity;
+    },
+
+    async writeFinancialRows(user, table, entries, previous) {
+      try {
+        if (entries.length) {
+          await api.upsertEntity(user, table, entries.length === 1 ? entries[0] : entries);
+        } else {
+          const { data, error } = await client.from(table).delete().eq("id", previous.id).select("id");
+          if (error) throw error;
+          if (data?.length !== 1) throw new Error("Exclusão sem confirmação.");
+        }
+        return;
+      } catch (error) {
+        // Uma recusa explícita do banco não é uma perda da resposta de rede.
+        const databaseError = /^(?:PGRST[A-Z0-9]+|[0-9A-Z]{5})$/.test(error?.code || "");
+        if (databaseError || error?.status === 401) throw error;
+        // Se o servidor já gravou, repetir o formulário criaria outros IDs.
+        const ids = entries.length ? entries.map(row => row.id) : [previous.id];
+        let rows;
+        try {
+          const { data, error: readError } = await client.from(table)
+            .select("id,payload").eq("user_id", user.id).in("id", ids);
+          if (!readError) rows = data;
+        } catch { /* A conexão ainda pode estar fora do ar. */ }
+        if (rows) {
+          const matches = item => {
+            const saved = rows.find(row => row.id === item.id)?.payload;
+            return saved && Object.keys(saved).length === Object.keys(item).length
+              && Object.keys(item).every(key => saved[key] === item[key]);
+          };
+          if (entries.length && entries.every(matches)) return;
+          if (previous ? matches(previous) : !rows.length) throw error;
+        }
+        // Nenhuma certeza sobre o resultado. Não reenviar a operação às cegas.
+        throw Object.assign(new Error("Gravação não confirmada."), { uncertain: true });
+      }
     },
 
     async deleteEntity(user, table, id) {

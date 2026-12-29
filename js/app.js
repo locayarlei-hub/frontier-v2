@@ -284,7 +284,12 @@ async function enterApp(){
 function normalizeState(){
   const blank=Backend.blankState();state={...blank,...state};
   Object.keys(blank).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
-  state.debts.forEach(d=>ensureDebtBaseline(d));
+  // Um pagamento pode ter sido salvo mesmo quando a atualização da dívida falhou.
+  state.debts.forEach(d=>{
+    ensureDebtBaseline(d);
+    const expected=Math.max(0,Math.round(d.registeredBalance*100)-Math.round(debtPaymentAmount(d.id)*100));
+    if(Math.round(d.balance*100)!==expected)recomputeDebtFromFinance(d)
+  });
 }
 function openPage(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$$(`[data-mobile-page]`).forEach(b=>b.classList.toggle("active",b.dataset.mobilePage===id));$("#globalSearchResults").classList.add("hidden");if(id==="finance")renderFinance();if(id==="calendar")renderCalendar();if(id==="notes")renderNotes();if(id==="pets")renderPets();if(id==="studies")renderStudies();if(id==="vehicles")renderVehicles();if(id==="books")renderBooks();if(id==="habits")renderHabits();if(id==="alerts")renderAlerts();if(id==="settings")renderSettings();window.scrollTo({top:0,behavior:"smooth"})}
 function closeModal(id){$("#"+id)?.classList.add("hidden")}
@@ -411,20 +416,20 @@ function renderHabits(){
 }
 
 /* PROJECTS */
-function projectLinkedReserveBalance(p){
+function projectLinkedReserveBalance(p,finance=state.finance){
   if(!p?.id)return 0;
   let allocated=0,used=0;
-  state.finance.forEach(f=>{
+  finance.forEach(f=>{
     if(!isFinanceRealized(f))return;
     if(f.type==="reserve"&&f.sourceType==="project"&&f.sourceId===p.id)allocated+=Number(f.amount||0);
     if(hasExpenseReserve(f)&&f.reserveSourceType==="project"&&f.reserveSourceId===p.id)used+=Number(f.amount||0);
   });
   return Math.max(0,Number((allocated-used).toFixed(2)))
 }
-function projectMoneyCurrent(p){return Number((Math.max(0,Number(p.current||0))+projectLinkedReserveBalance(p)).toFixed(2))}
+function projectMoneyCurrent(p,finance){return Number((Math.max(0,Number(p.current||0))+projectLinkedReserveBalance(p,finance)).toFixed(2))}
 function projectTravelReserved(p){return Number((Math.max(0,Number(p.reserved||0))+projectLinkedReserveBalance(p)).toFixed(2))}
-function projectProgress(p){
-  if(p.trackMode==="money"&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(projectMoneyCurrent(p)/Number(p.target)*100)));
+function projectProgress(p,finance){
+  if(p.trackMode==="money"&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(projectMoneyCurrent(p,finance)/Number(p.target)*100)));
   if(p.trackMode==="hours"&&Number(p.target)>0)return Math.max(0,Math.min(100,Math.round(Number(p.current||0)/Number(p.target)*100)));
   const all=[...(p.milestones||[]),...(p.tasks||[])];return all.length?Math.round(all.filter(x=>x.done).length/all.length*100):Number(p.manualProgress||0)
 }
@@ -594,11 +599,14 @@ function openVehicleDetail(id){const v=state.vehicles.find(x=>x.id===id);if(!v)r
 async function addVehicleFuel(id){const v=state.vehicles.find(x=>x.id===id),date=$("#fuelDate").value||today(),od=Number($("#fuelKm").value||v.odometer||0),liters=Number($("#fuelLiters").value||0),amount=parseMoney($("#fuelAmount").value);if(liters<=0)return;v.fuel.unshift({date,odometer:od,liters,amount});v.odometer=Math.max(Number(v.odometer||0),od);v.updatedAt=new Date().toISOString();await persist("vehicles",v);if(amount>0)await createLinkedFinance({type:"expense",amount,description:`Abastecimento — ${v.name}`,category:"Transporte",date,sourceType:"vehicle",sourceId:v.id});renderAll();openVehicleDetail(id);toast("Abastecimento registrado.")}
 async function addVehicleMaintenance(id){const v=state.vehicles.find(x=>x.id===id),service=$("#maintService").value.trim(),date=$("#maintDate").value||today(),od=Number($("#maintKm").value||v.odometer||0),cost=parseMoney($("#maintCost").value),nextDate=$("#maintNextDate").value;if(!service)return;v.maintenances.unshift({service,date,odometer:od,cost,nextDate});v.odometer=Math.max(Number(v.odometer||0),od);v.updatedAt=new Date().toISOString();await persist("vehicles",v);if(cost>0)await createLinkedFinance({type:"expense",amount:cost,description:`${service} — ${v.name}`,category:"Transporte",date,sourceType:"vehicle",sourceId:v.id});renderAll();openVehicleDetail(id);toast("Manutenção registrada.")}
 async function updateVehicleOdometer(id){const v=state.vehicles.find(x=>x.id===id),val=Number($("#vehicleOdometerUpdate").value||0);v.odometer=val;v.updatedAt=new Date().toISOString();await persist("vehicles",v);renderAll();openVehicleDetail(id)}
-async function createLinkedFinance(entry){const f={id:uid("fin"),accountId:"",note:"",createdAt:new Date().toISOString(),...entry};state.finance.unshift(f);await persist("finance",f)}
+async function createLinkedFinance(entry){
+  const f=makeFinanceEntry({accountId:"",note:"",...entry});
+  if(!await saveFinancialChange("finance",[f]))toast("O registro de origem foi salvo. Confira a despesa em Finanças antes de lançá-la novamente.","error")
+}
 async function deleteVehicle(id){if(!confirm("Excluir este veículo? O histórico financeiro continuará preservado."))return;state.vehicles=state.vehicles.filter(x=>x.id!==id);await removePersist("vehicles",id);closeModal("vehicleDetailModal");renderAll();toast("Veículo excluído.")}
 
 /* PROJECT HISTORY + MINI CHARTS */
-function recordProjectSnapshot(p){p.progressHistory=p.progressHistory||[];const key=today(),value=projectProgress(p),last=p.progressHistory[p.progressHistory.length-1];if(last&&last.date===key)last.progress=value;else p.progressHistory.push({date:key,progress:value});if(p.progressHistory.length>120)p.progressHistory=p.progressHistory.slice(-120)}
+function recordProjectSnapshot(p,finance){p.progressHistory=p.progressHistory||[];const key=today(),value=projectProgress(p,finance),last=p.progressHistory[p.progressHistory.length-1];if(last&&last.date===key)last.progress=value;else p.progressHistory.push({date:key,progress:value});if(p.progressHistory.length>120)p.progressHistory=p.progressHistory.slice(-120)}
 function drawProjectHistory(p){const data=p.progressHistory||[],c=$("#projectHistoryChart"),empty=$("#projectHistoryEmpty");if(!c||!empty)return;c.classList.toggle("hidden",data.length<2);empty.classList.toggle("hidden",data.length>=2);if(data.length<2)return;const {ctx,w,h}=simpleCanvas(c,255),left=36,right=10,top=18,bottom=35,pw=w-left-right,ph=h-top-bottom;ctx.strokeStyle="rgba(240,221,192,.09)";[0,25,50,75,100].forEach(v=>{const y=top+ph-v/100*ph;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke()});ctx.beginPath();data.forEach((x,i)=>{const px=left+i*(pw/Math.max(1,data.length-1)),py=top+ph-Number(x.progress||0)/100*ph;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.strokeStyle="#c7895b";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#baa58f";ctx.font="9px system-ui";ctx.textAlign="center";[0,Math.floor((data.length-1)/2),data.length-1].forEach(i=>{const x=left+i*(pw/Math.max(1,data.length-1));ctx.fillText(new Date(data[i].date+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),x,h-9)})}
 function simpleCanvas(c,height=255){const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=Math.max(1,r.width*dpr);c.height=height*dpr;const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,height);return {ctx,w:r.width,h:height}}
 function drawSimpleBars(id,emptyId,entries,suffix=""){const c=$("#"+id),e=$("#"+emptyId),has=entries.length>0;c.classList.toggle("hidden",!has);e.classList.toggle("hidden",has);if(!has)return;const {ctx,w,h}=simpleCanvas(c,255),left=95,right=16,top=16,bottom=16,pw=w-left-right,rowH=Math.max(22,(h-top-bottom)/entries.length),max=Math.max(1,...entries.map(x=>x[1]));ctx.font="10px system-ui";entries.forEach(([label,val],i)=>{const y=top+i*rowH+3,bw=val/max*pw;ctx.fillStyle="#baa58f";ctx.textAlign="right";ctx.fillText(String(label).slice(0,16),left-8,y+12);ctx.fillStyle="#a65f3d";ctx.fillRect(left,y,bw,13);ctx.fillStyle="#e8d7c4";ctx.textAlign="left";ctx.fillText(`${Number(val).toFixed(1).replace(".0","")}${suffix}`,Math.min(left+bw+6,w-35),y+11)})}
@@ -783,7 +791,10 @@ function fillAccountSelects(){
   if($("#fSourceType"))fillFinanceSourceSelect()
 }
 function openAccountModal(){$("#accountModal").classList.remove("hidden");$("#aName").value="";$("#aInitial").value=money(0)}
-async function saveAccount(e){e.preventDefault();const a={id:uid("acc"),name:$("#aName").value.trim(),type:$("#aType").value,initial:parseMoney($("#aInitial").value),color:$("#aColor").value,createdAt:new Date().toISOString()};state.accounts.push(a);await persist("accounts",a);closeModal("accountModal");renderAll();toast("Conta criada.")}
+async function saveAccount(e){e.preventDefault();const a={id:uid("acc"),name:$("#aName").value.trim(),type:$("#aType").value,initial:parseMoney($("#aInitial").value),color:$("#aColor").value,createdAt:new Date().toISOString()};
+  if(!await saveFinancialChange("accounts",[a],{modal:"accountModal",message:"Conta criada."}))return;
+  closeModal("accountModal");renderAll()
+}
 function updateFinanceDynamicHint(){
   const type=$("#fType")?.value||"expense",box=$("#financeDynamicHint");if(!box)return;
   let text="";
@@ -935,11 +946,89 @@ function validateFinancePayload(payload,excludeEntryId=""){
 }
 function financeOccurrenceStatus(requested,date){return requested==="planned"||String(date||"")>today()?"planned":"completed"}
 function makeFinanceEntry(payload,extra={}){return {id:uid("fin"),...payload,...extra,createdAt:new Date().toISOString()}}
-async function syncDebtAfterFinanceChanges(ids=[]){const unique=[...new Set(ids.filter(Boolean))];if(unique.length&&typeof recomputeDebtIds==="function")await recomputeDebtIds(unique)}
 function financeAffectedProjectIds(f){return [...new Set([f?.sourceType==="project"?f.sourceId:"",f?.reserveSourceType==="project"?f.reserveSourceId:""].filter(Boolean))]}
-async function syncProjectsAfterFinanceChanges(ids=[]){
-  const unique=[...new Set(ids.filter(Boolean))];
-  for(const id of unique){const p=state.projects.find(x=>x.id===id);if(!p)continue;recordProjectSnapshot(p);p.updatedAt=new Date().toISOString();await persist("projects",p)}
+
+// Calcule os vínculos em cópias. Uma falha no lançamento não pode alterar saldos nem o histórico.
+function financialLinks(finance,affected){
+  const debtIds=new Set(affected.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));
+  const projectIds=new Set(affected.flatMap(financeAffectedProjectIds));
+  const debts=state.debts.filter(d=>debtIds.has(d.id)).map(d=>{
+    const next={...d};
+    recomputeDebtFromFinance(next,finance);
+    return next
+  });
+  const projects=state.projects.filter(p=>projectIds.has(p.id)).map(p=>{
+    const next={...p,progressHistory:(p.progressHistory||[]).map(item=>({...item})),updatedAt:new Date().toISOString()};
+    recordProjectSnapshot(next,finance);
+    return next
+  });
+  return {debts,projects}
+}
+
+function financialWriteError(error,kind,removing){
+  if(error?.uncertain){
+    financialReloadRequired=true;
+    toast("Sem confirmação do servidor. Reconecte e recarregue a página antes de repetir a operação.","error")
+  }else if(error?.code==="PGRST301"||error?.code==="PGRST303"||error?.status===401){
+    toast("Sessão expirada. Entre novamente e confira os lançamentos.","error")
+  }else if(error?.code==="42501"){
+    toast(`Não foi possível ${removing?"excluir":"salvar"}. Confira sua sessão e as permissões de acesso.`,"error")
+  }else if(kind==="debts"&&["42P01","PGRST205"].includes(error?.code)){
+    toast("A tabela de dívidas não foi encontrada. Confira a migração de dívidas no Supabase.","error")
+  }else{
+    const advice=Backend.mode==="local"?"Confira o espaço livre do navegador.":"Confira a conexão e tente novamente.";
+    toast(`Não foi possível ${removing?"excluir":"salvar"}. ${advice}`,"error")
+  }
+}
+
+let financialWritePending=false,financialReloadRequired=false;
+async function saveFinancialChange(kind,entries,{previous=null,modal="",message=""}={}){
+  if(financialReloadRequired){toast("Recarregue a página e confira os lançamentos antes de continuar.","error");return false}
+  if(financialWritePending){toast("Aguarde a gravação em andamento.","info");return false}
+  financialWritePending=true;
+  const dialog=modal&&$("#"+modal);
+  if(dialog)dialog.inert=true;
+  let savedOnServer=false;
+  try{
+    const next=previous
+      ?state[kind].flatMap(item=>item.id===previous.id?entries:[item])
+      :kind==="accounts"?[...state[kind],...entries]:[...entries,...state[kind]];
+    if(Backend.mode==="supabase"){
+      await Backend.writeFinancialRows(user,tableMap[kind],entries,previous);
+      savedOnServer=true;
+      state[kind]=next
+    }
+
+    // Ler os vínculos só depois da resposta preserva edições feitas durante o envio.
+    const changes={[kind]:next};
+    const links=kind==="finance"?financialLinks(next,previous?[previous,...entries]:entries):{};
+    const linked=Object.entries(links).filter(([,rows])=>rows.length);
+    for(const [key,rows] of linked){
+      changes[key]=state[key].map(item=>rows.find(row=>row.id===item.id)||item)
+    }
+    if(Backend.mode==="local")await Backend.saveState(user,{...state,...changes});
+    Object.assign(state,changes);
+
+    if(savedOnServer&&linked.length){
+      const results=await Promise.allSettled(linked.map(([key,rows])=>
+        Backend.upsertEntity(user,tableMap[key],rows.length===1?rows[0]:rows)
+      ));
+      const failed=results.find(result=>result.status==="rejected");
+      if(failed)throw failed.reason
+    }
+    if(message)toast(message);
+    return true
+  }catch(error){
+    if(savedOnServer){
+      toast(`Movimentação ${entries.length?"salva":"excluída"}. Falha ao atualizar os dados vinculados. Confira os saldos sem repetir a operação.`,"error");
+      return true
+    }
+    financialWriteError(error,kind,!entries.length);
+    return false
+  }finally{
+    if(dialog)dialog.inert=false;
+    financialWritePending=false
+  }
 }
 function splitInstallmentCents(totalCents,count){
   // Cada centavo que sobra na divisão vai para uma das primeiras parcelas.
@@ -954,13 +1043,12 @@ async function saveFinanceEntry(e){
     if(!f||!validateReserveChange(f,payload))return;
     // Adiar um gasto não pode debitar a reserva automaticamente no vencimento.
     if(payload.reserveUse)payload.status=financeOccurrenceStatus(payload.status,date);
-    const oldDebt=f.sourceType==="debt"?f.sourceId:"",oldProjects=financeAffectedProjectIds(f);
-    // Object.assign mantém campos ausentes. Remova os dados antigos da reserva antes de salvar a edição.
+    const updated={...f,...payload,updatedAt:new Date().toISOString()};
     for(const key of ["reserveUse","reserveAccountId","reserveKey","reserveSourceType","reserveSourceId","reserveTarget","reserveGoal"]){
-      if(!(key in payload))delete f[key]
+      if(!(key in payload))delete updated[key]
     }
-    Object.assign(f,payload,{updatedAt:new Date().toISOString()});await persist("finance",f);const newDebt=f.sourceType==="debt"?f.sourceId:"";await syncDebtAfterFinanceChanges([oldDebt,newDebt]);await syncProjectsAfterFinanceChanges([...oldProjects,...financeAffectedProjectIds(f)]);
-    editingFinanceId=null;closeModal("financeModal");renderAll();toast("Movimentação atualizada.");return
+    if(!await saveFinancialChange("finance",[updated],{previous:f,modal:"financeModal",message:"Movimentação atualizada."}))return;
+    editingFinanceId=null;closeModal("financeModal");renderAll();return
   }
   const type=payload.type,nature=type==="transfer"?"single":$("#fNature").value,installments=type==="expense"?Math.max(1,Number($("#fInstallments").value||1)):1,recurring=$("#fRecurring").value,repeatCount=Math.max(2,Math.min(60,Number($("#fRepeatCount").value||12))),entries=[];
   if(nature==="recurring"){
@@ -979,7 +1067,9 @@ async function saveFinanceEntry(e){
     }
   }else entries.push(makeFinanceEntry({...payload,status:financeOccurrenceStatus(payload.status,date)},{nature:"single"}));
   if(!validateReserveUse(payload,{entries})||!validateDebtPayment(payload,{entries}))return;
-  state.finance.unshift(...entries);for(const f of entries)await persist("finance",f);await syncDebtAfterFinanceChanges(entries.filter(f=>f.sourceType==="debt").map(f=>f.sourceId));await syncProjectsAfterFinanceChanges(entries.flatMap(financeAffectedProjectIds));closeModal("financeModal");renderAll();toast(entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.")
+  const message=entries.length>1?`${entries.length} movimentações criadas.`:"Movimentação salva.";
+  if(!await saveFinancialChange("finance",entries,{modal:"financeModal",message}))return;
+  closeModal("financeModal");renderAll()
 }
 function filteredFinance(){
   const q=$("#finSearch").value.toLowerCase(),type=$("#finType").value,cat=$("#finCategory").value,acc=$("#finAccount").value,nature=$("#finNature").value,status=$("#finStatus")?.value||"",month=$("#finMonth").value;
@@ -1017,35 +1107,22 @@ function renderFinanceCharts(){const arr=filteredFinance().filter(f=>isFinanceRe
 async function realizeFinance(id){
   const f=state.finance.find(x=>x.id===id);if(!f||f.status!=="planned")return;
   if(!validateDebtPayment(f)||!validateReserveUse({...f,status:"completed"}))return;
-  if(f.date>today())f.date=today();f.status="completed";f.updatedAt=new Date().toISOString();await persist("finance",f);await syncDebtAfterFinanceChanges(f.sourceType==="debt"?[f.sourceId]:[]);await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(f));renderAll();toast(`${financeTypeLabel(f.type)} confirmada.`)
+  const updated={...f,date:f.date>today()?today():f.date,status:"completed",updatedAt:new Date().toISOString()};
+  if(await saveFinancialChange("finance",[updated],{previous:f,message:`${financeTypeLabel(f.type)} confirmada.`}))renderAll()
 }
 async function deleteFinance(id,question="Excluir esta movimentação?"){
-  const index=state.finance.findIndex(f=>f.id===id);
-  if(index<0||!validateReserveChange(state.finance[index])||!confirm(question))return false;
-  const [old]=state.finance.splice(index,1);
-  try{
-    await removePersist("finance",id)
-  }catch{
-    state.finance.splice(index,0,old);
-    toast("Não foi possível excluir a movimentação. Tente novamente.","error");
-    return false
-  }
-  try{
-    if(old.sourceType==="debt")await syncDebtAfterFinanceChanges([old.sourceId]);
-    await syncProjectsAfterFinanceChanges(financeAffectedProjectIds(old));
-    toast("Movimentação excluída.")
-  }catch{
-    toast("Movimentação excluída, mas houve uma falha ao atualizar os dados vinculados. Confira os saldos.","error")
-  }
+  const old=state.finance.find(f=>f.id===id);
+  if(!old||!validateReserveChange(old)||!confirm(question))return false;
+  if(!await saveFinancialChange("finance",[],{previous:old,message:"Movimentação excluída."}))return false;
   renderAll();
   return true
 }
 
 /* DEBTS */
-function debtPayments(id,includePlanned=false){
-  return state.finance.filter(f=>f.type==="expense"&&f.sourceType==="debt"&&f.sourceId===id&&(includePlanned||isFinanceRealized(f)))
+function debtPayments(id,includePlanned=false,finance=state.finance){
+  return finance.filter(f=>f.type==="expense"&&f.sourceType==="debt"&&f.sourceId===id&&(includePlanned||isFinanceRealized(f)))
 }
-function debtPaymentAmount(id){return debtPayments(id).reduce((a,f)=>a+Number(f.amount||0),0)}
+function debtPaymentAmount(id,finance){return debtPayments(id,false,finance).reduce((a,f)=>a+Number(f.amount||0),0)}
 function debtEquivalentInstallments(d,amount){
   const installment=Number(d.installmentAmount||0);
   if(installment<=0)return 0;
@@ -1071,16 +1148,15 @@ function ensureDebtBaseline(d){
   d.paidInstallmentsBase=Math.max(0,Number(d.paidInstallments||0)-equiv);
   d.baseNextDueDate=d.nextDueDate?addMonths(d.nextDueDate,-equiv):""
 }
-async function recomputeDebtFromFinance(d,save=true){
-  if(!d)return;ensureDebtBaseline(d);
-  const paid=debtPaymentAmount(d.id),equiv=debtEquivalentInstallments(d,paid),total=Number(d.totalInstallments||0),wasRenegotiated=d.status==="Renegociada";
+function recomputeDebtFromFinance(d,finance){
+  ensureDebtBaseline(d);
+  const paid=debtPaymentAmount(d.id,finance),equiv=debtEquivalentInstallments(d,paid),total=Number(d.totalInstallments||0),wasRenegotiated=d.status==="Renegociada";
   d.balance=Number(Math.max(0,Number(d.registeredBalance||0)-paid).toFixed(2));
   d.paidInstallments=total?Math.min(total,Math.max(0,Number(d.paidInstallmentsBase||0)+equiv)):Math.max(0,Number(d.paidInstallmentsBase||0)+equiv);
   if(d.balance<=0){d.balance=0;d.status="Quitada";d.nextDueDate="";if(!d.estimatedEndDate)d.estimatedEndDate=today()}
   else{if(d.baseNextDueDate)d.nextDueDate=addMonths(d.baseNextDueDate,equiv);d.status=wasRenegotiated?"Renegociada":(d.nextDueDate&&d.nextDueDate<today()?"Atrasada":"Em dia")}
-  d.updatedAt=new Date().toISOString();if(save)await persist("debts",d)
+  d.updatedAt=new Date().toISOString()
 }
-async function recomputeDebtIds(ids=[]){for(const id of [...new Set(ids.filter(Boolean))]){const d=state.debts.find(x=>x.id===id);if(d)await recomputeDebtFromFinance(d,true)}}
 function openFinanceSection(section="movements"){
   const debts=section==="debts";$("#financeMovementsPanel")?.classList.toggle("hidden",debts);$("#financeDebtsPanel")?.classList.toggle("hidden",!debts);
   $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.classList.toggle("active",b.dataset.financeSection===section));
@@ -1101,16 +1177,19 @@ async function saveDebt(e){
   e.preventDefault();const creditor=$("#debtCreditor").value.trim(),name=$("#debtName").value.trim(),originalAmount=parseMoney($("#debtOriginal").value),balance=parseMoney($("#debtBalance").value);if(!creditor||!name||originalAmount<0||balance<0){toast("Preencha credor, descrição e valores válidos.","error");return}
   const totalInstallments=Math.max(0,Number($("#debtInstallments").value||0)),paidInstallments=Math.max(0,Number($("#debtPaidInstallments").value||0)),installmentAmount=Number(parseMoney($("#debtInstallmentAmount").value).toFixed(2)),nextDueDate=$("#debtNextDate").value;
   const base={creditor,name,originalAmount:Number(originalAmount.toFixed(2)),totalInstallments,installmentAmount,nextDueDate,interestRate:Math.max(0,Number($("#debtInterest").value||0)),accountId:$("#debtAccount").value,status:balance<=0?"Quitada":$("#debtStatus").value,priority:$("#debtPriority").value,estimatedEndDate:$("#debtEndDate").value,note:$("#debtNote").value.trim(),updatedAt:new Date().toISOString()};
-  try{
-    if(editingDebtId){
-      const d=state.debts.find(x=>x.id===editingDebtId);if(!d)return;const paid=debtPaymentAmount(d.id),equiv=debtEquivalentInstallments({...d,installmentAmount},paid);
-      Object.assign(d,base,{registeredBalance:Number((balance+paid).toFixed(2)),paidInstallmentsBase:Math.max(0,paidInstallments-equiv),baseNextDueDate:nextDueDate?addMonths(nextDueDate,-equiv):"",balance:Number(balance.toFixed(2)),paidInstallments});
-      await recomputeDebtFromFinance(d,true);toast("Dívida atualizada.")
-    }else{
-      const d={id:uid("debt"),...base,balance:Number(balance.toFixed(2)),paidInstallments,registeredBalance:Number(balance.toFixed(2)),paidInstallmentsBase:paidInstallments,baseNextDueDate:nextDueDate,createdAt:new Date().toISOString()};state.debts.unshift(d);await persist("debts",d);toast("Dívida cadastrada.")
-    }
-    editingDebtId=null;closeModal("debtModal");renderAll();openFinanceSection("debts")
-  }catch(err){console.error(err);toast(err.message?.includes("debts")?"A tabela de dívidas ainda não foi criada no Supabase. Execute a migration_1_4_debts.sql.":(err.message||"Não foi possível salvar a dívida."),"error")}
+  const previous=editingDebtId?state.debts.find(x=>x.id===editingDebtId):null;
+  if(editingDebtId&&!previous)return;
+  let d;
+  if(previous){
+    const paid=debtPaymentAmount(previous.id),equiv=debtEquivalentInstallments({...previous,installmentAmount},paid);
+    d={...previous,...base,registeredBalance:Number((balance+paid).toFixed(2)),paidInstallmentsBase:Math.max(0,paidInstallments-equiv),baseNextDueDate:nextDueDate?addMonths(nextDueDate,-equiv):"",balance:Number(balance.toFixed(2)),paidInstallments};
+    recomputeDebtFromFinance(d)
+  }else{
+    d={id:uid("debt"),...base,balance:Number(balance.toFixed(2)),paidInstallments,registeredBalance:Number(balance.toFixed(2)),paidInstallmentsBase:paidInstallments,baseNextDueDate:nextDueDate,createdAt:new Date().toISOString()}
+  }
+  const message=previous?"Dívida atualizada.":"Dívida cadastrada.";
+  if(!await saveFinancialChange("debts",[d],{previous,modal:"debtModal",message}))return;
+  editingDebtId=null;closeModal("debtModal");renderAll();openFinanceSection("debts")
 }
 function filteredDebts(){const q=($("#debtSearch")?.value||"").toLowerCase(),status=$("#debtStatusFilter")?.value||"",priority=$("#debtPriorityFilter")?.value||"";return state.debts.filter(d=>(!q||`${d.creditor||""} ${d.name||""} ${d.note||""}`.toLowerCase().includes(q))&&(!status||debtEffectiveStatus(d)===status)&&(!priority||d.priority===priority))}
 function renderDebts(){
@@ -1123,7 +1202,10 @@ function openDebtPayment(id){
 }
 async function saveDebtPayment(e){
   e.preventDefault();const d=state.debts.find(x=>x.id===payingDebtId);if(!d)return;const amount=parseMoney($("#debtPaymentAmount").value),date=$("#debtPaymentDate").value||today();if(amount<=0){toast("Informe o valor pago.","error");return}if(date>today()){toast("Para um pagamento futuro, crie uma saída prevista no Financeiro.","error");return}if(amount>Number(d.balance||0)+0.009){toast("O pagamento não pode ser maior que o saldo devedor.","error");return}
-  const f={id:uid("fin"),type:"expense",amount:Number(amount.toFixed(2)),description:`Dívida — ${d.name||d.creditor}`,category:"Dívidas",date,status:"completed",accountId:$("#debtPaymentAccount").value||d.accountId||"",toAccountId:"",sourceType:"debt",sourceId:d.id,linkKind:"",note:$("#debtPaymentNote").value.trim(),nature:"single",createdAt:new Date().toISOString()};state.finance.unshift(f);await persist("finance",f);await recomputeDebtFromFinance(d,true);payingDebtId=null;closeModal("debtPaymentModal");renderAll();openFinanceSection("debts");toast(d.balance<=0?"Dívida quitada! 🎉":"Pagamento registrado e saldo devedor atualizado.")
+  const f={id:uid("fin"),type:"expense",amount:Number(amount.toFixed(2)),description:`Dívida — ${d.name||d.creditor}`,category:"Dívidas",date,status:"completed",accountId:$("#debtPaymentAccount").value||d.accountId||"",toAccountId:"",sourceType:"debt",sourceId:d.id,linkKind:"",note:$("#debtPaymentNote").value.trim(),nature:"single",createdAt:new Date().toISOString()};
+  const message=f.amount>=d.balance?"Dívida quitada! 🎉":"Pagamento registrado e saldo devedor atualizado.";
+  if(!await saveFinancialChange("finance",[f],{modal:"debtPaymentModal",message}))return;
+  payingDebtId=null;closeModal("debtPaymentModal");renderAll();openFinanceSection("debts")
 }
 function openDebtHistory(id){
   const d=state.debts.find(x=>x.id===id);if(!d)return;const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date))),realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0),planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
@@ -1150,7 +1232,12 @@ async function deleteDebtPayment(event){
     actions.forEach(action=>action.disabled=false)
   }
 }
-async function deleteDebt(id){if(!confirm("Excluir esta dívida? Os pagamentos já registrados continuarão no Financeiro."))return;state.debts=state.debts.filter(x=>x.id!==id);await removePersist("debts",id);renderAll();openFinanceSection("debts");toast("Dívida excluída.")}
+async function deleteDebt(id){
+  const previous=state.debts.find(d=>d.id===id);
+  if(!previous||!confirm("Excluir esta dívida? Os pagamentos já registrados continuarão no Financeiro."))return;
+  if(!await saveFinancialChange("debts",[],{previous,message:"Dívida excluída."}))return;
+  renderAll();openFinanceSection("debts")
+}
 function goDebt(id=""){openPage("finance");openFinanceSection("debts");if(id)setTimeout(()=>document.getElementById(`debt-card-${id}`)?.scrollIntoView({behavior:"smooth",block:"center"}),100)}
 
 /* CALENDAR */
