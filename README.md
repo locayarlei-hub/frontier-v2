@@ -2,6 +2,20 @@
 
 Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, veículos, livros, finanças, dívidas, agenda, notas, animais, hábitos e notificações. Pode ser instalado como PWA.
 
+## Como retomar o projeto
+
+A versão 1.5.4 está em desenvolvimento na branch `frontier-1.5.4-limpeza`. Para conferir o que está publicado e qual decisão está pendente, leia o [estado do projeto](docs/PROJECT_STATUS.md).
+
+| Preciso de ajuda para | Onde consultar |
+| --- | --- |
+| Trabalhar com o Codex nesta branch | [Instruções do repositório](AGENTS.md) |
+| Entender saldos, pagamentos e reservas | [Regras de negócio](docs/BUSINESS_RULES.md) |
+| Conferir mudanças anteriores | [Histórico de alterações](CHANGELOG.md) |
+| Verificar uma entrega | [Roteiro manual](TESTES.md) e [testes preservados](tests/preservados/README.md) |
+| Acompanhar as próximas etapas | [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) |
+
+**Atenção ao testar.** A branch de desenvolvimento e a versão publicada usam o mesmo projeto Supabase. Os testes preservados interceptam a configuração e usam dados fictícios. Para testar manualmente, siga o [procedimento de demonstração](#teste-local-pelo-vs-code).
+
 ## Antes de publicar
 
 Em **Finanças**, o app verifica o saldo da dívida ao criar, editar ou confirmar uma saída vinculada. Na edição, o novo valor substitui o anterior. Uma saída prevista só reduz o saldo quando você a confirma. Se o valor previsto ultrapassar o saldo na hora da confirmação, o app informa o limite e mantém a previsão para você ajustar.

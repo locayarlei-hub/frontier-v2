@@ -1,4 +1,27 @@
-# Frontier 1.5.4 — Cadastro de dívidas
+# Frontier 1.5.4 — Em desenvolvimento
+
+## Etapa 1 — Continuidade do projeto
+
+- Registradas as [instruções para o Codex](AGENTS.md), o [estado do projeto](docs/PROJECT_STATUS.md) e as [regras de negócio](docs/BUSINESS_RULES.md).
+- Preservados 41 roteiros da bateria financeira, com 19 repetições em tela móvel simulada. A [execução isolada](tests/preservados/README.md) usa dados fictícios.
+- Mantidos os arquivos do aplicativo, a versão e os scripts de banco do commit `804c6be`.
+
+## Correções 01 a 10
+
+| Nº | Commit | Resultado |
+| --- | --- | --- |
+| 01 | [8450b64](https://github.com/locayarlei-hub/frontier-v2/commit/8450b6417d27f625f330c0f8556dae04fe6f9066) | O formulário de pagamento de dívida abre com o vínculo correto. |
+| 02 | [1394527](https://github.com/locayarlei-hub/frontier-v2/commit/1394527cd5421b87f4e922b0d3dcf2b54032f318) | Editar um pagamento respeita o limite da dívida e substitui o valor anterior. |
+| 03 | [39e1853](https://github.com/locayarlei-hub/frontier-v2/commit/39e18535ce389a738263199a8abc1d484a19626c) | Criação e confirmação de saídas vinculadas conferem o saldo devedor, incluindo séries. |
+| 04 | [fecbf74](https://github.com/locayarlei-hub/frontier-v2/commit/fecbf74fa6dde9f5af4f9705f5444f3244560e05) | O parcelamento distribui centavos sem alterar o total e a dívida conta as parcelas equivalentes. |
+| 05 | [7eee388](https://github.com/locayarlei-hub/frontier-v2/commit/7eee388e3a1a4ada32c1d3efa3a7088fa109b6eb) | O histórico permite excluir um pagamento e recalcula a dívida. |
+| 06 | [c056d7d](https://github.com/locayarlei-hub/frontier-v2/commit/c056d7da1cc57b37e96963a5ef4dfdee0ab47674) | Desvincular uma despesa remove os dados antigos da reserva e preserva a saída. |
+| 07 | [884fbc8](https://github.com/locayarlei-hub/frontier-v2/commit/884fbc8767221802bdeb7f62b73c4b30390533fe) | Reduzir ou excluir aportes exige cobertura para as despesas realizadas. |
+| 08 | [d8530c2](https://github.com/locayarlei-hub/frontier-v2/commit/d8530c237084d8beafb2b81ca5e4fa354f0eb227) | O total das saídas pagas da série precisa caber na reserva. |
+| 09 | [0b6f4b8](https://github.com/locayarlei-hub/frontier-v2/commit/0b6f4b8cf01c11dcdc3d6718a05a1e214740faf5) | O app bloqueia gastos adicionais em reservas esgotadas, inclusive em previsões antigas. |
+| 10 | [804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) | O app envia séries em lote, verifica respostas perdidas e distingue falhas ao atualizar vínculos. |
+
+## Cadastro de dívidas
 - Corrigida a variável `editingDebtId`, que era usada sem declaração e impedia o modal de abrir em modo estrito.
 - Padronizado o acionamento dos botões `+ Dívida`, `+ Nova dívida` e `Cadastrar dívida` por um único listener delegado.
 - Removidos acionamentos inline duplicados dos botões de cadastro.

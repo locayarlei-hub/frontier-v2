@@ -2,6 +2,12 @@
 
 Use o [modo demonstração local](README.md#teste-local-pelo-vs-code) com dados fictícios. Os itens abaixo descrevem os resultados esperados. Registre separadamente o que passou e o que falhou.
 
+## Bateria preservada
+
+A partir da raiz, com Node.js, Playwright e Chromium disponíveis, use `node tests/preservados/executar.cjs`. Veja [ambiente, cenários e limitações](tests/preservados/README.md). A execução usa dados fictícios e dispensa editar `js/config.js`.
+
+As caixas abaixo registram verificações manuais. A aprovação da bateria automatizada não marca esses itens. Consulte as [regras de negócio](docs/BUSINESS_RULES.md) em caso de dúvida sobre os valores esperados.
+
 ## Finanças e projetos
 
 - [ ] Crie duas contas A e B com saldo zero. Lance uma entrada realizada de R$ 3.000 em A.
