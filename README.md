@@ -18,6 +18,8 @@ A versão 1.5.4 está em desenvolvimento na branch `frontier-1.5.4-limpeza`. Par
 
 ## Antes de publicar
 
+O [guia de publicação e recuperação](docs/PUBLICACAO.md) explica o que o GitHub Actions verifica, como exigir os testes na `main` e como recuperar uma versão estável. O merge na `main` aciona o GitHub Pages e depende de autorização do responsável.
+
 Em **Finanças**, o app verifica o saldo da dívida ao criar, editar ou confirmar uma saída vinculada. Na edição, o novo valor substitui o anterior. Uma saída prevista só reduz o saldo quando você a confirma. Se o valor previsto ultrapassar o saldo na hora da confirmação, o app informa o limite e mantém a previsão para você ajustar.
 
 Ao criar uma série, o app soma as saídas que seriam pagas de imediato. Se o total ultrapassar o saldo da dívida vinculada ou o valor disponível na reserva escolhida, o app recusa a série inteira antes de gravar qualquer lançamento. As ocorrências previstas só consomem a reserva quando você as confirma. Nesse momento, o app confere novamente o saldo. Confira o [roteiro de testes](TESTES.md) com dados fictícios antes de usar dados reais.
@@ -77,7 +79,8 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run check` | Verifica ESLint e formatação e roda toda a suíte. Dispensa iniciar o servidor manualmente. |
+| `npm run check:publicacao` | Confere versões, recursos da PWA, configuração pública e nomes de arquivos sensíveis no Git. |
+| `npm run check` | Verifica a preparação para publicação, o ESLint e a formatação e roda toda a suíte. Dispensa iniciar o servidor manualmente. |
 | `npm test` | Executa todos os [testes automatizados](TESTES.md#testes-automatizados) com o testador do Node.js. Confira também as pendências indicadas por `todo`. |
 | `npm run test:calculos` | Testa valores, parcelas, reservas, saldos, datas e progresso sem abrir navegador. |
 | `npm run test:financas` | Executa os [41 roteiros financeiros](tests/preservados/README.md) em 60 execuções de referência. |

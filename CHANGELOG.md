@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 4 — Automação e publicação segura
+
+- Preparado o fluxo de validação de envios à branch de desenvolvimento e pull requests para ela ou para a `main`. A automação usa permissões de leitura e inclui auditoria das dependências.
+- Adicionadas verificações de versão, cache e configuração pública. Cinco testes cobrem essas regras e a configuração do GitHub. A suíte completa passa a recusar testes pendentes, ignorados e grupos incompletos.
+- Documentados o [procedimento de publicação e recuperação](docs/PUBLICACAO.md) e o roteiro de revisão. A regra para proteger a `main` exige ativação por um administrador.
+
 ## Agenda — Contagem de dias nos avisos
 
 - Corrigido o cálculo compartilhado de prazos. Um compromisso do dia seguinte aparece como **Amanhã** e um compromisso de hoje aparece como **Hoje**. A lista de próximos compromissos deixa de incluir o dia anterior.

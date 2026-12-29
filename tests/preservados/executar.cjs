@@ -5,7 +5,13 @@ if (process.argv.length > 2) {
   const { spawnSync } = require('node:child_process');
   const resultado = spawnSync(
     process.execPath,
-    ['--test', '--test-concurrency=1', 'scripts/dev.test.mjs', 'tests/*.test.*'],
+    [
+      '--test',
+      '--test-concurrency=1',
+      '--test-reporter=./scripts/relatorio.mjs',
+      'scripts/dev.test.mjs',
+      'tests/*.test.*',
+    ],
     { stdio: 'inherit', cwd: require('node:path').resolve(__dirname, '../..') },
   );
   if (resultado.error) throw resultado.error;

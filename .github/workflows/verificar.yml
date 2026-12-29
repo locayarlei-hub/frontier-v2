@@ -1,0 +1,50 @@
+name: Frontier CI
+
+on:
+  pull_request:
+    branches: [main, frontier-1.5.4-limpeza]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [frontier-1.5.4-limpeza]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontier-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Frontier - testes e publicacao
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Obter o código e os pais do merge de teste
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Preparar o Node.js do projeto
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Instalar as dependências travadas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verificar vulnerabilidades altas e críticas
+        run: npm audit --include=dev --audit-level=high
+
+      - name: Preparar o Chromium do Playwright
+        run: |
+          ./node_modules/.bin/playwright install-deps chromium
+          npm run browser:install
+
+      - name: Verificar publicação, ESLint, Prettier e testes isolados
+        env:
+          FRONTIER_BASE_SHA: ${{ github.base_ref == 'main' && github.event.pull_request.base.sha || '' }}
+        run: npm run check

@@ -20,7 +20,8 @@
     "test:calculos": "node --test tests/calculos.test.mjs",
     "test:modulos": "node --test tests/modulos.test.mjs",
     "test:pwa": "node --test tests/pwa.test.mjs",
-    "check": "npm run lint && npm run format:check && npm test"
+    "check:publicacao": "node scripts/publicacao.mjs",
+    "check": "npm run check:publicacao && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
