@@ -12,7 +12,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | --- | --- |
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 4, a `main` estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
-| Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir o resultado do Actions no GitHub e [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) antes de publicar. |
+| Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir a [execução mais recente](https://github.com/locayarlei-hub/frontier-v2/actions/workflows/verificar.yml?query=branch%3Afrontier-1.5.4-limpeza) e [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) antes de publicar. |
 | Limite atual | Encerrar a entrega após informar os resultados. A definição da próxima correção funcional continua pendente. |
 
 Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
@@ -51,7 +51,7 @@ Após a correção da Agenda, `npm run check` verificou ESLint, Prettier e a su�
 | PWA, cache e atualização | 3 | 0 |
 | **Total** | **89** | **0** |
 
-A Etapa 4 acrescenta cinco testes de publicação aos 89 anteriores. O [relatório da suíte](../scripts/relatorio.mjs) exige no mínimo 94 aprovações distribuídas pelos seis grupos. A [regra proposta para a main](../.github/regras-main.json) exige PR com a verificação do GitHub Actions. Até a ativação administrativa, a regra não bloqueia envios diretos.
+A Etapa 4 acrescenta cinco testes de publicação aos 89 anteriores. A primeira execução do Actions identificou uma leitura antecipada do saldo no teste móvel de edição de dívida. O [cenário](../tests/preservados/casos/debtCrud10.cjs) agora pausa o simulador para conferir R$ 500 durante o envio e R$ 250 na tela e nos dados após a confirmação. O [relatório da suíte](../scripts/relatorio.mjs) exige no mínimo 94 aprovações distribuídas pelos seis grupos. A [regra proposta para a main](../.github/regras-main.json) exige PR com a verificação do GitHub Actions. Até a ativação administrativa, a regra não bloqueia envios diretos.
 
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 

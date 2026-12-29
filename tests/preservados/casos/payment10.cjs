@@ -62,6 +62,7 @@ module.exports = async function ({
   assert.equal((await writes()).length, 0);
   await input({ debtPaymentAmount: '400' });
   await submit(payBtn);
+  await p.locator('#debtPaymentModal').waitFor({ state: 'hidden' });
   await expectPay(id, 0, 2);
   assert.equal((await get('debts'))[0].status, 'Quitada');
   await history(id);
