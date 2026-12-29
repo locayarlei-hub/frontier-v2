@@ -47,7 +47,11 @@ function addDays(dateString,count){const d=localDate(dateString)||new Date();d.s
 function addYears(dateString,count){const d=localDate(dateString)||new Date();const month=d.getMonth(),day=d.getDate();d.setFullYear(d.getFullYear()+count);if(d.getMonth()!==month){d.setDate(0)}return dateKeyLocal(d)}
 function monthKey(s){return String(s||"").slice(0,7)}
 function isCurrentMonth(s){return monthKey(s)===today().slice(0,7)}
-function daysUntil(s){if(!s)return null;return Math.ceil((localDate(s)-new Date(new Date().toDateString()))/86400000)}
+function daysUntil(s,base=today()){
+  if(!s)return null;
+  // Hoje é a data local. Compare as duas datas à meia-noite UTC para ignorar mudanças de fuso.
+  return (Date.parse(s+"T00:00:00Z")-Date.parse(base+"T00:00:00Z"))/86400000
+}
 function showMessage(el,msg,type=""){el.textContent=msg;el.className="form-message "+type}
 function toast(message,type="success"){
   const stack=$("#toastStack");if(!stack)return;

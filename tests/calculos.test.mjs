@@ -13,7 +13,7 @@ const script = new Script(
     marco,
     `
 window.calculos = {parseMoney, splitInstallmentCents, debtEquivalentInstallments,
-  addMonths, accountBalance, physicalBalanceTotal, availableBalanceTotal,
+  addMonths, daysUntil, accountBalance, physicalBalanceTotal, availableBalanceTotal,
   reserveBuckets, realizedTotalCents, projectProgress, bookProgress, habitDueOn};
 return;`,
   ),
@@ -83,6 +83,24 @@ test('REC-001 · datas no fim de mês e em ano bissexto', () => {
   assert.equal(addMonths('2026-01-31', 1), '2026-02-28');
   assert.equal(addMonths('2026-01-31', 2), '2026-03-31');
   assert.equal(addMonths('2026-12-31', 1), '2027-01-31');
+});
+
+test('Agenda · dias de calendário, inclusive nas viradas de mês, ano e horário de verão', () => {
+  const { daysUntil } = calculos();
+  assert.equal(daysUntil(''), null);
+  assert.equal(daysUntil(null), null);
+  for (const [base, destino, dias] of [
+    ['2026-05-20', '2026-05-19', -1],
+    ['2026-05-20', '2026-05-20', 0],
+    ['2026-01-31', '2026-02-01', 1],
+    ['2026-12-31', '2027-01-01', 1],
+    ['2024-02-28', '2024-03-01', 2],
+    ['2026-02-28', '2026-03-01', 1],
+    ['2018-11-03', '2018-11-05', 2],
+    ['2019-02-16', '2019-02-18', 2],
+  ]) {
+    assert.equal(daysUntil(destino, base), dias, base + ' → ' + destino);
+  }
 });
 
 test('FIN-002 · transferência conserva o patrimônio e move somente o saldo entre contas', () => {

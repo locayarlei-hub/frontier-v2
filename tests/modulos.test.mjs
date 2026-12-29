@@ -173,14 +173,37 @@ test('Agenda e Notificações · seleção do dia e leitura persistente', async 
   await p.selectOption('#notificationFilter', 'unread');
   assert.equal(await p.locator('#alertsList .notification-card').count(), 0);
   await p.selectOption('#notificationFilter', 'read');
-  assert.match(await p.innerText('#alertsList .read'), /Encontro do clube/);
+  assert.equal(await p.innerText('#alertsList .read h4'), titulo);
   assert.match(await p.innerText('#notificationSummary'), /^0 não lida/);
-  await t.test('Agenda · dia 21 é amanhã quando hoje é dia 20', (pendencia) => {
-    // Apenas a divergência já reproduzida fica pendente. Outra resposta falha normalmente.
-    if (titulo === 'Encontro do clube em 2 dias')
-      pendencia.todo('daysUntil soma um dia ao prazo. Ver TESTES.md.');
+  await t.test('Agenda · dia 21 é amanhã quando hoje é dia 20', () => {
     assert.equal(titulo, 'Amanhã: Encontro do clube');
   });
+});
+
+test('Agenda · prazo e próximos compromissos acompanham o dia local em São Paulo', async (t) => {
+  const p = await abrir(t, ambiente);
+  await aba(p, 'calendar');
+  await p.click('#calendar [onclick*="openCalendarModal"]');
+  await preencher(p, { calTitle: 'Oficina', calDate: '2026-05-23' });
+  await p.click('#calendarSubmitBtn');
+  await p.locator('#calendarModal').waitFor({ state: 'hidden' });
+
+  // Às 23h59 em São Paulo o dia já virou em UTC.
+  for (const [horario, avisos, proximo] of [
+    ['2026-05-20T23:59:59-03:00', [], true],
+    ['2026-05-21T00:00:00-03:00', ['Oficina em 2 dias'], true],
+    ['2026-05-22T23:59:59-03:00', ['Amanhã: Oficina'], true],
+    ['2026-05-23T00:00:00-03:00', ['Hoje: Oficina'], true],
+    ['2026-05-24T00:00:00-03:00', [], false],
+  ]) {
+    await p.clock.setFixedTime(new Date(horario));
+    await recarregar(p);
+    assert.equal((await p.innerText('#dashboardCalendar')).includes('Oficina'), proximo, horario);
+    await aba(p, 'calendar');
+    assert.equal((await p.innerText('#calendarUpcoming')).includes('Oficina'), proximo, horario);
+    await aba(p, 'alerts');
+    assert.deepEqual(await p.locator('#alertsList h4').allTextContents(), avisos, horario);
+  }
 });
 
 test('Hábitos · marcar e desmarcar altera a Visão Geral e a revisão mensal', async (t) => {
@@ -269,7 +292,7 @@ test('Animais · pesquisa, registro de peso, vacina e aviso na central', async (
   assert.equal(finance.length, 0);
   assert.equal(await p.innerText('#dashPetCount'), '1');
   await aba(p, 'alerts');
-  assert.match(await p.innerText('#alertsList'), /Reforço anual de Pipoca/);
+  assert.equal(await p.innerText('#alertsList h4'), 'Reforço anual de Pipoca em 5 dia(s)');
 });
 
 for (const celular of [false, true]) {

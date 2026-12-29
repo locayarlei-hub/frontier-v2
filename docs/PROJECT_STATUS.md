@@ -1,6 +1,6 @@
 # Estado do Frontier
 
-**Etapa 3 concluída com uma pendência na Agenda.** A [suíte permanente](../TESTES.md#testes-automatizados) executou 87 verificações. Passaram 86 e uma reproduziu um aviso de prazo incorreto. A correção dessa falha e a Etapa 4 dependem da decisão do responsável pelo produto.
+**Etapa 3 concluída e prazo da Agenda corrigido.** A [suíte permanente](../TESTES.md#testes-automatizados) inclui a verificação obrigatória do aviso de amanhã. A Etapa 4 aguarda a decisão do responsável pelo produto.
 
 ## Como retomar em uma nova conversa
 
@@ -10,12 +10,12 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 
 | Referência | Situação verificada |
 | --- | --- |
-| Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. |
+| Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 1, o site estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
 | Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. A Etapa 4 prevê validações em pull requests e procedimentos de publicação e recuperação. |
 | Limite atual | Encerrar a entrega após informar os resultados. A definição da próxima correção funcional continua pendente. |
 
-Os commits acima identificam a base funcional e o site observado na Etapa 1. Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
+Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
 
 ## Decisões que continuam valendo
 
@@ -40,18 +40,18 @@ Na Etapa 2, a instalação partiu de uma cópia sem dependências ou navegador e
 
 A bateria preservada desde a Etapa 1 repetiu com sucesso as **60 execuções** da correção 10. São 41 roteiros distintos em computador, dos quais 19 também são executados com tela móvel simulada. Foram 40 execuções em demonstração local e 20 com respostas simuladas do Supabase. Veja [como repetir](../tests/preservados/README.md).
 
-Na Etapa 3, `npm run check` verificou ESLint, Prettier e a suíte completa. Os resultados foram registrados no Linux com Chromium em segundo plano.
+Após a correção da Agenda, `npm run check` verificou ESLint, Prettier e a suíte completa no Linux com Chromium em segundo plano. Todas as 89 verificações passaram, sem cancelamentos ou testes ignorados.
 
 | Grupo | Passaram | Pendentes |
 | --- | ---: | ---: |
 | Isolamento do ambiente | 2 | 0 |
 | Finanças e dívidas | 60 | 0 |
-| Cálculos | 10 | 0 |
-| Autenticação local, demais módulos e temas | 11 | 1 |
+| Cálculos | 11 | 0 |
+| Autenticação local, demais módulos e temas | 13 | 0 |
 | PWA, cache e atualização | 3 | 0 |
-| **Total** | **86** | **1** |
+| **Total** | **89** | **0** |
 
-**[Pendência da Agenda](../TESTES.md#pendência-da-agenda).** Um compromisso de amanhã aparece como “em 2 dias”. A verificação do texto é executada e registrada como `todo` quando reproduz exatamente essa divergência. O teste de seleção do dia e de persistência da leitura passou. Nenhum teste foi cancelado ou ignorado. Antes de corrigir, confira os outros usos de `daysUntil` em `js/app.js`.
+**[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 
 **Qualidade do código.** A consolidação dos testes eliminou 333 ocorrências do ESLint. O [registro atual](../eslint-baseline.json) mantém 11 ocorrências em três arquivos do aplicativo. O Prettier passou a verificar também os roteiros financeiros e o simulador.
 

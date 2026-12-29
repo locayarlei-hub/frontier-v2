@@ -16,11 +16,21 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 
 Para repetir só um cenário financeiro, use `npm run test:financas -- main08 mobile`. Para filtrar por nome em outro grupo, rode, por exemplo, `node --test --test-name-pattern="Agenda" tests/modulos.test.mjs`. O nome do cenário e a linha da falha aparecem no relatório.
 
-### Pendência da Agenda
+### Prazos da Agenda
 
-No fuso de São Paulo, com a data fixada em 20/05/2026, o teste cria um compromisso em 21/05/2026. A seleção do dia e o estado de leitura da notificação são verificados separadamente. O aviso deveria dizer **Amanhã** e mostra **em 2 dias**. A função `daysUntil` compara o meio-dia da data escolhida com a meia-noite de hoje e arredonda 1,5 para 2. Verifique outros avisos que usam essa função ao corrigir o problema.
+Para conferir a contagem de dias e os avisos, execute `node --test --test-name-pattern="Agenda|Animais" tests/calculos.test.mjs tests/modulos.test.mjs`. O dia de referência é o do dispositivo. A contagem considera as datas do calendário, inclusive quando o horário de verão altera a duração de um dia.
 
-A verificação do texto roda sempre. Somente essa divergência exata aparece como `todo`, uma pendência conhecida. Ela não conta como aprovação e permite que o comando termine com código zero. Outras divergências falham normalmente. Quando a mensagem estiver certa, o teste passará sem a marcação. Remova então a condição de pendência e atualize este registro.
+No fuso de São Paulo, o teste de 20/05/2026 cria um compromisso para o dia 21 e exige o aviso **Amanhã**. Depois de marcar o aviso como lido e recarregar, o título deve permanecer correto. Uma segunda verificação acompanha um compromisso de 23/05 sem marcação de leitura.
+
+| Data local | Aviso do compromisso de 23/05 | Figura entre os próximos compromissos |
+| --- | --- | --- |
+| 20/05 | Nenhum | Sim |
+| 21/05 | Em 2 dias | Sim |
+| 22/05 | Amanhã | Sim |
+| 23/05 | Hoje | Sim |
+| 24/05 | Nenhum | Não |
+
+Os testes conferem a Visão Geral e a Agenda após recarregar perto da meia-noite. Também verificam viradas de mês e ano, fevereiro bissexto e o prazo de uma vacina no módulo Animais.
 
 ### Como ampliar a suíte
 

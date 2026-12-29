@@ -1,10 +1,15 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Agenda — Contagem de dias nos avisos
+
+- Corrigido o cálculo compartilhado de prazos. Um compromisso do dia seguinte aparece como **Amanhã** e um compromisso de hoje aparece como **Hoje**. A lista de próximos compromissos deixa de incluir o dia anterior.
+- Removida a marcação de pendência do teste da Etapa 3. Os [testes de prazos](TESTES.md#prazos-da-agenda) cobrem a virada do dia, a janela de dois dias da Agenda e o uso do mesmo cálculo em Animais.
+
 ## Etapa 3 — Testes automatizados permanentes
 
 - Migrados os 41 roteiros financeiros para o testador do Node.js. As 60 execuções de referência passaram. Funções compartilhadas substituíram repetições e o simulador permite controlar quando uma gravação termina.
 - Adicionados testes de cálculos, autenticação local, módulos, temas, uso offline e atualização da PWA. Os [comandos por grupo](TESTES.md#testes-automatizados) permitem repetir as verificações.
-- Registradas 86 aprovações e uma [pendência da Agenda](TESTES.md#pendência-da-agenda) em 87 verificações. O alerta de um compromisso de amanhã indica dois dias. A correção funcional continua pendente.
+- Na entrega da Etapa 3, 86 das 87 verificações passaram. A divergência de prazo da Agenda identificada nessa etapa foi corrigida na entrega seguinte.
 - Eliminadas as 333 ocorrências do ESLint nos roteiros. Preservados o aplicativo, os arquivos de banco e as versões das dependências.
 
 ## Etapa 2 — Ambiente de desenvolvimento reproduzível
