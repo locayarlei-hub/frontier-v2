@@ -33,33 +33,47 @@ window.FRONTIER_CONFIG = {
 };
 ```
 
-## 4. Criar a Edge Function
+## 4. Proteger a função de envio
 
-No Supabase, crie uma Edge Function chamada:
+A [Edge Function frontier-push](supabase/functions/frontier-push/index.ts) exige uma assinatura do agendador antes de abrir o cliente administrativo do Supabase ou consultar assinaturas. Login no Frontier, chave pública e autorização comum do gateway são insuficientes para disparar o envio.
 
-`frontier-push`
+A instalação do site pelo GitHub Pages é independente da implantação da função. **Valide em um projeto de teste antes de autorizar a ativação em produção.** Mantenha o agendador pausado durante a configuração.
 
-Use o arquivo:
+## 5. Preparar os segredos
 
-`supabase/functions/frontier-push/index.ts`
+Gere uma chave aleatória exclusiva para este agendador e diferente em cada ambiente. Em um terminal privado, `openssl rand -hex 32` gera os 64 caracteres hexadecimais minúsculos esperados. Guarde o valor nos dois locais abaixo sem espaços ou quebras de linha. Mantenha a chave fora do navegador, do Git, do texto do agendamento, do histórico SQL e dos logs.
 
-como código da função.
+| Local | Nome | Valor |
+| --- | --- | --- |
+| Secrets das Edge Functions | `FRONTIER_PUSH_CRON_SECRET` | Chave aleatória do agendador |
+| Vault do Supabase | `frontier_push_cron_secret` | A mesma chave |
+| Vault do Supabase | `frontier_project_url` | URL HTTPS do próprio projeto no formato `https://SEU-PROJETO.supabase.co`, sem a barra final |
+| Vault do Supabase | `frontier_gateway_jwt` | JWT de baixo privilégio aceito pelo gateway, por exemplo o JWT legado `anon` quando disponível |
 
-## 5. Criar os Secrets da função
+Restrinja a leitura do Vault e dos segredos ao ambiente administrativo autorizado. Proteja também a edição do agendamento e do destino. Mantenha a verificação de JWT do gateway. Se o projeto não oferecer um JWT compatível, mantenha o envio pausado até definir a autenticação do gateway. Uma chave `sb_publishable_...` não é um JWT. Nunca use a chave de serviço como credencial do agendador.
 
-Na área de Secrets das Edge Functions, adicione:
+Configure também `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (por exemplo, `mailto:seu-email@exemplo.com`) nos Secrets da função. As credenciais administrativas do Supabase ficam apenas no servidor.
 
-- `VAPID_PUBLIC_KEY` = sua chave pública VAPID
-- `VAPID_PRIVATE_KEY` = sua chave privada VAPID
-- `VAPID_SUBJECT` = `mailto:seu-email@exemplo.com`
+## 6. Configurar e validar o agendador
 
-A chave privada fica somente no Supabase.
+1. Confira se o projeto de teste dispõe de Cron, Vault, `pg_net` e `pgcrypto`. O [comando do Cron](supabase/cron/frontier-push.sql) usa `extensions.hmac`. Confira o esquema de instalação de `pgcrypto` e ajuste apenas esse prefixo se necessário.
+2. Implante a função protegida no ambiente de teste. Use o SQL como comando de uma tarefa diária. **Executar esse SQL solicita um envio.** Ele fica fora das migrações. Use apenas assinaturas e destinos de teste.
+3. Confira o resultado HTTP no ambiente de teste. O identificador devolvido por `net.http_post` confirma o enfileiramento da requisição. Verifique a resposta da função antes de considerar a tarefa bem-sucedida. Mantenha apenas uma tarefa ativa e evite execuções paralelas.
+4. Para a ativação no ambiente real, obtenha aprovação específica, pause a tarefa antiga, configure os segredos próprios desse ambiente, implante a função atualizada e substitua o comando antigo. Só então reative o Cron. Para interromper os envios, pause o Cron e remova a chave da função. Para trocar a chave, pause o Cron e atualize os dois locais antes de retomar.
 
-## 6. Agendar o envio
+O Cron envia um `POST` com `x-frontier-timestamp` em segundos Unix e `x-frontier-signature` em hexadecimal minúsculo. A assinatura é o HMAC-SHA-256 da sequência UTF-8 `frontier-push:v1:POST:<segundos>` com os 32 bytes da chave. O segredo não trafega no pedido. O corpo e a URL não fornecem credenciais à função nem escolhem destinatários.
 
-Antes de habilitar o envio, restrinja a execução ao agendador autorizado. O código atual da função verifica o método HTTP e as configurações VAPID, mas não identifica por conta própria quem solicitou a execução.
+| Resposta da função | Significado |
+| --- | --- |
+| 405 | Método diferente de POST |
+| 401 | Assinatura ausente, incorreta, emitida há mais de 120 segundos ou adiantada mais de 30 segundos |
+| 503 | Configuração indisponível, inclusive quando a chave do agendador falta ou tem formato inválido |
+| 500 | Falha interna sem detalhes de banco na resposta |
+| 200 | Chamada aceita. O campo `sent` indica quantos envios foram feitos e pode ser zero |
 
-Use o agendador/Cron do Supabase para chamar a função `frontier-push` uma vez por dia, de preferência pela manhã. A função verifica compromissos, contas, prazos de projetos, vacinas, consultas e manutenções próximas e só envia se houver algo importante.
+Uma assinatura capturada permanece reutilizável até expirar. Use HTTPS, mantenha os relógios sincronizados e não registre os cabeçalhos. O controle diário evita repetir entregas já registradas em chamadas sucessivas. Ele não torna execuções simultâneas uma operação única.
+
+Para testar localmente sem chamar serviços reais, use `npm run test:push` e, com Docker, `npm run test:banco`. O primeiro simula os envios e o segundo confere o comando SQL com o envio HTTP substituído por uma função local.
 
 ## 7. Ativar no celular
 

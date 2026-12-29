@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:banco
 ```
 
-O comando exige sete aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 94 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+O comando exige oito aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 103 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
 
 Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
 
@@ -26,13 +26,14 @@ A execução encerra os contêineres e descarta os dados. Se o processo for inte
 | Restauração | O teste gera um arquivo com `pg_dump -Fc`, restaura com `pg_restore` em um terceiro banco vazio no mesmo servidor temporário e compara a estrutura e todos os registros fictícios. Os papéis de conexão já existem nesse servidor. |
 | Isolamento em três bancos | As [verificações SQL](../tests/banco/isolamento.sql) rodam na instalação nova, na migrada e na restaurada. O papel autenticado opera nos próprios registros. O teste recusa acesso cruzado, troca de titular e gravação em pasta alheia. O visitante fica sem acesso aos registros. O histórico de entrega de notificações é reservado ao serviço. |
 | Integração | O [backend do Frontier](../js/backend.js) usa o cliente Supabase JS e o PostgREST locais contra a base restaurada. As duas sessões leem seus 14 grupos de dados. O teste confere edição de dívida, parcelas, exclusão, recusa integral de lote com registro de outro titular e cadastro e remoção de assinatura push fictícia. |
+| Agendador | O [comando do Cron](../supabase/cron/frontier-push.sql) gera no PostgreSQL a assinatura esperada para o envio. A simulação substitui o Vault e o envio HTTP. Uma chave ausente ou inválida impede o pedido. |
 
 Os [substitutos de Auth e Storage](../tests/banco/base.sql) reproduzem as identidades e os metadados de anexos necessários às políticas. O teste usa tokens temporários de duas identidades. Cadastro por e-mail, recuperação de senha, sessão em aparelho físico, arquivos binários, entrega de push e configurações hospedadas dependem de verificações próprias.
 
 ## Pontos de segurança antes de publicar
 
 - **Banco hospedado.** Conferir em cópia isolada as tabelas, os proprietários, os papéis, as permissões, as políticas adicionais, os gatilhos e a privacidade do bucket. Uma tabela preexistente pode ter estrutura diferente mesmo quando `CREATE TABLE IF NOT EXISTS` termina sem erro. A 1.5.4 usa os campos JSONB das movimentações. Aplique somente as migrações ausentes, em ordem, após autorização.
-- **Notificações.** A [função de envio](../supabase/functions/frontier-push/index.ts) usa credenciais de serviço. O código verifica o método HTTP e as chaves VAPID, mas não confirma por conta própria a identidade do agendador. Antes de habilitar o envio, exija autorização exclusiva do agendador e verifique a recusa de chamadas sem autorização em ambiente de teste. Confira o [guia de notificações](../GUIA_NOTIFICACOES.md). O teste de assinaturas não envia mensagens.
+- **Notificações.** A [função de envio](../supabase/functions/frontier-push/index.ts) confere a assinatura do agendador antes de usar credenciais administrativas. A proteção passa a valer no serviço hospedado após configurar a chave no Vault e nos Secrets, implantar a função e atualizar o Cron. Confira o [guia de notificações](../GUIA_NOTIFICACOES.md) e valide o gateway em ambiente de teste antes da ativação.
 - **Demonstração.** O modo local mantém a senha de demonstração em texto simples no navegador. Use somente senhas inventadas e dados fictícios. Se o acesso em nuvem estiver indisponível, confira o modo indicado antes de digitar dados.
 - **Finanças.** A gravação em lote vale para uma tabela por pedido. A atualização de dívida ou projeto depois de uma movimentação ainda usa outro pedido. Em caso de aviso de confirmação parcial, recarregue e confira o histórico antes de repetir. Consulte as [regras financeiras](BUSINESS_RULES.md).
 

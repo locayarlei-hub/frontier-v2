@@ -1,6 +1,6 @@
 # Estado do Frontier
 
-**Etapa 5 — Banco de dados e segurança.** A [validação do banco](BANCO_E_SEGURANCA.md) usa dados fictícios em PostgreSQL descartável. O Supabase hospedado não foi acessado. A publicação continua pendente e a Etapa 6 aguarda autorização.
+**Segurança após a Etapa 5 — Notificações.** A branch inclui a validação da assinatura do agendador. A [ativação no Supabase](../GUIA_NOTIFICACOES.md) continua pendente. Nenhuma configuração ou dado de produção foi alterado. A próxima pendência de segurança é o armazenamento de senhas na demonstração, a tratar somente após autorização. A Etapa 6 segue em espera.
 
 ## Como retomar em uma nova conversa
 
@@ -53,7 +53,9 @@ Após a correção da Agenda, `npm run check` verificou ESLint, Prettier e a su�
 
 A Etapa 4 acrescenta cinco testes de publicação aos 89 anteriores. A primeira execução do Actions identificou uma leitura antecipada do saldo no teste móvel de edição de dívida. O [cenário](../tests/preservados/casos/debtCrud10.cjs) agora pausa o simulador para conferir R$ 500 durante o envio e R$ 250 na tela e nos dados após a confirmação. O [relatório da suíte](../scripts/relatorio.mjs) exige no mínimo 94 aprovações distribuídas pelos seis grupos. A [regra proposta para a main](../.github/regras-main.json) exige PR com a verificação do GitHub Actions. Até a ativação administrativa, a regra não bloqueia envios diretos.
 
-Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A suíte usa PostgreSQL 17.12, PostgREST 14.3, cliente Supabase JS 2.121.0 e identidades fictícias. A instalação nova, a atualização e a restauração passaram pelas verificações de isolamento. O [guia de segurança](BANCO_E_SEGURANCA.md) detalha os limites do ensaio. A função de push ainda exige controle de acesso do agendador antes da ativação. A senha do modo local serve somente para demonstração.
+Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A suíte usa PostgreSQL 17.12, PostgREST 14.3, cliente Supabase JS 2.121.0 e identidades fictícias. A instalação nova, a atualização e a restauração passaram pelas verificações de isolamento. O [guia de segurança](BANCO_E_SEGURANCA.md) detalha os limites do ensaio. A senha do modo local serve somente para demonstração.
+
+**Autorização do agendador.** Nove testes da função e um teste do Cron no PostgreSQL ampliam a cobertura para 103 testes da suíte principal e 8 de banco. A [função](../supabase/functions/frontier-push/index.ts) exige um pedido assinado e recente. O [comando do Cron](../supabase/cron/frontier-push.sql) lê o segredo no Vault a cada execução. As verificações usam dados fictícios e entrega simulada. A implantação da função, a configuração de segredos e a ativação do agendador são operações separadas da publicação do site.
 
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 

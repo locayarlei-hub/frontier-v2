@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { abrirBanco } from './docker.mjs';
@@ -156,4 +156,44 @@ test('Integração · backend do Frontier, cliente Supabase e PostgREST após re
     `${sdk}\n;${teste}\nmodule.exports(supabase,${JSON.stringify(backend)});`,
   );
   assert.equal(resultado, 'integração confirmada');
+});
+
+test('Agendador · o PostgreSQL assina a chamada sem transmitir o segredo do Cron', () => {
+  // Banco separado com funções locais. Nenhuma extensão de rede é instalada.
+  banco.executar('createdb', '-U', 'postgres', 'agendador');
+  const executar = (texto) => sql('agendador', texto);
+  const comando = ler('../../supabase/cron/frontier-push.sql');
+  const segredo = randomBytes(32).toString('hex');
+  executar(`
+    create schema extensions;
+    create extension pgcrypto with schema extensions;
+    create schema vault;
+    create table vault.decrypted_secrets(name text primary key, decrypted_secret text);
+    insert into vault.decrypted_secrets values
+      ('frontier_project_url','https://ficticio.supabase.co'),
+      ('frontier_gateway_jwt','jwt-ficticio');
+    create schema net;
+    create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+      returns jsonb language sql as $$
+        select jsonb_build_object('url',url,'headers',headers,'body',body);
+      $$;`);
+  assert.equal(executar(comando), '');
+  executar("insert into vault.decrypted_secrets values ('frontier_push_cron_secret','invalido');");
+  assert.equal(executar(comando), '');
+  executar(
+    `update vault.decrypted_secrets set decrypted_secret='${segredo}' where name='frontier_push_cron_secret';`,
+  );
+  const resposta = executar(comando);
+  assert.ok(!resposta.includes(segredo));
+  const pedido = JSON.parse(resposta);
+  assert.equal(pedido.url, 'https://ficticio.supabase.co/functions/v1/frontier-push');
+  assert.deepEqual(pedido.body, {});
+  assert.equal(pedido.headers.Authorization, 'Bearer jwt-ficticio');
+  const instante = pedido.headers['x-frontier-timestamp'];
+  assert.match(instante, /^[0-9]{10}$/);
+  assert.ok(Math.abs(Date.now() / 1000 - Number(instante)) < 30);
+  const assinatura = createHmac('sha256', Buffer.from(segredo, 'hex'))
+    .update('frontier-push:v1:POST:' + instante)
+    .digest('hex');
+  assert.equal(pedido.headers['x-frontier-signature'], assinatura);
 });

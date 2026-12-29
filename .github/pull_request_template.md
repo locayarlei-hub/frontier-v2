@@ -6,7 +6,7 @@ Descreva o comportamento anterior, o resultado esperado e os módulos afetados.
 
 - [ ] Conferi o diff, inclusive a configuração pública e os arquivos de automação.
 - [ ] Rodei `npm run check` com dados fictícios e conferi os totais, sem falhas ou pendências.
-- [ ] Conferi os sete testes de banco com `npm run test:banco` ou no GitHub Actions.
+- [ ] Conferi os testes de banco com `npm run test:banco` ou no GitHub Actions.
 - [ ] Registrei as verificações manuais pertinentes, inclusive celular e computador quando houver mudança de interface.
 - [ ] Identifiquei qualquer dependência de migração, backup ou alteração de permissões do Supabase.
 

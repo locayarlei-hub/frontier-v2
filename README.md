@@ -87,6 +87,7 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 | `npm test -- main08 mobile` | Repete um caso financeiro em tela móvel simulada. |
 | `npm run test:modulos` | Exercita autenticação local, módulos, pesquisa, preferências e temas no Chromium. |
 | `npm run test:banco` | Valida migrações, restauração, permissões e integração no [PostgreSQL descartável](docs/BANCO_E_SEGURANCA.md). Requer Docker. |
+| `npm run test:push` | Testa a autorização do agendador e o envio simulado sem acessar o Supabase. |
 | `npm run test:pwa` | Verifica cache, leitura sem rede e atualização com o Service Worker do projeto. |
 | `npm run test:dev` | Verifica os arquivos expostos e o isolamento do servidor de demonstração. |
 | `npm run lint` | Compara o JavaScript com as contagens existentes por arquivo e regra. |
@@ -114,6 +115,6 @@ Em uma instalação existente, confira as tabelas e políticas de acesso, faça 
 
 Sirva a pasta que contém `index.html` por HTTPS. O HTML e o [Service Worker](service-worker.js) devem apontar para os mesmos arquivos e versões. Confira a versão em **Configurações** após atualizar. Para instalar, use o botão de instalação ou a opção do navegador para adicionar à tela inicial.
 
-O envio de notificações com o aplicativo fechado é opcional. Consulte o [guia de notificações](GUIA_NOTIFICACOES.md) e verifique a autorização do agendador antes de ativar a função.
+O envio de notificações com o aplicativo fechado é opcional. A função `frontier-push` exige requisições assinadas pelo agendador. Siga o [guia de notificações](GUIA_NOTIFICACOES.md) para configurar o segredo exclusivo e o Cron antes de ativar os envios.
 
 Consulte também o [histórico de versões](CHANGELOG.md).

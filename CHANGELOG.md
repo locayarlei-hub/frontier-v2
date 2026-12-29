@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Segurança — Autorização do agendador de notificações
+
+- A função `frontier-push` exige POST com assinatura HMAC-SHA-256 e horário válido antes de acessar o banco ou enviar notificações. Sem a chave exclusiva configurada, o envio fica bloqueado.
+- Adicionados nove testes da função e um teste em PostgreSQL do comando do Cron. Os serviços externos de entrega são simulados.
+- O [guia de ativação](GUIA_NOTIFICACOES.md) explica como atualizar o Cron e os segredos. Chamadas antigas sem assinatura serão recusadas após a implantação.
+
 ## Etapa 5 — Banco de dados e segurança
 
 - Adicionados sete testes em PostgreSQL descartável. Eles cobrem a instalação, as migrações 1.3 e 1.4, a restauração em outro banco, as permissões e a comunicação do backend com o PostgREST.
