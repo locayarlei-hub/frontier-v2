@@ -71,7 +71,7 @@ Se o ambiente restringir a escrita na pasta pessoal, use `npm ci --cache .npm` p
 
 ### Abrir a demonstração
 
-Execute `npm run dev` e acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Confira **Modo demonstração local** antes de criar uma conta. Use dados fictícios e uma senha descartável, pois a demonstração guarda ambos no navegador. Para encerrar o servidor, pressione Ctrl+C. Para usar outra porta, defina a variável `PORT` antes de iniciar.
+Execute `npm run dev` e acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Confira **Modo demonstração local** antes de criar uma conta. Use dados fictícios e uma senha descartável. A demonstração armazena os dados no navegador e guarda apenas um verificador da senha. Contas locais antigas são [convertidas automaticamente](docs/BANCO_E_SEGURANCA.md#senhas-da-demonstração-local) ao abrir a demonstração na mesma origem e no mesmo perfil. Para encerrar o servidor, pressione Ctrl+C. Para usar outra porta, defina a variável `PORT` antes de iniciar.
 
 O servidor escuta apenas no próprio computador. Ele substitui a configuração em memória, remove o carregamento externo do Supabase e restringe conexões à própria origem. O Service Worker local não faz cache nem envia notificações. Para testar com isolamento, use esse comando e um perfil de navegador limpo. Abrir o HTML diretamente ou pelo Live Server pode carregar a configuração real de [js/config.js](js/config.js). Preserve esse arquivo.
 
@@ -87,6 +87,7 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 | `npm test -- main08 mobile` | Repete um caso financeiro em tela móvel simulada. |
 | `npm run test:modulos` | Exercita autenticação local, módulos, pesquisa, preferências e temas no Chromium. |
 | `npm run test:banco` | Valida migrações, restauração, permissões e integração no [PostgreSQL descartável](docs/BANCO_E_SEGURANCA.md). Requer Docker. |
+| `npm run test:senhas` | Confere a proteção de senhas locais, a migração das contas antigas e o isolamento do modo Supabase. |
 | `npm run test:push` | Testa a autorização do agendador e o envio simulado sem acessar o Supabase. |
 | `npm run test:pwa` | Verifica cache, leitura sem rede e atualização com o Service Worker do projeto. |
 | `npm run test:dev` | Verifica os arquivos expostos e o isolamento do servidor de demonstração. |

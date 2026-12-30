@@ -11,6 +11,7 @@
   const client = hasSupabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
   const LOCAL_ACCOUNTS_KEY = "frontier_local_accounts_v1";
   const LOCAL_SESSION_KEY = "frontier_local_session_v1";
+  const LOCAL_ITERATIONS = 600000;
 
   function encodeEmail(email) {
     return btoa(unescape(encodeURIComponent(email.toLowerCase()))).replace(/=/g, "");
@@ -21,10 +22,88 @@
   function blankState() {
     return { projects: [], finance: [], accounts: [], notes: [], noteFolders: [], pets: [], calendar: [], vehicles: [], studySessions: [], books: [], habits: [], habitLogs: [], notifications: [], debts: [] };
   }
-  function localAccounts() {
-    try { return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || "{}"); } catch { return {}; }
+  function localCrypto() {
+    if (!window.crypto?.subtle || !window.crypto.getRandomValues) {
+      throw new Error("A proteção de senhas requer um navegador atualizado com HTTPS ou localhost.");
+    }
+    return window.crypto;
   }
-  function saveLocalAccounts(a) { localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(a)); }
+
+  function hex(bytes) {
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function derivePassword(password, salt) {
+    const { subtle } = localCrypto();
+    const key = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await subtle.deriveBits({
+      name: "PBKDF2", hash: "SHA-256", salt, iterations: LOCAL_ITERATIONS
+    }, key, 256);
+    return hex(new Uint8Array(bits));
+  }
+
+  async function createCredential(password) {
+    if (typeof password !== "string" || !password) throw new Error("Senha local inválida.");
+    const salt = localCrypto().getRandomValues(new Uint8Array(16));
+    return {
+      version: 1, algorithm: "PBKDF2-SHA256", iterations: LOCAL_ITERATIONS,
+      salt: hex(salt), hash: await derivePassword(password, salt)
+    };
+  }
+
+  function validCredential(c) {
+    return c?.version === 1 && c.algorithm === "PBKDF2-SHA256" && c.iterations === LOCAL_ITERATIONS
+      && typeof c.salt === "string" && /^[a-f0-9]{32}$/.test(c.salt)
+      && typeof c.hash === "string" && /^[a-f0-9]{64}$/.test(c.hash);
+  }
+
+  async function matchesCredential(c, password) {
+    if (!validCredential(c) || typeof password !== "string" || !password) return false;
+    const salt = Uint8Array.from(c.salt.match(/../g), pair => parseInt(pair, 16));
+    const hash = await derivePassword(password, salt);
+    let difference = 0;
+    for (let i = 0; i < hash.length; i++) difference |= hash.charCodeAt(i) ^ c.hash.charCodeAt(i);
+    return difference === 0;
+  }
+
+  async function localAccounts() {
+    const original = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (original === null) return {};
+    let accounts;
+    try {
+      accounts = JSON.parse(original);
+      if (!accounts || typeof accounts !== "object" || Array.isArray(accounts)) throw new Error();
+    } catch {
+      throw new Error("Não foi possível ler as contas locais. Os dados foram preservados.");
+    }
+
+    // Migre também contas sem sessão. Só substitua o registro depois de proteger todas.
+    let changed = false;
+    for (const account of Object.values(accounts)) {
+      if (!account || !Object.hasOwn(account, "password")) continue;
+      if (!Object.hasOwn(account, "credential")) {
+        account.credential = await createCredential(account.password);
+      } else if (!validCredential(account.credential)) {
+        throw new Error("Credencial local inválida. Os dados foram preservados.");
+      }
+      delete account.password;
+      changed = true;
+    }
+    if (changed) {
+      if (localStorage.getItem(LOCAL_ACCOUNTS_KEY) !== original) {
+        throw new Error("As contas locais mudaram em outra aba. Tente novamente.");
+      }
+      saveLocalAccounts(accounts);
+    }
+    return accounts;
+  }
+  function saveLocalAccounts(accounts) {
+    try {
+      localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+    } catch {
+      throw new Error("Não foi possível salvar as contas locais. Confira o armazenamento do navegador e tente novamente.");
+    }
+  }
 
   const api = {
     mode: hasSupabase ? "supabase" : "local",
@@ -42,9 +121,10 @@
         if (error) throw error;
         return { user: data.user, session: data.session, needsConfirmation: !data.session };
       }
-      const accounts = localAccounts();
-      if (accounts[email]) throw new Error("Já existe uma conta local com este e-mail.");
-      accounts[email] = { name, password, preferences: { display_name: name, week_start: "sunday", theme: "dark", default_page: "dashboard" } };
+      const credential = await createCredential(password);
+      const accounts = await localAccounts();
+      if (Object.hasOwn(accounts, email)) throw new Error("Já existe uma conta local com este e-mail.");
+      accounts[email] = { name, credential, preferences: { display_name: name, week_start: "sunday", theme: "dark", default_page: "dashboard" } };
       saveLocalAccounts(accounts);
       localStorage.setItem(dataKey(email), JSON.stringify(blankState()));
       localStorage.setItem(LOCAL_SESSION_KEY, email);
@@ -58,9 +138,9 @@
         if (error) throw error;
         return data;
       }
-      const accounts = localAccounts();
+      const accounts = await localAccounts();
       const a = accounts[email];
-      if (!a || a.password !== password) throw new Error("E-mail ou senha inválidos.");
+      if (!await matchesCredential(a?.credential, password)) throw new Error("E-mail ou senha inválidos.");
       localStorage.setItem(LOCAL_SESSION_KEY, email);
       return { user: { id: encodeEmail(email), email, user_metadata: { display_name: a.name, ...(a.preferences || {}) } }, session: { local: true } };
     },
@@ -93,7 +173,7 @@
       }
       const email = localStorage.getItem(LOCAL_SESSION_KEY);
       if (!email) throw new Error("Sessão local não encontrada.");
-      const accounts = localAccounts();
+      const accounts = await localAccounts();
       const account = accounts[email];
       if (!account) throw new Error("Conta local não encontrada.");
       account.preferences = { ...(account.preferences || {}), ...preferences };
@@ -109,10 +189,11 @@
         if (error) throw error;
         return session?.user || null;
       }
+      const accounts = await localAccounts();
       const email = localStorage.getItem(LOCAL_SESSION_KEY);
       if (!email) return null;
-      const a = localAccounts()[email];
-      if (!a) return null;
+      const a = accounts[email];
+      if (!validCredential(a?.credential)) return null;
       return { id: encodeEmail(email), email, user_metadata: { display_name: a.name, ...(a.preferences || {}) } };
     },
 

@@ -12,21 +12,28 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
 | [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
 | [Módulos](tests/modulos.test.mjs) | `npm run test:modulos` | Cadastro, sessão, isolamento entre contas locais, notas, pesquisa, projetos, estudos, agenda, notificações, hábitos, revisão mensal, livros, veículos, animais e preferências. Inclui temas em computador e tela móvel |
+| [Senhas locais](tests/senhas.test.mjs) | `npm run test:senhas` | Verificador por conta, migração de dados antigos, sessão, falhas de gravação e autenticação Supabase simulada |
 | [Autorização de push](tests/push.test.mjs) | `npm run test:push` | Assinatura, validade, configuração, falhas e envio simulado com controle diário |
 | [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
 | [Publicação](tests/publicacao.test.mjs) | `node --test tests/publicacao.test.mjs` | Versão, cache, configuração pública e correspondência entre o teste do Actions e a regra proposta para a main |
 
-Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 103 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
+Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 111 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
 
 O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com a `main` e acompanhar os testes no GitHub.
 
 Para repetir só um cenário financeiro, use `npm run test:financas -- main08 mobile`. Para filtrar por nome em outro grupo, rode, por exemplo, `node --test --test-name-pattern="Agenda" tests/modulos.test.mjs`. O nome do cenário e a linha da falha aparecem no relatório.
 
+### Senhas locais
+
+Execute `npm run test:senhas`. O Chromium confere o cadastro em computador e a migração em tela móvel simulada. Com dados fictícios, duas contas com a mesma senha devem ter verificadores diferentes. O teste compara a derivação da Web Crypto API com a implementação do Node.js. Depois da migração, confira que o campo de senha antiga desapareceu e que o login preserva espaços, acentos, notas e preferências.
+
+As verificações isoladas incluem sessão ativa, falta de Web Crypto, erro de gravação, alterações em outra aba e registros inválidos. Um cliente simulado confirma que a autenticação pelo Supabase dispensa o registro de contas locais. Veja os [limites da proteção](docs/BANCO_E_SEGURANCA.md#senhas-da-demonstração-local).
+
 ### Banco de dados e segurança
 
 Com Docker disponível, execute `npm run test:banco` na raiz. São oito verificações adicionais em PostgreSQL descartável. O [roteiro de banco](docs/BANCO_E_SEGURANCA.md) descreve a instalação nova, as migrações, a restauração, a separação entre contas e o teste do backend com PostgREST. Os testes executam apenas com identidades fictícias. O [relatório do banco](scripts/relatorio-banco.mjs) exige as oito aprovações.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **8 testes de banco e 103 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **8 testes de banco e 111 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 

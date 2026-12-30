@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Segurança — Senhas da demonstração local
+
+- Substituído o campo de senha em texto simples por um verificador PBKDF2-HMAC-SHA-256 com salt aleatório por conta. Os campos de senha são limpos ao entrar na demonstração.
+- Adicionada a [migração automática das contas antigas](docs/BANCO_E_SEGURANCA.md#senhas-da-demonstração-local), inclusive fora de uma sessão ativa. Falhas na migração preservam o registro anterior para nova tentativa.
+- Adicionados oito testes de senhas locais. A autenticação do Supabase continua independente.
+
 ## Segurança — Autorização do agendador de notificações
 
 - A função `frontier-push` exige POST com assinatura HMAC-SHA-256 e horário válido antes de acessar o banco ou enviar notificações. Sem a chave exclusiva configurada, o envio fica bloqueado.

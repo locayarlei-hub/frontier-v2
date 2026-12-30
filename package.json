@@ -20,6 +20,7 @@
     "test:calculos": "node --test tests/calculos.test.mjs",
     "test:modulos": "node --test tests/modulos.test.mjs",
     "test:banco": "node --test --test-reporter=./scripts/relatorio-banco.mjs tests/banco/banco.test.mjs",
+    "test:senhas": "node --test tests/senhas.test.mjs",
     "test:push": "node --test tests/push.test.mjs",
     "test:pwa": "node --test tests/pwa.test.mjs",
     "check:publicacao": "node scripts/publicacao.mjs",

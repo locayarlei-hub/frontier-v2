@@ -64,6 +64,7 @@ suite('Autenticação local', () => {
     await p.waitForSelector('#loginEmail');
     await preencher(p, { loginEmail: email, loginPassword: 'errada123' });
     await p.click('#loginForm [type=submit]');
+    await p.waitForSelector('#loginMessage.error');
     assert.match(await p.innerText('#loginMessage'), /inválidos/);
     assert.equal(await p.isVisible('#appShell'), false);
     await p.click('#forgotPasswordBtn');
@@ -87,6 +88,7 @@ suite('Autenticação local', () => {
       registerPassword2: 'exemplo123',
     });
     await p.click('#registerForm button[type=submit]');
+    await p.waitForSelector('#registerMessage.error');
     assert.match(await p.innerText('#registerMessage'), /Já existe/);
     await criarConta(p, 'bia@frontier.test');
     assert.deepEqual((await dados(p)).notes, []);

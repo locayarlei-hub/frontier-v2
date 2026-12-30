@@ -1,6 +1,6 @@
 # Estado do Frontier
 
-**Segurança após a Etapa 5 — Notificações.** A branch inclui a validação da assinatura do agendador. A [ativação no Supabase](../GUIA_NOTIFICACOES.md) continua pendente. Nenhuma configuração ou dado de produção foi alterado. A próxima pendência de segurança é o armazenamento de senhas na demonstração, a tratar somente após autorização. A Etapa 6 segue em espera.
+**Segurança 02 — Senhas locais.** A branch protege as senhas da demonstração e converte contas antigas no próprio navegador. Confira os [limites e cuidados da migração](BANCO_E_SEGURANCA.md#senhas-da-demonstração-local). A verificação do Supabase hospedado, a [ativação do push](../GUIA_NOTIFICACOES.md) e a proteção da `main` continuam pendentes. A Etapa 6 aguarda autorização.
 
 ## Como retomar em uma nova conversa
 
@@ -51,11 +51,13 @@ Após a correção da Agenda, `npm run check` verificou ESLint, Prettier e a su�
 | PWA, cache e atualização | 3 | 0 |
 | **Total** | **89** | **0** |
 
-A Etapa 4 acrescenta cinco testes de publicação aos 89 anteriores. A primeira execução do Actions identificou uma leitura antecipada do saldo no teste móvel de edição de dívida. O [cenário](../tests/preservados/casos/debtCrud10.cjs) agora pausa o simulador para conferir R$ 500 durante o envio e R$ 250 na tela e nos dados após a confirmação. O [relatório da suíte](../scripts/relatorio.mjs) exige no mínimo 94 aprovações distribuídas pelos seis grupos. A [regra proposta para a main](../.github/regras-main.json) exige PR com a verificação do GitHub Actions. Até a ativação administrativa, a regra não bloqueia envios diretos.
+A Etapa 4 acrescenta cinco testes de publicação aos 89 anteriores. A primeira execução do Actions identificou uma leitura antecipada do saldo no teste móvel de edição de dívida. O [cenário](../tests/preservados/casos/debtCrud10.cjs) agora pausa o simulador para conferir R$ 500 durante o envio e R$ 250 na tela e nos dados após a confirmação. Naquela etapa, o [relatório da suíte](../scripts/relatorio.mjs) passou a exigir no mínimo 94 aprovações distribuídas pelos seis grupos. A [regra proposta para a main](../.github/regras-main.json) exige PR com a verificação do GitHub Actions. Até a ativação administrativa, a regra não bloqueia envios diretos.
 
 Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A suíte usa PostgreSQL 17.12, PostgREST 14.3, cliente Supabase JS 2.121.0 e identidades fictícias. A instalação nova, a atualização e a restauração passaram pelas verificações de isolamento. O [guia de segurança](BANCO_E_SEGURANCA.md) detalha os limites do ensaio. A senha do modo local serve somente para demonstração.
 
 **Autorização do agendador.** Nove testes da função e um teste do Cron no PostgreSQL ampliam a cobertura para 103 testes da suíte principal e 8 de banco. A [função](../supabase/functions/frontier-push/index.ts) exige um pedido assinado e recente. O [comando do Cron](../supabase/cron/frontier-push.sql) lê o segredo no Vault a cada execução. As verificações usam dados fictícios e entrega simulada. A implantação da função, a configuração de segredos e a ativação do agendador são operações separadas da publicação do site.
+
+**Senhas locais.** Os [oito testes de credenciais](../tests/senhas.test.mjs) elevam a cobertura para 111 verificações da suíte principal e 8 de banco. O cadastro usa PBKDF2 pelo navegador. A migração é local a cada perfil e origem, sem conexão com o Supabase. A sessão e os dados da demonstração continuam no armazenamento do navegador.
 
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 

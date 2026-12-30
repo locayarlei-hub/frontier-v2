@@ -279,6 +279,11 @@ async function onRegister(e){e.preventDefault();const p=$("#registerPassword").v
 async function onForgotPassword(){const email=$("#loginEmail").value.trim();if(!email){showMessage($("#loginMessage"),"Informe seu e-mail primeiro.","error");return}try{await Backend.resetPassword(email);showMessage($("#loginMessage"),"Se a conta existir, o link de recuperação foi enviado.","success")}catch(err){showMessage($("#loginMessage"),err.message,"error")}}
 async function onLogout(){try{const sub=await currentPushSubscription();if(sub){await Backend.removePushSubscription(user,sub.endpoint);await sub.unsubscribe()}}catch{}await Backend.logout();location.reload()}
 async function enterApp(){
+  if(Backend.mode==="local"){
+    $("#loginPassword").value="";
+    $("#registerPassword").value="";
+    $("#registerPassword2").value="";
+  }
   state=await Backend.loadState(user);normalizeState();
   $("#authScreen").classList.add("hidden");$("#appShell").classList.remove("hidden");
   applyPreferences();

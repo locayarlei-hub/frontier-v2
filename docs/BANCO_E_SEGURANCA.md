@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:banco
 ```
 
-O comando exige oito aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 103 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+O comando exige oito aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
 
 Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
 
@@ -30,11 +30,19 @@ A execução encerra os contêineres e descarta os dados. Se o processo for inte
 
 Os [substitutos de Auth e Storage](../tests/banco/base.sql) reproduzem as identidades e os metadados de anexos necessários às políticas. O teste usa tokens temporários de duas identidades. Cadastro por e-mail, recuperação de senha, sessão em aparelho físico, arquivos binários, entrega de push e configurações hospedadas dependem de verificações próprias.
 
+## Senhas da demonstração local
+
+Nos cadastros locais, o Frontier usa a Web Crypto API para gerar um verificador de 256 bits com PBKDF2-HMAC-SHA-256, 600.000 iterações e 16 bytes aleatórios por conta (salt). O registro inclui a versão do formato, o algoritmo, o número de iterações, o salt e o resultado. A senha digitada é usada para conferir o resultado no login. O modo Supabase continua delegando a autenticação ao serviço.
+
+- **Contas antigas.** Ao abrir a versão atualizada em modo local, o Frontier converte todas as senhas antigas guardadas naquela origem, mesmo sem sessão aberta. Use o mesmo perfil do navegador, protocolo, endereço e porta. Cada dispositivo e perfil tem seu próprio armazenamento. Feche abas antigas antes de atualizar. A senha anterior continua válida, inclusive com espaços e acentos. As preferências, a sessão e os dados de cada conta são preservados.
+- **Em caso de erro.** O Frontier prepara os verificadores antes de substituir o registro de contas. Se a conversão falhar, os registros antigos ainda podem conter senhas legíveis. Use um navegador atualizado em HTTPS ou no endereço local indicado no [guia](../README.md#abrir-a-demonstração), confira a permissão de armazenamento e a disponibilidade de espaço e abra a demonstração novamente. Evite limpar os dados do navegador, pois isso apaga os dados locais.
+- **Limites.** O verificador protege a senha armazenada. O conteúdo local e a sessão continuam acessíveis a quem controla o perfil do navegador. Versões antigas que dependem do campo `password` não reconhecem as contas convertidas. Evite voltar a essas versões ou guardar cópias das senhas em texto simples. Se já usou a mesma senha em outro serviço, troque-a nesse serviço.
+
 ## Pontos de segurança antes de publicar
 
 - **Banco hospedado.** Conferir em cópia isolada as tabelas, os proprietários, os papéis, as permissões, as políticas adicionais, os gatilhos e a privacidade do bucket. Uma tabela preexistente pode ter estrutura diferente mesmo quando `CREATE TABLE IF NOT EXISTS` termina sem erro. A 1.5.4 usa os campos JSONB das movimentações. Aplique somente as migrações ausentes, em ordem, após autorização.
 - **Notificações.** A [função de envio](../supabase/functions/frontier-push/index.ts) confere a assinatura do agendador antes de usar credenciais administrativas. A proteção passa a valer no serviço hospedado após configurar a chave no Vault e nos Secrets, implantar a função e atualizar o Cron. Confira o [guia de notificações](../GUIA_NOTIFICACOES.md) e valide o gateway em ambiente de teste antes da ativação.
-- **Demonstração.** O modo local mantém a senha de demonstração em texto simples no navegador. Use somente senhas inventadas e dados fictícios. Se o acesso em nuvem estiver indisponível, confira o modo indicado antes de digitar dados.
+- **Demonstração.** Use somente senhas inventadas e dados fictícios. O armazenamento local não fornece isolamento entre pessoas que compartilham o mesmo perfil do navegador. Se o acesso em nuvem estiver indisponível, confira o modo indicado antes de digitar dados.
 - **Finanças.** A gravação em lote vale para uma tabela por pedido. A atualização de dívida ou projeto depois de uma movimentação ainda usa outro pedido. Em caso de aviso de confirmação parcial, recarregue e confira o histórico antes de repetir. Consulte as [regras financeiras](BUSINESS_RULES.md).
 
 ## Recuperação dos dados reais
