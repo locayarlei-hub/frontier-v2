@@ -51,10 +51,19 @@ module.exports = async function testar(sdk, codigo) {
   const bia = { id: '22222222-2222-4222-8222-222222222222' };
   const a = abrir(ana.id),
     b = abrir(bia.id);
+  const visitante = await fetch(origem + '/profiles?select=*');
+  assert.equal(visitante.status, 200);
+  assert.deepEqual(await visitante.json(), []);
   for (const [api, pessoa] of [
     [a, ana],
     [b, bia],
   ]) {
+    const perfil = await api.client.from('profiles').select('*');
+    assert.ifError(perfil.error);
+    assert.deepEqual(
+      perfil.data.map((p) => p.id),
+      [pessoa.id],
+    );
     const estado = await api.loadState(pessoa);
     assert.equal(Object.keys(estado).length, 14);
     for (const linhas of Object.values(estado)) {

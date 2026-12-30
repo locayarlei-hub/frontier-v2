@@ -1,6 +1,6 @@
 # Banco de dados e segurança do Frontier
 
-**A Etapa 5 valida os scripts do repositório em um banco descartável.** A estrutura, os dados e as permissões do Supabase em uso continuam sem verificação direta. A versão exibida pelo site não informa quais migrações o banco recebeu.
+**A suíte valida os scripts do repositório em um banco descartável.** A revisão do ambiente hospedado foi limitada a metadados e permissões. A versão exibida pelo site não informa quais migrações o banco recebeu.
 
 ## Repetir os testes
 
@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:banco
 ```
 
-O comando exige oito aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+O comando exige 11 aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
 
 Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
 
@@ -27,8 +27,21 @@ A execução encerra os contêineres e descarta os dados. Se o processo for inte
 | Isolamento em três bancos | As [verificações SQL](../tests/banco/isolamento.sql) rodam na instalação nova, na migrada e na restaurada. O papel autenticado opera nos próprios registros. O teste recusa acesso cruzado, troca de titular e gravação em pasta alheia. O visitante fica sem acesso aos registros. O histórico de entrega de notificações é reservado ao serviço. |
 | Integração | O [backend do Frontier](../js/backend.js) usa o cliente Supabase JS e o PostgREST locais contra a base restaurada. As duas sessões leem seus 14 grupos de dados. O teste confere edição de dívida, parcelas, exclusão, recusa integral de lote com registro de outro titular e cadastro e remoção de assinatura push fictícia. |
 | Agendador | O [comando do Cron](../supabase/cron/frontier-push.sql) gera no PostgreSQL a assinatura esperada para o envio. A simulação substitui o Vault e o envio HTTP. Uma chave ausente ou inválida impede o pedido. |
+| Perfis | Com permissões adicionais, duas contas fictícias passam a ver apenas seus próprios registros e visitantes ficam sem acesso. A migração pode ser repetida sem modificar os dados. A suíte também testa gravações, pré-condições e leituras após restauração. |
 
 Os [substitutos de Auth e Storage](../tests/banco/base.sql) reproduzem as identidades e os metadados de anexos necessários às políticas. O teste usa tokens temporários de duas identidades. Cadastro por e-mail, recuperação de senha, sessão em aparelho físico, arquivos binários, entrega de push e configurações hospedadas dependem de verificações próprias.
+
+## Privacidade dos perfis
+
+**Não aplicar em uma base compartilhada até validar todos os clientes.** O Frontier usa o Auth para ler o nome e as preferências da sessão. Outros aplicativos podem consultar a tabela diretamente para localizar pessoas, identificar autores ou verificar a disponibilidade de um nome de usuário.
+
+A [migração de perfis](../supabase/migration_1_5_profiles.sql) já integra o fim do esquema de instalação nova. Em uma instalação existente, avalie apenas a migração. O esquema completo também instala um gatilho de cadastro que espera a coluna `display_name` e pode ser incompatível com outras estruturas.
+
+- **Efeito.** Duas políticas restritivas se somam às políticas existentes. O papel `anon` não acessa linhas. Para `authenticated`, o identificador da sessão deve coincidir com o perfil atual e com o destino da gravação. Isso continua valendo se houver outras políticas permissivas. As novas regras não concedem acesso, não alteram registros e não removem políticas de outros aplicativos.
+- **Limites.** A restrição protege linhas em operações comuns de leitura e gravação. Privilégios sobre colunas administrativas, operações de tabela como `TRUNCATE`, funções privilegiadas e papéis que ignoram RLS exigem revisão própria.
+- **Dependências.** Em ambiente isolado, confira cadastro, busca, autoria, contatos e mensagens. Uma consulta direta a outro perfil deve retornar zero linhas. Se outro cliente precisar localizar pessoas, prepare antes uma fonte separada com os campos aprovados para compartilhamento. Exclua e-mail e privilégios administrativos. Para nomes de usuário, trate conflitos de unicidade no cadastro sem liberar a tabela a visitantes.
+- **Validação.** Confira o vínculo obrigatório de `profiles.id` com `auth.users.id`, os papéis, as permissões, as políticas e os consumidores externos. Execute os testes com duas contas e um visitante. A migração verifica o vínculo e os privilégios dos papéis de cliente, mas não detecta dependências no código de outros aplicativos.
+- **Recuperação.** Antes de qualquer implantação autorizada, guarde as definições das políticas e valide a [recuperação](#recuperação-dos-dados-reais). O bloco SQL é atômico e falha sem esperar se a tabela estiver ocupada. Em ensaio transacional, use `ROLLBACK` ao final. Após implantação, em caso de incompatibilidade, suspenda o fluxo afetado e corrija o cliente mantendo o isolamento. Retirar as políticas restritivas pode reabrir a leitura ampla.
 
 ## Senhas da demonstração local
 

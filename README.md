@@ -109,6 +109,7 @@ Preserve o `js/config.js` da instalação em uso. O cliente espera a URL em `SUP
 | Projeto novo e vazio | [Esquema completo](supabase/schema.sql), que já inclui hábitos, notificações e dívidas |
 | Instalação anterior à 1.3 com as tabelas básicas e a função `set_updated_at` | [Migração 1.3](supabase/migration_1_3.sql) para hábitos e notificações |
 | Instalação existente sem a tabela `debts` | [Migração de dívidas](supabase/migration_1_4_debts.sql) |
+| Instalação existente com perfis | [Migração de privacidade](supabase/migration_1_5_profiles.sql). Em base compartilhada, interrompa a implantação até [validar os outros clientes](docs/BANCO_E_SEGURANCA.md#privacidade-dos-perfis). |
 
 Em uma instalação existente, confira as tabelas e políticas de acesso, faça backup e aplique somente as migrações pendentes, em ordem. A versão 1.5 usa o campo `payload` das movimentações. Publicar os arquivos do site não executa os scripts SQL.
 

@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Segurança — Privacidade dos perfis
+
+- Incluídas [políticas restritivas](supabase/migration_1_5_profiles.sql) para que visitantes não acessem perfis e cada conta opere somente no próprio registro. A migração preserva registros e políticas dos demais clientes.
+- Adicionados três testes de banco e verificações de leitura pelo PostgREST. A instalação nova e a migração usam as mesmas regras.
+- A implantação em bases compartilhadas depende da [revisão dos outros clientes](docs/BANCO_E_SEGURANCA.md#privacidade-dos-perfis). Nenhuma alteração hospedada acompanha esta entrega.
+
 ## Segurança — Senhas da demonstração local
 
 - Substituído o campo de senha em texto simples por um verificador PBKDF2-HMAC-SHA-256 com salt aleatório por conta. Os campos de senha são limpos ao entrar na demonstração.

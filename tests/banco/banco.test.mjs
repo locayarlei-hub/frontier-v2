@@ -9,6 +9,7 @@ const atual = ler('../../supabase/schema.sql');
 const anterior = atual.split('-- FRONTIER 1.3')[0];
 const v13 = ler('../../supabase/migration_1_3.sql');
 const v14 = ler('../../supabase/migration_1_4_debts.sql');
+const perfis = ler('../../supabase/migration_1_5_profiles.sql');
 const ana = '11111111-1111-4111-8111-111111111111';
 const bia = '22222222-2222-4222-8222-222222222222';
 const iniciais = [
@@ -35,10 +36,11 @@ const tabelas = [
 let banco;
 const sql = (db, texto) => banco.sql(db, texto);
 
-const usuarios = `
+const contas = `
   insert into auth.users values
    ('${ana}','ana@example.invalid','{"display_name":"Ana"}'),
-   ('${bia}','bia@example.invalid','{"display_name":"Bia"}');
+   ('${bia}','bia@example.invalid','{"display_name":"Bia"}');`;
+const usuarios = `${contas}
   insert into storage.objects(bucket_id,name)
    select 'frontier-attachments', id || '/nota.txt' from auth.users;`;
 const push = `
@@ -101,7 +103,7 @@ test('Instalação nova · 17 tabelas protegidas, anexos privados e perfis autom
   assert.equal(dados('nova'), antes);
 });
 
-test('Migrações · 1.3 e 1.4 preservam dados antigos e podem ser reaplicadas', () => {
+test('Migrações · 1.3, 1.4 e privacidade preservam dados antigos e podem ser reaplicadas', () => {
   // Conteúdo exato de supabase/schema.sql na main 9301c55, normalizado em LF.
   assert.equal(
     createHash('sha256')
@@ -118,7 +120,10 @@ test('Migrações · 1.3 e 1.4 preservam dados antigos e podem ser reaplicadas',
   sql('migrada', v14 + semear(['debts']));
   assert.equal(dados('migrada', semDividas), serie13);
   const serie14 = dados('migrada');
-  sql('migrada', v13 + v14);
+  assert.ok(atual.endsWith(perfis));
+  sql('migrada', v13 + v14 + perfis);
+  assert.equal(dados('migrada'), serie14);
+  sql('migrada', perfis);
   assert.equal(dados('migrada'), serie14);
   assert.equal(estrutura('migrada'), estrutura('nova'));
 });
@@ -156,6 +161,60 @@ test('Integração · backend do Frontier, cliente Supabase e PostgREST após re
     `${sdk}\n;${teste}\nmodule.exports(supabase,${JSON.stringify(backend)});`,
   );
   assert.equal(resultado, 'integração confirmada');
+});
+
+function criarBasePerfis(db) {
+  banco.executar('createdb', '-U', 'postgres', db);
+  sql(db, ler('base.sql') + contas + ler('perfis.sql'));
+}
+
+test('Perfis · leitura privada mesmo com permissões adicionais e sem perda de dados', () => {
+  const db = 'privacidade';
+  criarBasePerfis(db);
+  const antes = dados(db, ['profiles']);
+  const emails = (papel, sub) =>
+    sql(
+      db,
+      `set role ${papel};
+      set request.jwt.claims = '${JSON.stringify({ sub })}';
+      select email from public.profiles order by id;`,
+    );
+  const todos = 'ana@example.invalid\nbia@example.invalid';
+  assert.equal(emails('anon'), todos);
+  assert.equal(emails('authenticated', ana), todos);
+  sql(db, perfis);
+  assert.equal(dados(db, ['profiles']), antes);
+  assert.equal(emails('anon'), '');
+  assert.equal(emails('authenticated', ana), 'ana@example.invalid');
+  const primeira = estrutura(db);
+  sql(db, perfis);
+  assert.equal(estrutura(db), primeira);
+  assert.equal(dados(db, ['profiles']), antes);
+  assert.equal(emails('anon'), '');
+  assert.equal(emails('authenticated'), '');
+  assert.equal(emails('authenticated', ana), 'ana@example.invalid');
+  assert.equal(emails('authenticated', bia), 'bia@example.invalid');
+  assert.equal(emails('service_role'), todos);
+});
+
+test('Perfis · cadastro e edição próprios sem transferir ou alterar perfis alheios', () => {
+  const db = 'escrita';
+  criarBasePerfis(db);
+  const antes = dados(db, ['profiles']);
+  sql(db, perfis + ler('escrita-perfis.sql'));
+  assert.equal(dados(db, ['profiles']), antes);
+});
+
+test('Perfis · migração recusa vínculo incompatível ou clientes que ignoram a segurança', () => {
+  const db = 'incompativel';
+  criarBasePerfis(db);
+  const antes = estrutura(db);
+  assert.throws(
+    () => sql(db, 'begin; alter table public.profiles drop constraint profiles_id_fkey;' + perfis),
+    /vínculo entre profiles.id e auth.users.id/,
+  );
+  assert.throws(() => sql(db, 'begin; alter role anon bypassrls;' + perfis), /papéis de cliente/);
+  assert.equal(estrutura(db), antes);
 });
 
 test('Agendador · o PostgreSQL assina a chamada sem transmitir o segredo do Cron', () => {

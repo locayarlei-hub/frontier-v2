@@ -1,6 +1,6 @@
 # Estado do Frontier
 
-**Segurança 02 — Senhas locais.** A branch protege as senhas da demonstração e converte contas antigas no próprio navegador. Confira os [limites e cuidados da migração](BANCO_E_SEGURANCA.md#senhas-da-demonstração-local). A verificação do Supabase hospedado, a [ativação do push](../GUIA_NOTIFICACOES.md) e a proteção da `main` continuam pendentes. A Etapa 6 aguarda autorização.
+**Segurança 03 — Privacidade dos perfis.** A [migração de perfis](BANCO_E_SEGURANCA.md#privacidade-dos-perfis) está preparada na branch. A revisão dos metadados e dos clientes identificou dependências de leitura em outro aplicativo. **Manter a implantação em espera.** O próximo passo é combinar uma forma de consultar somente os campos compartilháveis e validar os dois clientes em ambiente isolado. A implantação, a [ativação do push](../GUIA_NOTIFICACOES.md), a proteção da `main` e a Etapa 6 continuam pendentes.
 
 ## Como retomar em uma nova conversa
 
@@ -31,7 +31,7 @@ Confira o histórico atual da branch antes de editar. O [histórico das entregas
 | --- | --- |
 | Como o Frontier inicia e apresenta as telas? | [index.html](../index.html), [js/app.js](../js/app.js) e [estilos](../css/styles-1.5.css) |
 | Onde são calculados os saldos e validadas as movimentações? | Em `js/app.js`, procure `reserveBuckets`, `validateReserveUse`, `validateDebtPayment`, `saveFinancialChange` e `recomputeDebtFromFinance`. |
-| Como os dados são gravados? | [js/backend.js](../js/backend.js) implementa demonstração e Supabase. [schema.sql](../supabase/schema.sql) descreve a estrutura esperada. O estado do banco real não foi verificado. |
+| Como os dados são gravados? | [js/backend.js](../js/backend.js) implementa demonstração e Supabase. [schema.sql](../supabase/schema.sql) descreve a estrutura esperada para uma instalação nova. Confira a compatibilidade antes de migrar bases existentes. |
 | Como o aplicativo instalado recebe atualizações? | [Service Worker](../service-worker.js), [manifesto](../manifest.webmanifest) e [guia de notificações](../GUIA_NOTIFICACOES.md). |
 
 ## Evidência de validação
@@ -59,11 +59,13 @@ Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A s
 
 **Senhas locais.** Os [oito testes de credenciais](../tests/senhas.test.mjs) elevam a cobertura para 111 verificações da suíte principal e 8 de banco. O cadastro usa PBKDF2 pelo navegador. A migração é local a cada perfil e origem, sem conexão com o Supabase. A sessão e os dados da demonstração continuam no armazenamento do navegador.
 
+**Privacidade dos perfis.** Três novos cenários elevam a cobertura para 11 testes de banco, além dos 111 da suíte principal. A [suíte](../tests/banco/banco.test.mjs) verifica leitura e escrita com permissões adicionais, recusa de estruturas incompatíveis e preservação dos dados fictícios. A integração com PostgREST confere o acesso após restauração. A revisão hospedada foi somente de leitura e não incluiu consultas a registros pessoais.
+
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 
 **Qualidade do código.** A consolidação dos testes eliminou 333 ocorrências do ESLint. O [registro atual](../eslint-baseline.json) mantém 11 ocorrências em três arquivos do aplicativo. O Prettier passou a verificar também os roteiros financeiros e o simulador.
 
-O [roteiro manual](../TESTES.md#roteiro-manual) mantém 62 itens de verificação. O teste offline recuperou uma nota local com a rede desativada e o servidor encerrado. A atualização usou o Service Worker do projeto sobre uma versão anterior simulada. Permanecem fora da validação o Supabase real, as políticas de acesso, a entrega de push, a instalação em aparelho físico e a sincronização de dados na nuvem.
+O [roteiro manual](../TESTES.md#roteiro-manual) mantém 62 itens de verificação. O teste offline recuperou uma nota local com a rede desativada e o servidor encerrado. A atualização usou o Service Worker do projeto sobre uma versão anterior simulada. Permanecem fora da validação os testes funcionais no Supabase hospedado, a entrega de push, a instalação em aparelho físico e a sincronização de dados na nuvem.
 
 **Ponto de atenção da correção 10.** A gravação de uma movimentação e as atualizações de dívidas e projetos são separadas no Supabase. Se o lançamento já foi confirmado, repetir a operação pode duplicar a despesa. Confira os saldos e o histórico antes de agir.
 
