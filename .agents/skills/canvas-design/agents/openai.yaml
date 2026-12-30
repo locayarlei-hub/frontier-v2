@@ -1,0 +1,6 @@
+interface:
+  display_name: Canvas Design
+  short_description: Composição gráfica e tipografia para PDF e PNG
+  default_prompt: Use $canvas-design para criar peças gráficas originais em PDF ou PNG com tipografia.
+policy:
+  allow_implicit_invocation: true

@@ -9,6 +9,7 @@ A versão 1.5.4 está em desenvolvimento na branch `frontier-1.5.4-limpeza`. Par
 | Preciso de ajuda para | Onde consultar |
 | --- | --- |
 | Trabalhar com o Codex nesta branch | [Instruções do repositório](AGENTS.md) |
+| Consultar as 13 Skills de desenvolvimento e combiná-las | [Seleção pelo Codex](AGENTS.md#skills-do-projeto) e [verificação dos pacotes](TESTES.md#skills-do-codex) |
 | Entender saldos, pagamentos e reservas | [Regras de negócio](docs/BUSINESS_RULES.md) |
 | Conferir mudanças anteriores | [Histórico de alterações](CHANGELOG.md) |
 | Verificar uma entrega | [Roteiro manual](TESTES.md) e [suíte automatizada](TESTES.md#testes-automatizados) |

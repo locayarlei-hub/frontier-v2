@@ -1,0 +1,7 @@
+# Adaptação local de apresentação e ativação no Codex.
+interface:
+  display_name: Anti UI Slop
+  short_description: Design de produto e revisão de interfaces
+  default_prompt: Use $anti-ui-slop para criar ou revisar interfaces de produto para evitar design genérico.
+policy:
+  allow_implicit_invocation: true

@@ -21,3 +21,4 @@ test-results/
 coverage/
 .eslintcache
 npm-debug.log*
+.agents/skills/**/__pycache__/

@@ -1,0 +1,6 @@
+interface:
+  display_name: Web Design Guidelines
+  short_description: Acessibilidade e diretrizes de interfaces web
+  default_prompt: Use $web-design-guidelines para auditar código de interface, acessibilidade, foco e formulários.
+policy:
+  allow_implicit_invocation: true

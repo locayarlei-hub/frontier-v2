@@ -7,3 +7,7 @@ package.json text eol=lf
 package-lock.json text eol=lf
 .prettierrc.json text eol=lf
 eslint-baseline.json text eol=lf
+
+# Preserve os pacotes de terceiros byte a byte, inclusive em clones com autocrlf.
+.agents/skills/** -text linguist-vendored whitespace=-blank-at-eol,-blank-at-eof
+.agents/SHA256SUMS text eol=lf

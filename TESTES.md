@@ -9,6 +9,7 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | Grupo | Comando | Comportamentos exercitados |
 | --- | --- | --- |
 | [Ambiente](scripts/dev.test.mjs) | `npm run test:dev` | Arquivos permitidos e configuração de demonstração em memória |
+| [Skills do Codex](tests/skills.test.mjs) | `node --test tests/skills.test.mjs` | Descoberta por nome, descrição, seleção implícita e integridade dos 13 pacotes |
 | [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
 | [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
 | [Módulos](tests/modulos.test.mjs) | `npm run test:modulos` | Cadastro, sessão, isolamento entre contas locais, notas, pesquisa, projetos, estudos, agenda, notificações, hábitos, revisão mensal, livros, veículos, animais e preferências. Inclui temas em computador e tela móvel |
@@ -17,11 +18,19 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
 | [Publicação](tests/publicacao.test.mjs) | `node --test tests/publicacao.test.mjs` | Versão, cache, configuração pública e correspondência entre o teste do Actions e a regra proposta para a main |
 
-Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 111 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
+Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 113 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
 
 O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com a `main` e acompanhar os testes no GitHub.
 
 Para repetir só um cenário financeiro, use `npm run test:financas -- main08 mobile`. Para filtrar por nome em outro grupo, rode, por exemplo, `node --test --test-name-pattern="Agenda" tests/modulos.test.mjs`. O nome do cenário e a linha da falha aparecem no relatório.
+
+### Skills do Codex
+
+Execute `node --test tests/skills.test.mjs`. O teste lê o formato dos 13 pacotes e compara todos os arquivos com [SHA256SUMS](.agents/SHA256SUMS), sem executar código de terceiros. `npm run test:dev` também confirma que a demonstração responde 404 para pedidos de instruções, inventário, scripts, modelos e imagens das Skills.
+
+Para conferir a descoberta real, abra o Codex na raiz da branch e consulte `/skills`. Confira os [13 nomes](AGENTS.md#skills-do-projeto) e experimente um pedido como “Use $pricing para comparar dois planos fictícios”. A seleção automática depende da descrição, do pedido e do cliente. Os testes de integração contínua dispensam o Codex e serviços externos das Skills.
+
+Ao trocar um pacote, valide a origem, os arquivos e os controles de segurança antes de atualizar as linhas correspondentes do inventário. Preserve os caminhos relativos a `.agents/`, o SHA-256 em hexadecimal e dois espaços entre a soma e o caminho. Uma divergência inesperada deve ser investigada antes de aceitar outro arquivo.
 
 ### Senhas locais
 
@@ -37,7 +46,7 @@ O [cenário de perfis](tests/banco/perfis.sql) inclui permissões adicionais de 
 
 Para repetir apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação), execute `npm run test:separacao`. Confira a seleção dos registros, o novo titular, a repetição, a reversão de conflitos, a detecção de mudanças e a recarga dos dados pela API. Os oito testes já estão incluídos em `npm run test:banco`.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 111 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 113 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 

@@ -1,0 +1,6 @@
+interface:
+  display_name: Grill Me
+  short_description: Entrevista por rodadas para testar premissas
+  default_prompt: Use $grill-me para entrevistar por rodadas para testar decisões e premissas de um plano.
+policy:
+  allow_implicit_invocation: true

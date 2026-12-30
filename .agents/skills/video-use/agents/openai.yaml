@@ -1,0 +1,6 @@
+interface:
+  display_name: Video Use
+  short_description: Edição de vídeo com FFmpeg e legendas
+  default_prompt: Use $video-use para editar vídeos locais, cortes, cor, legendas e sobreposições.
+policy:
+  allow_implicit_invocation: true

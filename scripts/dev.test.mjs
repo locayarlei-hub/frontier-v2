@@ -26,6 +26,11 @@ test('a demonstração só serve o site e substitui a configuração em memória
   assert.doesNotMatch(await config.text(), /https?:\/\//);
   for (const caminho of [
     '/.git/config',
+    '/.agents/SHA256SUMS',
+    '/.agents/skills/grill-me/SKILL.md',
+    '/.agents/skills/ai-seo/scripts/check-ai-crawlers.mjs',
+    '/.agents/skills/video-lens/template.html',
+    '/.agents/skills/video-use/static/video-use-banner.png',
     '/package.json',
     '/supabase/schema.sql',
     '/node_modules/playwright/package.json',

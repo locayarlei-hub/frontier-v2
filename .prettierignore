@@ -8,6 +8,9 @@ js/
 supabase/
 tests/preservados/plano.json
 
+# Pacotes de terceiros conferidos pelo manifesto de integridade.
+/.agents/skills/
+
 # Artefatos gerados
 package-lock.json
 eslint-baseline.json

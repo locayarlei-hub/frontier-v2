@@ -3,7 +3,13 @@ import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['.playwright/', 'coverage/', 'playwright-report/', 'test-results/']),
+  globalIgnores([
+    '.agents/skills/',
+    '.playwright/',
+    'coverage/',
+    'playwright-report/',
+    'test-results/',
+  ]),
   js.configs.recommended,
   {
     // As funções passadas ao Playwright também executam no navegador.

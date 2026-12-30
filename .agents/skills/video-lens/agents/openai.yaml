@@ -1,0 +1,6 @@
+interface:
+  display_name: Video Lens
+  short_description: Resumo de vídeos por tópicos e marcações de tempo
+  default_prompt: Use $video-lens para resumir um vídeo do YouTube por tópicos e marcas de tempo.
+policy:
+  allow_implicit_invocation: true

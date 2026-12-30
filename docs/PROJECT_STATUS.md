@@ -1,5 +1,7 @@
 # Estado do Frontier
 
+**Ferramentas de desenvolvimento.** A branch inclui [13 Skills do Codex](../AGENTS.md#skills-do-projeto) com seleção automática habilitada. Use a raiz do projeto para descobri-las. A integração preserva o aplicativo 1.5.4 e acrescenta [dois testes de pacotes](../TESTES.md#skills-do-codex) aos 111 anteriores. A Etapa 6 aguarda autorização.
+
 **Ensaio de separação do Frontier.** A branch simula a transferência para um projeto exclusivo em dois servidores descartáveis. Consulte os [resultados esperados e limites](BANCO_E_SEGURANCA.md#ensaio-de-separação). A próxima decisão é avaliar a disponibilidade e o custo de um segundo projeto antes de qualquer criação. A troca do banco, a publicação, a [ativação do push](../GUIA_NOTIFICACOES.md), a proteção da `main` e a Etapa 6 continuam pendentes.
 
 **Segurança 03 — Privacidade dos perfis.** A [migração de perfis](BANCO_E_SEGURANCA.md#privacidade-dos-perfis) está preparada na branch. **Manter a implantação em espera na base compartilhada.** O outro aplicativo depende de consultas a perfis. A separação exige rever também as permissões que permanecerem na origem.

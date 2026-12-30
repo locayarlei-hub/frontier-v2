@@ -1,0 +1,6 @@
+interface:
+  display_name: AI SEO
+  short_description: Visibilidade e citações em respostas de IA
+  default_prompt: Use $ai-seo para analisar citações em respostas de IA e acesso de rastreadores.
+policy:
+  allow_implicit_invocation: true

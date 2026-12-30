@@ -1,0 +1,6 @@
+interface:
+  display_name: Pricing
+  short_description: Preços, planos e métricas de cobrança
+  default_prompt: Use $pricing para definir preços, planos, métricas de cobrança e reajustes.
+policy:
+  allow_implicit_invocation: true

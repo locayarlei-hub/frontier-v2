@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:banco
 ```
 
-O comando exige 19 aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+O comando exige 19 aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente da [suíte principal](../TESTES.md#testes-automatizados). Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
 
 Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
 

@@ -17,6 +17,26 @@ Estas instruções valem para este repositório. O responsável pelo produto dec
 - Use demonstração local ou simulação com dados fictícios. Uma branch de código não isola o banco. Não publique credenciais privadas, dados pessoais, relatórios com dados reais nem a configuração de demonstração.
 - Para publicar o site, alterar a `main`, executar operações em produção, excluir dados ou contratar serviços, siga a autorização específica do responsável. Para mudanças de banco, explique o impacto e a recuperação antes de aplicar.
 
+## Skills do projeto
+
+Abra o Codex na raiz desta branch. As 13 [Skills](.agents/skills/) têm descrição em português e inglês e permitem seleção automática pela tarefa. Consulte só as que correspondem ao pedido. Para combinar duas explicitamente, use por exemplo `$anti-ui-slop` e `$web-design-guidelines`. O comando `/skills` mostra as opções em clientes compatíveis.
+
+| Pedido | Skills |
+| --- | --- |
+| Questionar premissas antes de uma decisão | `grill-me` |
+| Resumir com concisão quando solicitado, preservando riscos e resultados | `caveman` |
+| Pesquisar novas Skills, sem instalar ou atualizar por conta própria | `find-skills` |
+| Avaliar a identidade de uma interface e revisar acessibilidade no código | `anti-ui-slop`, `web-design-guidelines` |
+| Produzir peças gráficas em PDF ou PNG | `canvas-design` |
+| Navegar ou testar uma página autorizada com a CLI externa | `agent-browser` |
+| Avaliar indexação, visibilidade em IA e planejamento editorial | `seo-audit`, `ai-seo`, `content-strategy` |
+| Analisar uma transcrição ou editar mídia autorizada | `video-lens`, `video-use` |
+| Comparar preços e planos | `pricing` |
+
+A seleção não autoriza iniciar outra etapa, enviar arquivos ou dados do Frontier a terceiros, usar perfis pessoais, instalar ferramentas ou assumir custos. Use dados fictícios e respeite as decisões do produto. Não peça credenciais na conversa. Mantenha as proteções de envio, transcrição e servidor dos pacotes de vídeo. Se faltar uma ferramenta, explique o limite. A CLI do Agent Browser é opcional e a suíte do projeto continua usando Playwright.
+
+Cada pacote inclui `ORIGEM.md` com a revisão e as adaptações. Antes de atualizar, revise arquivos, permissões e licenças e confira as [verificações de integridade](TESTES.md#skills-do-codex).
+
 ## Antes de concluir
 
 - Releia o diff. Siga o [guia do ambiente](README.md#teste-local-pelo-vs-code) e execute `npm run check` na raiz. Confira os totais de aprovados, falhas, cancelamentos, testes ignorados e pendências (`todo`). Informe divergências mesmo quando o comando terminar com sucesso. Para repetir apenas a [bateria financeira](tests/preservados/README.md), use `npm run test:financas`. Se algum teste falhar, investigue a causa e preserve as verificações aprovadas.

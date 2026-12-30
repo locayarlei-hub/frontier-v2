@@ -1,0 +1,6 @@
+interface:
+  display_name: Agent Browser
+  short_description: Automação de navegador com a CLI da Vercel
+  default_prompt: Use $agent-browser para automatizar testes e navegação em sites com a CLI Agent Browser.
+policy:
+  allow_implicit_invocation: true

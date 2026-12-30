@@ -1,5 +1,10 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Desenvolvimento — Skills do Codex
+
+- Integradas [13 Skills](AGENTS.md#skills-do-projeto) com ativação implícita, escopo do repositório e instruções em português. As origens, adaptações e licenças acompanham os pacotes.
+- Incluídas verificações dos metadados, da integridade dos arquivos e do isolamento no servidor de demonstração. A aplicação, o cache, a versão e as dependências de execução permanecem iguais.
+
 ## Banco — Ensaio de separação do Frontier
 
 - Adicionados oito testes de transferência entre servidores PostgreSQL descartáveis, com dados fictícios e restauração de backups dos dois lados.

@@ -1,0 +1,6 @@
+interface:
+  display_name: SEO Audit
+  short_description: Diagnóstico de indexação e SEO técnico
+  default_prompt: Use $seo-audit para diagnosticar tráfego orgânico, indexação e SEO técnico.
+policy:
+  allow_implicit_invocation: true
