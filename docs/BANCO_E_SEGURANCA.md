@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:banco
 ```
 
-O comando exige 11 aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
+O comando exige 19 aprovações. O [GitHub Actions](../.github/workflows/verificar.yml) executa esse grupo separadamente dos 111 testes de `npm run check`. Para repetir o restante, siga a [preparação do navegador](../README.md#teste-local-pelo-vs-code).
 
 Na primeira execução, o Docker baixa imagens oficiais de PostgreSQL 17.12, PostgREST 14.3 e Node.js 24.22.3. As referências estão fixadas no [executor](../tests/banco/docker.mjs). O PostgreSQL inicia com rede desativada. A API e o cliente usam apenas a interface interna desse mesmo ambiente. O teste não publica portas, não monta diretórios do computador e não lê `js/config.js`, arquivos de ambiente ou credenciais do projeto. As chaves de teste são aleatórias e temporárias.
 
@@ -30,6 +30,27 @@ A execução encerra os contêineres e descarta os dados. Se o processo for inte
 | Perfis | Com permissões adicionais, duas contas fictícias passam a ver apenas seus próprios registros e visitantes ficam sem acesso. A migração pode ser repetida sem modificar os dados. A suíte também testa gravações, pré-condições e leituras após restauração. |
 
 Os [substitutos de Auth e Storage](../tests/banco/base.sql) reproduzem as identidades e os metadados de anexos necessários às políticas. O teste usa tokens temporários de duas identidades. Cadastro por e-mail, recuperação de senha, sessão em aparelho físico, arquivos binários, entrega de push e configurações hospedadas dependem de verificações próprias.
+
+## Ensaio de separação
+
+Execute `npm run test:separacao` na raiz com as dependências e o Docker disponíveis. O [teste](../tests/banco/separacao.test.mjs) cria dois servidores sem portas externas. Não recebe endereços, credenciais ou dados de entrada. Cada servidor restaura o próprio backup em uma base vazia. O backup integral da origem fica no primeiro contêiner.
+
+1. **Origem compartilhada.** O [cenário fictício](../tests/banco/cenario-separacao.mjs) coloca um registro de outra conta em cada uma das 13 tabelas pessoais, além de registros sociais e metadados de mídia. A seleção lê a cópia restaurada em uma transação somente de leitura e confere as diferenças com a origem antes da transferência.
+2. **Destino exclusivo.** O teste instala o esquema completo, simula outra identidade e transfere apenas os itens do titular e quatro preferências. Preserva identificadores dos itens, conteúdo JSON e horários. O gatilho do destino cria o perfil privado. As tabelas de dívidas e push começam vazias.
+3. **Falhas e repetição.** Uma colisão na última tabela desfaz a transação. Uma identidade incompatível, uma alteração do conteúdo selecionado ou um anexo inesperado interrompem o ensaio. Repetir a cópia não duplica itens, não desfaz edições e não recria uma nota apagada depois da transferência.
+4. **Recuperação e uso.** A [integração](../tests/banco/separacao-api.cjs) carrega os dados restaurados no PostgREST com o cliente Supabase e o backend do Frontier. Testa visitante, outra conta e identificador antigo, além de gravar e reler uma dívida de teste na cópia. O aplicativo calcula os saldos antes e depois. Os registros originais são comparados novamente ao encerrar.
+
+| Conferência no cenário fictício | Valor esperado antes e depois |
+| --- | ---: |
+| Registros do titular | 39 |
+| Total após entrada, despesa e três parcelas | R$ 2.499,99 |
+| Saldo da reserva do projeto | R$ 400,00 |
+| Disponível | R$ 2.099,99 |
+| Progresso do projeto | 40% |
+
+**Limites.** A contagem é um exemplo fixo. A origem simplifica o outro aplicativo e não possui anexos do Frontier. O ensaio usa os substitutos locais de Auth e Storage, sem senhas, envio de e-mail ou arquivos binários. A criação da identidade faz parte da transação simulada. Em um serviço hospedado o cadastro no Auth exige um procedimento próprio de confirmação e recuperação. A comparação das bases não bloqueia gravações concorrentes entre servidores.
+
+Antes de qualquer transferência real, planejar a pausa das gravações nos clientes antigos, confirmar o vínculo das contas e validar uma cópia de segurança independente. Se a origem mudar, refazer a conferência. Se o destino tiver recebido gravações, reconciliá-las antes de voltar. A troca de endereços, as sessões em aparelhos e a entrega de notificações precisam de validação separada.
 
 ## Privacidade dos perfis
 

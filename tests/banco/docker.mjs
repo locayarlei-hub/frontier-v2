@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as aguardar } from 'node:timers/promises';
@@ -64,7 +65,16 @@ export async function abrirBanco() {
       texto,
     );
 
-  async function integrar(codigo) {
+  async function integrar(teste, cenario = {}) {
+    // Os únicos arquivos enviados ao Node isolado são o SDK, o backend e o teste com seu cliente.
+    const ler = (nome) => readFileSync(new URL(nome, import.meta.url), 'utf8');
+    const sdk = ler('../../node_modules/@supabase/supabase-js/dist/umd/supabase.js');
+    const backend = ler('../../js/backend.js');
+    const codigo = `${sdk}
+      ;(() => { ${ler('cliente.cjs')} })();
+      const ambiente = module.exports(supabase, ${JSON.stringify(backend)});
+      ${teste}
+      ambiente.then(cliente => module.exports(cliente, ${JSON.stringify(cenario)}));`;
     const chave = segredo();
     const rede = 'container:' + banco;
     const api = iniciar(rede, [

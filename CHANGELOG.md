@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Banco — Ensaio de separação do Frontier
+
+- Adicionados oito testes de transferência entre servidores PostgreSQL descartáveis, com dados fictícios e restauração de backups dos dois lados.
+- A verificação inclui isolamento por titular, preservação de preferências, vínculos e saldos, repetição sem duplicação e reversão em caso de conflito.
+- O [ensaio](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação) integra `npm run test:banco` e também pode ser executado por `npm run test:separacao`. O aplicativo e os scripts de instalação permanecem inalterados.
+
 ## Segurança — Privacidade dos perfis
 
 - Incluídas [políticas restritivas](supabase/migration_1_5_profiles.sql) para que visitantes não acessem perfis e cada conta opere somente no próprio registro. A migração preserva registros e políticas dos demais clientes.

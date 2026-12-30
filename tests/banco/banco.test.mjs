@@ -153,13 +153,7 @@ for (const db of ['nova', 'migrada', 'recuperada']) {
 }
 
 test('Integração · backend do Frontier, cliente Supabase e PostgREST após recuperação', async () => {
-  // Os únicos arquivos enviados ao Node isolado são a biblioteca, o backend e o teste.
-  const sdk = ler('../../node_modules/@supabase/supabase-js/dist/umd/supabase.js');
-  const backend = ler('../../js/backend.js');
-  const teste = ler('integracao.cjs');
-  const resultado = await banco.integrar(
-    `${sdk}\n;${teste}\nmodule.exports(supabase,${JSON.stringify(backend)});`,
-  );
+  const resultado = await banco.integrar(ler('integracao.cjs'));
   assert.equal(resultado, 'integração confirmada');
 });
 

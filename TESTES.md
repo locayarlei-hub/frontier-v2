@@ -31,11 +31,13 @@ As verificações isoladas incluem sessão ativa, falta de Web Crypto, erro de g
 
 ### Banco de dados e segurança
 
-Com Docker disponível, execute `npm run test:banco` na raiz. São 11 verificações adicionais em PostgreSQL descartável. O [roteiro de banco](docs/BANCO_E_SEGURANCA.md) descreve a instalação nova, as migrações, a restauração, a separação entre contas e o teste do backend com PostgREST. Os testes executam apenas com identidades fictícias. O [relatório do banco](scripts/relatorio-banco.mjs) exige as 11 aprovações.
+Com Docker disponível, execute `npm run test:banco` na raiz. O [relatório do banco](scripts/relatorio-banco.mjs) exige as 11 verificações de instalação, migrações, restauração, isolamento e integração, além de oito verificações de separação entre servidores. Todos os testes usam identidades fictícias.
 
 O [cenário de perfis](tests/banco/perfis.sql) inclui permissões adicionais de leitura. Confira que a migração preserva os registros, limita cada pessoa ao próprio e-mail e impede acesso de visitantes. Os [testes de escrita](tests/banco/escrita-perfis.sql) incluem cadastro, edição, troca de titular e exclusão. A suíte também verifica a recusa de uma estrutura incompatível e consulta os perfis via PostgREST após restauração.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **11 testes de banco e 111 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+Para repetir apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação), execute `npm run test:separacao`. Confira a seleção dos registros, o novo titular, a repetição, a reversão de conflitos, a detecção de mudanças e a recarga dos dados pela API. Os oito testes já estão incluídos em `npm run test:banco`.
+
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 111 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 

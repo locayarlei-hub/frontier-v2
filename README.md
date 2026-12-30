@@ -87,6 +87,7 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 | `npm test -- main08 mobile` | Repete um caso financeiro em tela móvel simulada. |
 | `npm run test:modulos` | Exercita autenticação local, módulos, pesquisa, preferências e temas no Chromium. |
 | `npm run test:banco` | Valida migrações, restauração, permissões e integração no [PostgreSQL descartável](docs/BANCO_E_SEGURANCA.md). Requer Docker. |
+| `npm run test:separacao` | Repete apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação) com dados fictícios em dois servidores descartáveis. Requer Docker. |
 | `npm run test:senhas` | Confere a proteção de senhas locais, a migração das contas antigas e o isolamento do modo Supabase. |
 | `npm run test:push` | Testa a autorização do agendador e o envio simulado sem acessar o Supabase. |
 | `npm run test:pwa` | Verifica cache, leitura sem rede e atualização com o Service Worker do projeto. |

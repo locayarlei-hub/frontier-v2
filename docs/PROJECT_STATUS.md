@@ -1,6 +1,8 @@
 # Estado do Frontier
 
-**Segurança 03 — Privacidade dos perfis.** A [migração de perfis](BANCO_E_SEGURANCA.md#privacidade-dos-perfis) está preparada na branch. A revisão dos metadados e dos clientes identificou dependências de leitura em outro aplicativo. **Manter a implantação em espera.** O próximo passo é combinar uma forma de consultar somente os campos compartilháveis e validar os dois clientes em ambiente isolado. A implantação, a [ativação do push](../GUIA_NOTIFICACOES.md), a proteção da `main` e a Etapa 6 continuam pendentes.
+**Ensaio de separação do Frontier.** A branch simula a transferência para um projeto exclusivo em dois servidores descartáveis. Consulte os [resultados esperados e limites](BANCO_E_SEGURANCA.md#ensaio-de-separação). A próxima decisão é avaliar a disponibilidade e o custo de um segundo projeto antes de qualquer criação. A troca do banco, a publicação, a [ativação do push](../GUIA_NOTIFICACOES.md), a proteção da `main` e a Etapa 6 continuam pendentes.
+
+**Segurança 03 — Privacidade dos perfis.** A [migração de perfis](BANCO_E_SEGURANCA.md#privacidade-dos-perfis) está preparada na branch. **Manter a implantação em espera na base compartilhada.** O outro aplicativo depende de consultas a perfis. A separação exige rever também as permissões que permanecerem na origem.
 
 ## Como retomar em uma nova conversa
 
@@ -60,6 +62,8 @@ Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A s
 **Senhas locais.** Os [oito testes de credenciais](../tests/senhas.test.mjs) elevam a cobertura para 111 verificações da suíte principal e 8 de banco. O cadastro usa PBKDF2 pelo navegador. A migração é local a cada perfil e origem, sem conexão com o Supabase. A sessão e os dados da demonstração continuam no armazenamento do navegador.
 
 **Privacidade dos perfis.** Três novos cenários elevam a cobertura para 11 testes de banco, além dos 111 da suíte principal. A [suíte](../tests/banco/banco.test.mjs) verifica leitura e escrita com permissões adicionais, recusa de estruturas incompatíveis e preservação dos dados fictícios. A integração com PostgREST confere o acesso após restauração. A revisão hospedada foi somente de leitura e não incluiu consultas a registros pessoais.
+
+**Separação.** Os oito [testes de transferência](../tests/banco/separacao.test.mjs) elevam a cobertura para 19 verificações do banco e 111 da aplicação. O modo de teste não acessa o projeto hospedado nem altera a configuração do site.
 
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 
