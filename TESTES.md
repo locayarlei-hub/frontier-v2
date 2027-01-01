@@ -12,13 +12,14 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [Skills do Codex](tests/skills.test.mjs) | `node --test tests/skills.test.mjs` | Descoberta por nome, descrição, seleção implícita e integridade dos 13 pacotes |
 | [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
 | [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
+| [Acessibilidade](tests/acessibilidade.test.mjs) | `node --test tests/acessibilidade.test.mjs` | Teclado, foco, nomes acessíveis, contraste, texto ampliado e movimento reduzido |
 | [Módulos](tests/modulos.test.mjs) | `npm run test:modulos` | Cadastro, sessão, isolamento entre contas locais, notas, pesquisa, projetos, estudos, agenda, notificações, hábitos, revisão mensal, livros, veículos, animais e preferências. Inclui temas em computador e tela móvel |
 | [Senhas locais](tests/senhas.test.mjs) | `npm run test:senhas` | Verificador por conta, migração de dados antigos, sessão, falhas de gravação e autenticação Supabase simulada |
 | [Autorização de push](tests/push.test.mjs) | `npm run test:push` | Assinatura, validade, configuração, falhas e envio simulado com controle diário |
 | [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
 | [Publicação](tests/publicacao.test.mjs) | `node --test tests/publicacao.test.mjs` | Versão, cache, configuração pública e correspondência entre o teste do Actions e a regra proposta para a main |
 
-Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 119 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
+Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 126 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
 
 O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com a `main` e acompanhar os testes no GitHub.
 
@@ -46,13 +47,23 @@ O [cenário de perfis](tests/banco/perfis.sql) inclui permissões adicionais de 
 
 Para repetir apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação), execute `npm run test:separacao`. Confira a seleção dos registros, o novo titular, a repetição, a reversão de conflitos, a detecção de mudanças e a recarga dos dados pela API. Os oito testes já estão incluídos em `npm run test:banco`.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 119 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 126 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 
 Os nove testes de `npm run test:push` carregam o TypeScript da função e substituem o servidor, o Supabase e o serviço de entrega. Antes de aceitar uma chamada, a função verifica o método e uma assinatura com horário. Requisições recusadas não devem consultar dados nem iniciar envios. Com uma chamada válida, o aviso de teste é enviado uma vez e o registro diário impede a repetição em uma segunda chamada.
 
 Em `npm run test:banco`, o PostgreSQL executa o [comando do agendador](supabase/cron/frontier-push.sql) em uma base descartável com `pgcrypto`, Vault fictício e HTTP simulado. O teste compara a assinatura com a gerada pelo Node.js e verifica que a chave fica fora do pedido. A implantação, o gateway e a entrega em aparelho físico exigem validação separada conforme o [guia](GUIA_NOTIFICACOES.md).
+
+### Acessibilidade e navegação
+
+Execute `node --test tests/acessibilidade.test.mjs` em demonstração local.
+
+- Abra Nova movimentação pelo teclado no computador e no celular simulado. O foco deve começar em Tipo, passar por Valor e permanecer na janela nas duas direções. Esc deve devolver o foco ao botão de origem. Digite uma descrição, recuse o descarte e confira o texto. Aceite o descarte e confira que não houve gravação.
+- Confira a associação dos 19 diálogos aos seus títulos, os botões de fechar, os rótulos dos campos, o atalho para o conteúdo, a página atual e a seleção de Dívidas. Navegue com setas e Esc em Adicionar e nos resultados da busca. Abra um cartão de projeto e a edição sobre os detalhes. Confira o retorno do foco a cada fechamento.
+- Em cada aparência, confira pelo menos 4,5 para 1 entre o texto e o fundo sólido de Adicionar, Movimentação e a aba ativa. A razão usa a luminância relativa das cores calculadas pelo navegador.
+- Em 320 px com fonte raiz a 200% e movimento reduzido, confira a largura da Visão Geral, das Configurações e de Finanças. Use Tab em Nova movimentação até Salvar. Confira a visibilidade do centro dos campos, o contorno do foco e a ausência de transições.
+- Na validação manual, repita o percurso com zoom real a 200% e com leitor de tela. Confira a leitura dos títulos, dos rótulos, dos resultados e dos erros. A automação do Chromium cobre parte dessas verificações.
 
 ### Agenda no celular
 

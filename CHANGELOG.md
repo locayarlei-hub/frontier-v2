@@ -1,5 +1,13 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.4 — Acessibilidade e navegação
+
+- As 19 janelas usam diálogos nativos com título acessível, foco inicial, navegação por Tab e Shift+Tab, fechamento por Esc e retorno ao controle de origem. O descarte de edições de formulário pede confirmação.
+- A busca, os filtros e o editor de notas receberam rótulos. Os cartões podem ser abertos pelo teclado. A página atual e a seção de Finanças selecionada são informadas às tecnologias assistivas.
+- A barra do celular ganhou texto maior e acesso a Notificações e Hábitos. Há atalhos para o conteúdo e para a navegação móvel. A busca e o menu Adicionar aceitam as setas e Esc.
+- As quatro aparências usam cores sólidas para as ações principais e abas ativas. O foco tem contorno visível e a interface respeita a preferência de redução de movimento.
+- Adicionados [sete testes de acessibilidade](TESTES.md#acessibilidade-e-navegação). Dois roteiros de reservas agora conferem cada confirmação de descarte e de exclusão.
+
 ## Etapa 6.3 — Agenda no celular
 
 - A semana mostra as sete colunas e as duas setas para mudar de mês sem rolagem horizontal. As setas têm área de toque de pelo menos 44 × 44 px.

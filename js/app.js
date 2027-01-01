@@ -214,16 +214,15 @@ function bindStaticEvents(){
   $$(".nav button").forEach(b=>b.onclick=()=>openPage(b.dataset.page));
   $$(`[data-mobile-page]`).forEach(b=>b.onclick=()=>openPage(b.dataset.mobilePage));
   $$("[data-page-link]").forEach(b=>b.onclick=e=>{e.preventDefault();openPage(b.dataset.pageLink)});
-  $$("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
-  $("#quickAddBtn").onclick=()=>$("#quickAddMenu").classList.toggle("hidden");
-  document.addEventListener("click",e=>{if(!e.target.closest("#quickAddBtn")&&!e.target.closest("#quickAddMenu"))$("#quickAddMenu")?.classList.add("hidden")});
-  $("#globalSearch").addEventListener("input",renderGlobalSearch);
+  bindDialogs();
+  bindHeader();
+  $$(".auth-tabs button,#financeSectionTabs button,#projectCategoryTabs button").forEach(b=>setActive(b,b.classList.contains("active")));
   document.addEventListener("focusin",e=>{if(e.target?.matches?.("[data-currency]")){e.target.select?.()}});
   document.addEventListener("focusout",e=>{if(e.target?.matches?.("[data-currency]"))formatCurrencyField(e.target)});
   $("#projectSearch").addEventListener("input",renderProjects);
   $("#projectStatusFilter").addEventListener("change",renderProjects);
   $("#projectHealthFilter").addEventListener("change",renderProjects);
-  $$("#projectCategoryTabs button").forEach(b=>b.onclick=()=>{$$("#projectCategoryTabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");projectFilter=b.dataset.filter;renderProjects()});
+  $$("#projectCategoryTabs button").forEach(b=>b.onclick=()=>{$$("#projectCategoryTabs button").forEach(x=>setActive(x,x===b));projectFilter=b.dataset.filter;renderProjects()});
   ["finSearch","finType","finCategory","finAccount","finNature","finStatus","finMonth"].forEach(id=>$("#"+id).addEventListener("input",renderFinance));
   $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.onclick=()=>openFinanceSection(b.dataset.financeSection));
   ["debtSearch","debtStatusFilter","debtPriorityFilter"].forEach(id=>$("#"+id)?.addEventListener("input",renderDebts));
@@ -273,7 +272,7 @@ function bindStaticEvents(){
   $("#projectNextBtn").onclick=wizardNext;
   window.addEventListener("resize",()=>{if(user){renderDashboardCharts();if($("#finance").classList.contains("active"))renderFinanceCharts()}});
 }
-function switchAuthTab(tab){$$(".auth-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.authTab===tab));$$(".auth-form").forEach(f=>f.classList.toggle("active",f.id===(tab==="login"?"loginForm":"registerForm")))}
+function switchAuthTab(tab){$$(".auth-tabs button").forEach(b=>setActive(b,b.dataset.authTab===tab));$$(".auth-form").forEach(f=>f.classList.toggle("active",f.id===(tab==="login"?"loginForm":"registerForm")))}
 async function onLogin(e){e.preventDefault();showMessage($("#loginMessage"),"Entrando...");try{const data=await Backend.login({email:$("#loginEmail").value,password:$("#loginPassword").value});user=data.user;await enterApp()}catch(err){showMessage($("#loginMessage"),err.message||"Não foi possível entrar.","error")}}
 async function onRegister(e){e.preventDefault();const p=$("#registerPassword").value,p2=$("#registerPassword2").value;if(p!==p2){showMessage($("#registerMessage"),"As senhas não coincidem.","error");return}showMessage($("#registerMessage"),"Criando conta...");try{const data=await Backend.register({name:$("#registerName").value.trim(),email:$("#registerEmail").value,password:p});if(data.needsConfirmation){showMessage($("#registerMessage"),"Conta criada. Verifique seu e-mail para confirmar o cadastro.","success");return}user=data.user;await enterApp()}catch(err){showMessage($("#registerMessage"),err.message||"Não foi possível criar a conta.","error")}}
 async function onForgotPassword(){const email=$("#loginEmail").value.trim();if(!email){showMessage($("#loginMessage"),"Informe seu e-mail primeiro.","error");return}try{await Backend.resetPassword(email);showMessage($("#loginMessage"),"Se a conta existir, o link de recuperação foi enviado.","success")}catch(err){showMessage($("#loginMessage"),err.message,"error")}}
@@ -288,7 +287,7 @@ async function enterApp(){
   $("#authScreen").classList.add("hidden");$("#appShell").classList.remove("hidden");
   applyPreferences();
   $("#currentDateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
-  fillStaticOptions();renderAll();renderSettings();openPage(appPrefs.default_page||"dashboard");updatePwaUi();
+  fillStaticOptions();renderAll();renderSettings();openPage(appPrefs.default_page||"dashboard",false);updatePwaUi();
 }
 function normalizeState(){
   const blank=Backend.blankState();state={...blank,...state};
@@ -300,16 +299,147 @@ function normalizeState(){
     if(Math.round(d.balance*100)!==expected)recomputeDebtFromFinance(d)
   });
 }
-function openPage(id){$$(".page").forEach(p=>p.classList.toggle("active",p.id===id));$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$$(`[data-mobile-page]`).forEach(b=>b.classList.toggle("active",b.dataset.mobilePage===id));$("#globalSearchResults").classList.add("hidden");if(id==="finance")renderFinance();if(id==="calendar")renderCalendar();if(id==="notes")renderNotes();if(id==="pets")renderPets();if(id==="studies")renderStudies();if(id==="vehicles")renderVehicles();if(id==="books")renderBooks();if(id==="habits")renderHabits();if(id==="alerts")renderAlerts();if(id==="settings")renderSettings();window.scrollTo({top:0,behavior:"smooth"})}
-function closeModal(id){$("#"+id)?.classList.add("hidden")}
-function closeQuickMenu(){$("#quickAddMenu").classList.add("hidden")}
+function setActive(button,active){
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active))
+}
+function openPage(id,moveFocus=true){
+  const page=document.getElementById(id);
+  if(!page?.classList.contains("page"))return;
+  $$(".page").forEach(p=>p.classList.toggle("active",p===page));
+  $$(".nav [data-page],[data-mobile-page]").forEach(button=>{
+    const active=(button.dataset.page||button.dataset.mobilePage)===id;
+    button.classList.toggle("active",active);
+    if(active)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current")
+  });
+  closeSearch();
+  const render={finance:renderFinance,calendar:renderCalendar,notes:renderNotes,pets:renderPets,studies:renderStudies,vehicles:renderVehicles,books:renderBooks,habits:renderHabits,alerts:renderAlerts,settings:renderSettings};
+  render[id]?.();
+  const title=page.querySelector("h1");
+  title.tabIndex=-1;
+  if(moveFocus)title.focus({preventScroll:true})
+  window.scrollTo({top:0})
+}
+
+// O diálogo nativo mantém a página de fundo inativa, inclusive ao abrir uma segunda janela.
+const modalStack=[];
+function openModal(id){
+  const dialog=document.getElementById(id);
+  if(dialog.open)return;
+  if(document.activeElement.closest("#quickAddMenu"))$("#quickAddBtn").focus();
+  if(document.activeElement.closest("#globalSearchResults"))$("#globalSearch").focus();
+  closeSearch();
+  dialog.classList.remove("hidden");
+  const first=dialog.querySelector("form :is(input,select,textarea):not([type=hidden],:disabled,.hidden *),.type-card,#reviewMonthInput");
+  const target=first||dialog.querySelector(".close-btn");
+  target.autofocus=true;
+  modalStack.push(dialog);
+  dialog.append($("#toastStack"));
+  dialog.querySelector(".modal-card").scrollTop=0;
+  dialog.showModal();
+  target.autofocus=false
+}
+function closeModal(id){
+  const dialog=document.getElementById(id);
+  if(!dialog?.open)return;
+  modalStack.splice(modalStack.indexOf(dialog),1);
+  delete dialog.dataset.dirty;
+  dialog.querySelectorAll("[data-unsaved]").forEach(el=>delete el.dataset.unsaved);
+  dialog.close();
+  dialog.classList.add("hidden");
+  (modalStack.at(-1)||document.body).append($("#toastStack"));
+  // Ao salvar, a lista pode reconstruir o botão que abriu a janela.
+  queueMicrotask(()=>{
+    if(document.activeElement===document.body){
+      (modalStack.at(-1)?.querySelector(".close-btn")||$(".page.active h1")||$("#main")).focus({preventScroll:true})
+    }
+  })
+}
+function requestClose(dialog){
+  if(dialog.inert)return;
+  const changed=dialog.dataset.dirty||dialog.querySelector("[data-unsaved]");
+  if(changed&&!confirm("Descartar as alterações não salvas?"))return;
+  closeModal(dialog.id)
+}
+function bindDialogs(){
+  $$("dialog.modal").forEach(dialog=>{
+    dialog.addEventListener("cancel",event=>{
+      event.preventDefault();
+      requestClose(dialog)
+    });
+    dialog.addEventListener("input",event=>{
+      if(event.target.closest("form,#projectWizardBody"))dialog.dataset.dirty="true";
+      else if(event.target.closest(".mini-form,.vehicle-entry-form"))event.target.dataset.unsaved="true"
+    });
+    dialog.addEventListener("keydown",event=>{
+      if(event.key!=="Tab"||event.defaultPrevented)return;
+      const stops=[...dialog.querySelectorAll("button,input,select,textarea,a[href],[tabindex]")].filter(el=>
+        el.tabIndex>=0&&!el.matches(":disabled")&&el.getClientRects().length&&getComputedStyle(el).visibility==="visible"
+      );
+      if(event.target===(event.shiftKey?stops[0]:stops.at(-1))){
+        event.preventDefault();
+        (event.shiftKey?stops.at(-1):stops[0]).focus()
+      }
+    })
+  });
+  $$("[data-close]").forEach(b=>b.onclick=()=>requestClose(b.closest("dialog")))
+}
+
+function closeQuickMenu(){
+  $("#quickAddMenu").classList.add("hidden");
+  $("#quickAddBtn").setAttribute("aria-expanded","false")
+}
+function closeSearch(){
+  $("#globalSearchResults").classList.add("hidden");
+  $("#searchStatus").textContent=""
+}
+function bindHeader(){
+  const trigger=$("#quickAddBtn"),menu=$("#quickAddMenu"),search=$("#globalSearch"),results=$("#globalSearchResults");
+  trigger.onclick=()=>{
+    if(!menu.classList.contains("hidden"))return closeQuickMenu();
+    closeSearch();
+    menu.classList.remove("hidden");
+    trigger.setAttribute("aria-expanded","true");
+    menu.querySelector("button").focus()
+  };
+  search.addEventListener("input",renderGlobalSearch);
+  function dismissOutside(event){
+    if(!menu.classList.contains("hidden")&&!event.target.closest("#quickAddBtn,#quickAddMenu"))closeQuickMenu();
+    if(!results.classList.contains("hidden")&&!event.target.closest("#globalSearch,#globalSearchResults"))closeSearch()
+  }
+  document.addEventListener("focusin",dismissOutside);
+  document.addEventListener("click",dismissOutside);
+  document.addEventListener("keydown",event=>{
+    if(event.defaultPrevented||event.isComposing||modalStack.length)return;
+    const quick=menu.contains(event.target);
+    if(!quick&&!results.contains(event.target)&&event.target!==search)return;
+    const panel=quick?menu:results,origin=quick?trigger:search;
+    if(panel.classList.contains("hidden"))return;
+    const buttons=[...panel.querySelectorAll("button")],index=buttons.indexOf(event.target);
+    if(event.key==="Escape"){
+      event.preventDefault();
+      if(quick)closeQuickMenu();else closeSearch();
+      origin.focus()
+    }else if(buttons.length&&["ArrowDown","ArrowUp"].includes(event.key)){
+      event.preventDefault();
+      const next=event.key==="ArrowDown"?index+1:index-1;
+      if(!quick&&next<0)origin.focus();
+      else buttons[(next+buttons.length)%buttons.length].focus()
+    }else if(quick&&event.key==="Tab"&&(event.shiftKey?index===0:index===buttons.length-1)){
+      if(event.shiftKey)event.preventDefault();
+      closeQuickMenu();
+      trigger.focus()
+    }
+  })
+}
 function fillStaticOptions(){
   $("#finCategory").innerHTML='<option value="">Todas as categorias</option>'+categories.map(x=>`<option>${esc(x)}</option>`).join("");
   updateFinanceCategoryOptions();
 }
 function renderAll(){fillAccountSelects();renderDashboard();renderProjects();renderStudies();renderVehicles();renderBooks();renderFinance();renderCalendar();renderNotes();renderPets();renderHabits();renderAlerts();updatePushUi()}
 function renderGlobalSearch(){
-  const q=$("#globalSearch").value.trim().toLowerCase(),box=$("#globalSearchResults");if(q.length<2){box.classList.add("hidden");return}
+  const q=$("#globalSearch").value.trim().toLowerCase(),box=$("#globalSearchResults");if(q.length<2){closeSearch();return}
   const results=[];
   state.projects.filter(x=>`${x.name} ${x.why||""}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Projeto",title:x.name,sub:x.category,action:`Frontier.openProjectDetail('${x.id}')`}));
   state.notes.filter(x=>`${x.title} ${stripHtml(x.content)}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Nota",title:x.title||"Sem título",sub:(x.tags||[]).join(", "),action:`Frontier.openNoteFromSearch('${x.id}')`}));
@@ -322,6 +452,8 @@ function renderGlobalSearch(){
   state.debts.filter(x=>`${x.creditor||""} ${x.name||""} ${x.note||""}`.toLowerCase().includes(q)).slice(0,5).forEach(x=>results.push({kind:"Dívida",title:x.name||x.creditor,sub:`${x.creditor||""} • ${money(x.balance)}`,action:`Frontier.goDebt('${x.id}')`}));
   getCalendarEvents().filter(x=>`${x.title} ${x.type||""}`.toLowerCase().includes(q)).slice(0,4).forEach(x=>results.push({kind:"Agenda",title:x.title,sub:`${dateBR(x.date)} • ${x.type||""}`,action:`Frontier.goCalendar()` }));
   box.innerHTML=results.length?results.slice(0,12).map(r=>`<button class="search-result" onclick="${r.action}"><b>${esc(r.title)}</b><small>${r.kind} • ${esc(r.sub||"")}</small></button>`).join(""):'<div class="search-result"><small>Nada encontrado.</small></div>';box.classList.remove("hidden");
+  const count=box.querySelectorAll("button").length;
+  $("#searchStatus").textContent=count?(count===1?"Um resultado.":count+" resultados.")+" Use a seta para baixo para navegar.":"Nada encontrado."
 }
 
 /* DASHBOARD */
@@ -416,14 +548,14 @@ function reviewForMonth(month){
   const debtPaid=fin.filter(f=>f.sourceType==="debt"&&f.type==="expense").reduce((a,f)=>a+Number(f.amount||0),0),debtOutstanding=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").reduce((a,d)=>a+Number(d.balance||0),0);return {income:ft.income,expense:ft.expense,reserve:ft.reserve,balance:ft.income-ft.expense,studyHours:studyMinutes/60,completedBooks,pages,habitRate:habit.rate,habitDone:habit.done,habitDue:habit.due,projectAdvance:projectCount?Math.round(projectAdvance/projectCount):0,projectCount,debtPaid,debtOutstanding}
 }
 function renderDashboardReview(){const month=today().slice(0,7),r=reviewForMonth(month);$("#dashboardReviewMonth").textContent=monthLabel(month);$("#dashboardReview").innerHTML=`<div class="review-mini-grid"><div><small>Saldo</small><b>${money(r.balance)}</b></div><div><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div><small>Hábitos</small><b>${r.habitRate}%</b></div><div><small>Leitura</small><b>${r.pages} pág.</b></div></div>`}
-function openMonthlyReview(month=today().slice(0,7)){$("#reviewMonthInput").value=month;$("#monthlyReviewModal").classList.remove("hidden");renderMonthlyReviewModal()}
+function openMonthlyReview(month=today().slice(0,7)){$("#reviewMonthInput").value=month;openModal("monthlyReviewModal");renderMonthlyReviewModal()}
 function renderMonthlyReviewModal(){const month=$("#reviewMonthInput")?.value||today().slice(0,7),r=reviewForMonth(month),box=$("#monthlyReviewBody");if(!box)return;box.innerHTML=`<div class="review-hero"><span class="section-kicker">${esc(monthLabel(month).toUpperCase())}</span><h3>${r.balance>=0?"Mês positivo":"Mês de atenção"}</h3><p>${r.balance>=0?"Você fechou o período com saldo positivo entre entradas e saídas.":"As saídas passaram das entradas neste período."}</p></div><div class="review-grid"><div class="review-metric"><small>Entradas</small><b>${money(r.income)}</b></div><div class="review-metric"><small>Saídas</small><b>${money(r.expense)}</b></div><div class="review-metric"><small>Saldo</small><b>${money(r.balance)}</b></div><div class="review-metric"><small>Reservas</small><b>${money(r.reserve)}</b></div><div class="review-metric"><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div class="review-metric"><small>Páginas lidas</small><b>${r.pages}</b></div><div class="review-metric"><small>Livros concluídos</small><b>${r.completedBooks}</b></div><div class="review-metric"><small>Hábitos</small><b>${r.habitRate}%</b></div><div class="review-metric"><small>Avanço médio de projetos</small><b>+${r.projectAdvance}%</b></div><div class="review-metric"><small>Dívidas pagas</small><b>${money(r.debtPaid)}</b></div><div class="review-metric"><small>Saldo devedor</small><b>${money(r.debtOutstanding)}</b></div></div><div class="review-note"><b>Resumo</b><p>Você cumpriu ${r.habitDone} de ${r.habitDue} hábitos previstos, estudou ${r.studyHours.toFixed(1).replace(".0","")}h e concluiu ${r.completedBooks} livro(s). O saldo financeiro do período foi ${money(r.balance)}.</p></div>`}
 
 /* HABITS */
 function openHabitModal(id=""){
   editingHabitId=id||null;$("#habitForm").reset();$("#habitIcon").value="✅";$$('#habitDays input').forEach(x=>x.checked=true);$("#habitModalTitle").textContent=id?"Editar hábito":"Novo hábito";
   if(id){const h=state.habits.find(x=>x.id===id);if(!h)return;$("#habitIcon").value=h.icon||"✅";$("#habitName").value=h.name||"";$("#habitNote").value=h.note||"";$$('#habitDays input').forEach(x=>x.checked=(h.days||[]).map(Number).includes(Number(x.value)))}
-  $("#habitModal").classList.remove("hidden")
+  openModal("habitModal")
 }
 async function saveHabit(e){
   e.preventDefault();const name=$("#habitName").value.trim(),days=$$('#habitDays input:checked').map(x=>Number(x.value));if(!name||!days.length){toast("Escolha um nome e ao menos um dia da semana.","error");return}
@@ -465,24 +597,35 @@ function projectHealth(p){
 function renderProjects(){
   const q=$("#projectSearch").value.toLowerCase(),status=$("#projectStatusFilter").value,health=$("#projectHealthFilter").value;
   const arr=state.projects.filter(p=>(!projectFilter||p.category===projectFilter)&&(!status||p.status===status)&&(!health||projectHealth(p).code===health)&&(!q||`${p.name} ${p.why||""}`.toLowerCase().includes(q)));
-  $("#projectsGrid").innerHTML=arr.length?arr.map(p=>{const h=projectHealth(p);return `<article class="project-card" onclick="Frontier.openProjectDetail('${p.id}')"><span class="badge">${p.icon} ${esc(p.category)}</span><h3>${esc(p.name)}</h3><p>${esc(p.why||"")}</p><div class="progress"><span style="width:${projectProgress(p)}%"></span></div><div class="project-footer"><span>${projectProgress(p)}%</span><span class="badge ${h.code}">${h.label}</span></div></article>`}).join(""):'<div class="empty-grid">Nenhum projeto encontrado. <button class="link-btn" onclick="Frontier.openProjectWizard()">Criar um projeto</button></div>';
+  $("#projectsGrid").innerHTML=arr.length?arr.map(p=>{const h=projectHealth(p);return `<article class="project-card"><span class="badge">${p.icon} ${esc(p.category)}</span><h3><button type="button" class="card-open" aria-haspopup="dialog" onclick="Frontier.openProjectDetail('${p.id}')">${esc(p.name)}</button></h3><p>${esc(p.why||"")}</p><div class="progress"><span style="width:${projectProgress(p)}%"></span></div><div class="project-footer"><span>${projectProgress(p)}%</span><span class="badge ${h.code}">${h.label}</span></div></article>`}).join(""):'<div class="empty-grid">Nenhum projeto encontrado. <button class="link-btn" onclick="Frontier.openProjectWizard()">Criar um projeto</button></div>';
 }
 function openProjectWizard(type=""){
-  wizard={step:1,type:"",milestones:[],tasks:[],data:{}};$("#projectModal").classList.remove("hidden");if(type)wizard.type=type;renderWizard()
+  wizard={step:1,type:"",milestones:[],tasks:[],data:{}};if(type)wizard.type=type;renderWizard();openModal("projectModal")
 }
 function renderWizard(){
-  $$(".wizard-steps span").forEach(x=>x.classList.toggle("active",Number(x.dataset.wstepLabel)===wizard.step));$("#projectBackBtn").style.visibility=wizard.step===1?"hidden":"visible";$("#projectNextBtn").textContent=wizard.step===4?"Criar projeto":"Continuar";
+  $$(".wizard-steps span").forEach(x=>{
+    const current=Number(x.dataset.wstepLabel)===wizard.step;
+    x.classList.toggle("active",current);
+    if(current)x.setAttribute("aria-current","step");else x.removeAttribute("aria-current")
+  });$("#projectBackBtn").style.visibility=wizard.step===1?"hidden":"visible";$("#projectNextBtn").textContent=wizard.step===4?"Criar projeto":"Continuar";
   let html="";
-  if(wizard.step===1)html=`<div class="type-grid">${Object.entries(projectTypes).map(([k,v])=>`<button type="button" class="type-card ${wizard.type===k?"active":""}" onclick="Frontier.selectProjectType('${k}')"><span class="type-icon">${v.icon}</span><b>${v.title}</b><small>${v.desc}</small></button>`).join("")}</div>`;
+  if(wizard.step===1)html=`<div class="type-grid">${Object.entries(projectTypes).map(([k,v])=>`<button type="button" aria-pressed="${wizard.type===k}" class="type-card ${wizard.type===k?"active":""}" onclick="Frontier.selectProjectType('${k}')"><span class="type-icon">${v.icon}</span><b>${v.title}</b><small>${v.desc}</small></button>`).join("")}</div>`;
   if(wizard.step===2){
     const d=wizard.data;
     html=`<div class="form-grid"><label class="full">Nome do projeto<input id="wpName" value="${esc(d.name||"")}" placeholder="Ex.: Comprar meu carro"></label><label class="full">Por que isso é importante?<textarea id="wpWhy" placeholder="O motivo ou resultado que você quer alcançar.">${esc(d.why||"")}</textarea></label><label>Prioridade<select id="wpPriority"><option ${d.priority==="Alta"?"selected":""}>Alta</option><option ${!d.priority||d.priority==="Média"?"selected":""}>Média</option><option ${d.priority==="Baixa"?"selected":""}>Baixa</option></select></label><label>Prazo desejado<input id="wpDeadline" type="date" value="${d.deadline||""}"></label></div>${wizardSpecificFields()}`;
   }
   if(wizard.step===3)html=wizardTrackingFields();
-  if(wizard.step===4)html=`<div class="dynamic-panel"><div class="card-head"><div><h3>Etapas principais</h3><p>Grandes marcos do projeto.</p></div>${suggestionsButton()}</div><div class="inline-builder"><input id="milestoneInput" placeholder="Ex.: pesquisar modelos"><button class="btn secondary" onclick="Frontier.addWizardItem('milestones')">Adicionar</button></div><div id="milestoneBuilder" class="builder-list"></div></div><div class="dynamic-panel"><h3>Tarefas iniciais</h3><div class="inline-builder"><input id="taskInput" placeholder="Ex.: cotar seguro"><button class="btn secondary" onclick="Frontier.addWizardItem('tasks')">Adicionar</button></div><div id="taskBuilder" class="builder-list"></div></div>`;
-  $("#projectWizardBody").innerHTML=html;renderWizardBuilders()
+  if(wizard.step===4)html=`<div class="dynamic-panel"><div class="card-head"><div><h3>Etapas principais</h3><p>Grandes marcos do projeto.</p></div>${suggestionsButton()}</div><div class="inline-builder"><input id="milestoneInput" aria-label="Nova etapa" placeholder="Ex.: pesquisar modelos"><button class="btn secondary" onclick="Frontier.addWizardItem('milestones')">Adicionar</button></div><div id="milestoneBuilder" class="builder-list"></div></div><div class="dynamic-panel"><h3>Tarefas iniciais</h3><div class="inline-builder"><input id="taskInput" aria-label="Nova tarefa" placeholder="Ex.: cotar seguro"><button class="btn secondary" onclick="Frontier.addWizardItem('tasks')">Adicionar</button></div><div id="taskBuilder" class="builder-list"></div></div>`;
+  $("#projectWizardBody").innerHTML=html;renderWizardBuilders();
+  if($("#projectModal").open)$("#projectWizardBody :is(input,textarea,select,.type-card)")?.focus()
 }
-function selectProjectType(type){wizard.type=type;renderWizard()}
+function selectProjectType(type){
+  wizard.type=type;
+  $("#projectModal").dataset.dirty="true";
+  const selected=$("#projectWizardBody .type-card:focus");
+  renderWizard();
+  if(selected)$("#projectWizardBody .type-card.active")?.focus()
+}
 function captureWizardStep(){
   if(wizard.step===2){wizard.data.name=$("#wpName")?.value.trim()||"";wizard.data.why=$("#wpWhy")?.value.trim()||"";wizard.data.priority=$("#wpPriority")?.value||"Média";wizard.data.deadline=$("#wpDeadline")?.value||"";["extra1","extra2","origin","destination","transport","tripStart","tripEnd","skillLevel"].forEach(k=>{const el=$("#wp_"+k);if(el)wizard.data[k]=el.value})}
   if(wizard.step===3){wizard.data.target=parseMoney($("#wpTarget")?.value);wizard.data.current=parseMoney($("#wpCurrent")?.value);wizard.data.budget=parseMoney($("#wpBudget")?.value);wizard.data.reserved=parseMoney($("#wpReserved")?.value)}
@@ -515,7 +658,7 @@ function addProjectSuggestions(){
 }
 function addWizardItem(kind){const el=$("#"+(kind==="milestones"?"milestoneInput":"taskInput")),v=el.value.trim();if(!v)return;wizard[kind].push(v);el.value="";renderWizardBuilders()}
 function removeWizardItem(kind,i){wizard[kind].splice(i,1);renderWizardBuilders()}
-function renderWizardBuilders(){const m=$("#milestoneBuilder"),t=$("#taskBuilder");if(m)m.innerHTML=wizard.milestones.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button onclick="Frontier.removeWizardItem('milestones',${i})">✕</button></div>`).join("");if(t)t.innerHTML=wizard.tasks.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button onclick="Frontier.removeWizardItem('tasks',${i})">✕</button></div>`).join("")}
+function renderWizardBuilders(){const m=$("#milestoneBuilder"),t=$("#taskBuilder");if(m)m.innerHTML=wizard.milestones.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button aria-label="Remover etapa ${i+1}" onclick="Frontier.removeWizardItem('milestones',${i})">✕</button></div>`).join("");if(t)t.innerHTML=wizard.tasks.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button aria-label="Remover tarefa ${i+1}" onclick="Frontier.removeWizardItem('tasks',${i})">✕</button></div>`).join("")}
 function wizardNext(){
   captureWizardStep();
   if(wizard.step===1&&!wizard.type){alert("Escolha um tipo de projeto.");return}
@@ -540,11 +683,11 @@ function openProjectDetail(id){
     <article class="card"><div class="card-head"><div><h3>Tarefas</h3></div></div>${renderCheckItems(p,"tasks")}</article>
     ${p.type==="travel"?renderTravelProject(p):""}
   </div><div class="detail-stack">
-    <article class="card"><h3>Acompanhamento</h3>${renderProjectMetrics(p)}${p.trackMode==="money"?`<button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectReserve('${p.id}')">Adicionar reserva para este projeto</button>`:p.trackMode==="hours"?`<div class="mini-form"><input id="progressAdd" type="number" step="0.5" min="0" placeholder="Adicionar horas"><button class="btn secondary" onclick="Frontier.addProjectProgress('${p.id}')">Adicionar</button></div>`:""}</article>
+    <article class="card"><h3>Acompanhamento</h3>${renderProjectMetrics(p)}${p.trackMode==="money"?`<button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectReserve('${p.id}')">Adicionar reserva para este projeto</button>`:p.trackMode==="hours"?`<div class="mini-form"><input id="progressAdd" aria-label="Horas a adicionar" type="number" step="0.5" min="0" placeholder="Adicionar horas"><button class="btn secondary" onclick="Frontier.addProjectProgress('${p.id}')">Adicionar</button></div>`:""}</article>
     <article class="card"><h3>Financeiro vinculado</h3><div class="metric-grid"><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div><div class="metric-box"><small>Saídas</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Reservado agora</small><b>${money(projectLinkedReserveBalance(p))}</b></div><div class="metric-box"><small>Saldo</small><b>${money(ft.income-ft.expense)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('project','${p.id}')">Registrar movimentação</button></article>
-    <article class="card"><h3>Status</h3><select class="wide-select" onchange="Frontier.changeProjectStatus('${p.id}',this.value)"><option ${p.status==="Planejando"?"selected":""}>Planejando</option><option ${p.status==="Em andamento"?"selected":""}>Em andamento</option><option ${p.status==="Pausado"?"selected":""}>Pausado</option><option ${p.status==="Concluído"?"selected":""}>Concluído</option></select><button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectEdit('${p.id}')">Editar projeto</button><button class="btn danger wide" style="margin-top:8px" onclick="Frontier.deleteProject('${p.id}')">Excluir projeto</button></article>
+    <article class="card"><h3>Status</h3><select class="wide-select" aria-label="Status do projeto" onchange="Frontier.changeProjectStatus('${p.id}',this.value)"><option ${p.status==="Planejando"?"selected":""}>Planejando</option><option ${p.status==="Em andamento"?"selected":""}>Em andamento</option><option ${p.status==="Pausado"?"selected":""}>Pausado</option><option ${p.status==="Concluído"?"selected":""}>Concluído</option></select><button class="btn secondary wide" style="margin-top:10px" onclick="Frontier.openProjectEdit('${p.id}')">Editar projeto</button><button class="btn danger wide" style="margin-top:8px" onclick="Frontier.deleteProject('${p.id}')">Excluir projeto</button></article>
   </div></div>`;
-  $("#projectDetailModal").classList.remove("hidden");drawProjectHistory(p)
+  openModal("projectDetailModal");drawProjectHistory(p)
 }
 function openProjectEdit(id){
   const p=state.projects.find(x=>x.id===id);if(!p)return;editingProjectId=id;
@@ -557,7 +700,7 @@ function openProjectEdit(id){
   if(p.type==="travel"){const t=p.travel||{};specific=`<div class="full dynamic-panel"><h3>Viagem</h3><div class="form-grid"><label>Origem<input id="peOrigin" value="${esc(t.origin||"")}"></label><label>Destino<input id="peDestination" value="${esc(t.destination||"")}"></label><label>Transporte<input id="peTransport" value="${esc(t.transport||"")}"></label><label>Saída<input id="peTripStart" type="date" value="${t.startDate||""}"></label><label>Retorno<input id="peTripEnd" type="date" value="${t.endDate||""}"></label></div></div>`}
   else if(p.type!=="personal")specific=`<label>${extraLabels[0]}<input id="peExtra1" value="${esc(p.extra1||"")}"></label><label>${extraLabels[1]}<input id="peExtra2" value="${esc(p.extra2||"")}"></label>`;
   $("#projectEditBody").innerHTML=`<div class="form-grid"><label class="full">Nome<input id="peName" required value="${esc(p.name)}"></label><label class="full">Motivo / descrição<textarea id="peWhy">${esc(p.why||"")}</textarea></label><label>Prioridade<select id="pePriority"><option${p.priority==="Alta"?" selected":""}>Alta</option><option${p.priority==="Média"?" selected":""}>Média</option><option${p.priority==="Baixa"?" selected":""}>Baixa</option></select></label><label>Prazo<input id="peDeadline" type="date" value="${p.deadline||""}"></label><label>Status<select id="peStatus"><option${p.status==="Planejando"?" selected":""}>Planejando</option><option${p.status==="Em andamento"?" selected":""}>Em andamento</option><option${p.status==="Pausado"?" selected":""}>Pausado</option><option${p.status==="Concluído"?" selected":""}>Concluído</option></select></label>${tracking}${specific}<label class="full">Etapas principais <small>(uma por linha)</small><textarea id="peMilestones">${esc((p.milestones||[]).map(x=>x.text).join("\n"))}</textarea></label><label class="full">Tarefas <small>(uma por linha)</small><textarea id="peTasks">${esc((p.tasks||[]).map(x=>x.text).join("\n"))}</textarea></label></div>`;
-  $("#projectEditModal").classList.remove("hidden")
+  openModal("projectEditModal")
 }
 async function saveProjectEdit(e){
   e.preventDefault();const p=state.projects.find(x=>x.id===editingProjectId);if(!p)return;
@@ -580,9 +723,9 @@ function renderProjectMetrics(p){
 function renderTravelProject(p){
   const t=p.travel||{},stops=t.stops||[],pack=t.packing||[],docs=t.documents||[];
   return `<article class="card"><div class="card-head"><div><h3>Planejamento da viagem</h3><p>${esc(t.origin||"Origem a definir")} → ${esc(t.destination||"Destino a definir")} • ${esc(t.transport||"transporte a definir")}</p></div></div>
-  <div class="travel-grid"><div><h4>Roteiro / paradas</h4><div class="mini-form"><input id="travelStopInput" placeholder="Cidade / parada"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','stops')">Adicionar</button></div><div class="builder-list">${stops.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button onclick="Frontier.removeTravelItem('${p.id}','stops',${i})">✕</button></div>`).join("")}</div></div>
-  <div><h4>Bagagem / preparação</h4><div class="mini-form"><input id="travelPackingInput" placeholder="Item"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','packing')">Adicionar</button></div><div class="builder-list">${pack.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button onclick="Frontier.removeTravelItem('${p.id}','packing',${i})">✕</button></div>`).join("")}</div></div>
-  <div><h4>Documentos</h4><div class="mini-form"><input id="travelDocumentsInput" placeholder="Documento / exigência"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','documents')">Adicionar</button></div><div class="builder-list">${docs.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button onclick="Frontier.removeTravelItem('${p.id}','documents',${i})">✕</button></div>`).join("")}</div></div>
+  <div class="travel-grid"><div><h4>Roteiro / paradas</h4><div class="mini-form"><input id="travelStopInput" aria-label="Cidade ou parada" placeholder="Cidade / parada"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','stops')">Adicionar</button></div><div class="builder-list">${stops.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button aria-label="Remover parada ${i+1}" onclick="Frontier.removeTravelItem('${p.id}','stops',${i})">✕</button></div>`).join("")}</div></div>
+  <div><h4>Bagagem / preparação</h4><div class="mini-form"><input id="travelPackingInput" aria-label="Item de bagagem" placeholder="Item"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','packing')">Adicionar</button></div><div class="builder-list">${pack.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button aria-label="Remover item de bagagem ${i+1}" onclick="Frontier.removeTravelItem('${p.id}','packing',${i})">✕</button></div>`).join("")}</div></div>
+  <div><h4>Documentos</h4><div class="mini-form"><input id="travelDocumentsInput" aria-label="Documento ou exigência" placeholder="Documento / exigência"><button class="btn secondary" onclick="Frontier.addTravelItem('${p.id}','documents')">Adicionar</button></div><div class="builder-list">${docs.map((x,i)=>`<div class="builder-item"><span>${esc(x)}</span><button aria-label="Remover documento ${i+1}" onclick="Frontier.removeTravelItem('${p.id}','documents',${i})">✕</button></div>`).join("")}</div></div>
   <div><h4>Datas</h4><div class="metric-grid"><div class="metric-box"><small>Saída</small><b>${dateBR(t.startDate)}</b></div><div class="metric-box"><small>Retorno</small><b>${dateBR(t.endDate)}</b></div></div></div></div></article>`
 }
 async function toggleProjectItem(id,key,i){const p=state.projects.find(x=>x.id===id);p[key][i].done=!p[key][i].done;p.updatedAt=new Date().toISOString();recordProjectSnapshot(p);await persist("projects",p);renderAll()}
@@ -605,7 +748,7 @@ async function removeTravelItem(id,key,i){const p=state.projects.find(x=>x.id===
 
 /* STUDIES */
 function studyProjects(){return state.projects.filter(p=>p.type==="learning"||p.type==="career")}
-function openStudyModal(){$("#studyModal").classList.remove("hidden");$("#studyForm").reset();$("#studyDate").value=today();$("#studyProject").innerHTML='<option value="">Sem projeto específico</option>'+studyProjects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}
+function openStudyModal(){$("#studyForm").reset();$("#studyDate").value=today();$("#studyProject").innerHTML='<option value="">Sem projeto específico</option>'+studyProjects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");openModal("studyModal")}
 async function saveStudySession(e){e.preventDefault();const x={id:uid("study"),projectId:$("#studyProject").value,subject:$("#studySubject").value.trim(),date:$("#studyDate").value||today(),minutes:Number($("#studyMinutes").value||0),score:$("#studyScore").value===""?null:Number($("#studyScore").value),note:$("#studyNote").value.trim(),createdAt:new Date().toISOString()};if(x.minutes<=0)return;state.studySessions.unshift(x);if(x.projectId){const p=state.projects.find(p=>p.id===x.projectId);if(p&&p.trackMode==="hours"){p.current=Number(p.current||0)+x.minutes/60;p.updatedAt=new Date().toISOString();recordProjectSnapshot(p);await persist("projects",p)}}await persist("studySessions",x);closeModal("studyModal");renderAll();toast("Sessão de estudo registrada.")}
 function renderStudies(){const total=state.studySessions.reduce((a,x)=>a+Number(x.minutes||0),0),week=state.studySessions.filter(x=>{const d=localDate(x.date);return d&&d<=new Date()&&((new Date()-d)/86400000)<=7}).reduce((a,x)=>a+Number(x.minutes||0),0),scores=state.studySessions.filter(x=>x.score!==null&&x.score!==undefined).map(x=>Number(x.score));$("#studyHoursTotal").textContent=(total/60).toFixed(1).replace(".0","")+"h";$("#studyHoursWeek").textContent=(week/60).toFixed(1).replace(".0","")+"h";$("#studySessionCount").textContent=state.studySessions.length;$("#studyScoreAvg").textContent=scores.length?(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1)+"%":"—";$("#studyProjects").innerHTML=studyProjects().length?studyProjects().map(p=>stackItem(p.icon,p.name,`${projectProgress(p)}% • ${Number(p.current||0).toFixed(1).replace(".0","")}h registradas`)).join(""):'<div class="stack-item"><small>Nenhum projeto de aprendizado ou carreira.</small></div>';$("#studyRows").innerHTML=state.studySessions.length?state.studySessions.slice(0,30).map(x=>`<tr><td>${dateBR(x.date)}</td><td>${esc(state.projects.find(p=>p.id===x.projectId)?.name||"—")}</td><td>${esc(x.subject)}</td><td>${Math.round(x.minutes)} min</td><td>${x.score===null||x.score===undefined?"—":x.score+"%"}</td><td><button class="btn ghost" onclick="Frontier.deleteStudySession('${x.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhuma sessão registrada.</td></tr>';drawStudySubjectChart()}
 function drawStudySubjectChart(){const sums={};state.studySessions.forEach(x=>sums[x.subject]=(sums[x.subject]||0)+Number(x.minutes||0)/60);drawSimpleBars("studySubjectChart","studySubjectEmpty",Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,8),"h")}
@@ -614,11 +757,11 @@ function goStudies(){openPage("studies");$("#globalSearch").value="";$("#globalS
 
 /* VEHICLES */
 function vehicleIcon(type){return type==="Moto"?"🏍️":type==="Carro"?"🚘":"🚙"}
-function openVehicleModal(id=""){editingVehicleId=id||null;$("#vehicleForm").reset();$("#vehicleModalTitle").textContent=id?"Editar veículo":"Cadastrar veículo";$("#vehicleSubmitBtn").textContent=id?"Salvar alterações":"Cadastrar";if(id){const v=state.vehicles.find(x=>x.id===id);if(!v)return;$("#vehicleName").value=v.name||"";$("#vehicleType").value=v.type||"Carro";$("#vehicleBrand").value=v.brand||"";$("#vehicleModel").value=v.model||"";$("#vehicleYear").value=v.year||"";$("#vehiclePlate").value=v.plate||"";$("#vehicleOdometer").value=Number(v.odometer||0);$("#vehiclePurchaseDate").value=v.purchaseDate||"";$("#vehicleNotes").value=v.notes||""}$("#vehicleModal").classList.remove("hidden")}
+function openVehicleModal(id=""){editingVehicleId=id||null;$("#vehicleForm").reset();$("#vehicleModalTitle").textContent=id?"Editar veículo":"Cadastrar veículo";$("#vehicleSubmitBtn").textContent=id?"Salvar alterações":"Cadastrar";if(id){const v=state.vehicles.find(x=>x.id===id);if(!v)return;$("#vehicleName").value=v.name||"";$("#vehicleType").value=v.type||"Carro";$("#vehicleBrand").value=v.brand||"";$("#vehicleModel").value=v.model||"";$("#vehicleYear").value=v.year||"";$("#vehiclePlate").value=v.plate||"";$("#vehicleOdometer").value=Number(v.odometer||0);$("#vehiclePurchaseDate").value=v.purchaseDate||"";$("#vehicleNotes").value=v.notes||""}openModal("vehicleModal")}
 function editVehicle(id){closeModal("vehicleDetailModal");openVehicleModal(id)}
 async function saveVehicle(e){e.preventDefault();const base={name:$("#vehicleName").value.trim(),type:$("#vehicleType").value,brand:$("#vehicleBrand").value.trim(),model:$("#vehicleModel").value.trim(),year:Number($("#vehicleYear").value||0),plate:$("#vehiclePlate").value.trim().toUpperCase(),odometer:Number($("#vehicleOdometer").value||0),purchaseDate:$("#vehiclePurchaseDate").value,notes:$("#vehicleNotes").value.trim(),updatedAt:new Date().toISOString()};if(editingVehicleId){const v=state.vehicles.find(x=>x.id===editingVehicleId);if(!v)return;Object.assign(v,base);await persist("vehicles",v);editingVehicleId=null;closeModal("vehicleModal");renderAll();toast("Veículo atualizado.");return}const v={id:uid("veh"),...base,fuel:[],maintenances:[],createdAt:new Date().toISOString()};state.vehicles.unshift(v);await persist("vehicles",v);closeModal("vehicleModal");renderAll();toast("Veículo cadastrado.")}
-function renderVehicles(){const monthExp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&isCurrentMonth(f.date))).expense,fuelCount=state.vehicles.reduce((a,v)=>a+(v.fuel||[]).length,0),near=state.vehicles.reduce((a,v)=>a+(v.maintenances||[]).filter(m=>m.nextDate&&daysUntil(m.nextDate)>=0&&daysUntil(m.nextDate)<=30).length,0);$("#vehicleStatCount").textContent=state.vehicles.length;$("#vehicleStatExpense").textContent=money(monthExp);$("#vehicleStatFuel").textContent=fuelCount;$("#vehicleStatMaintenance").textContent=near;$("#vehiclesGrid").innerHTML=state.vehicles.length?state.vehicles.map(v=>{const exp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===v.id&&isCurrentMonth(f.date))).expense;return `<article class="vehicle-card" onclick="Frontier.openVehicleDetail('${v.id}')"><div class="vehicle-icon">${vehicleIcon(v.type)}</div><span class="badge">${esc(v.type)}</span><h3>${esc(v.name)}</h3><p>${esc([v.brand,v.model,v.year||""].filter(Boolean).join(" ")||"Sem modelo informado")}</p><div class="metric-grid"><div class="metric-box"><small>KM</small><b>${Number(v.odometer||0).toLocaleString("pt-BR")}</b></div><div class="metric-box"><small>Gasto no mês</small><b>${money(exp)}</b></div></div></article>`}).join(""):'<div class="empty-grid">Nenhum veículo cadastrado.</div>'}
-function openVehicleDetail(id){const v=state.vehicles.find(x=>x.id===id);if(!v)return;const fin=state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===id),ft=financeTotals(fin),fuel=v.fuel||[],maint=v.maintenances||[],liters=fuel.reduce((a,x)=>a+Number(x.liters||0),0),fuelCost=fuel.reduce((a,x)=>a+Number(x.amount||0),0);$("#vehicleDetailTitle").textContent=v.name;$("#vehicleDetailSub").textContent=[v.type,v.brand,v.model,v.plate].filter(Boolean).join(" • ");$("#vehicleDetailBody").innerHTML=`<div class="detail-grid"><div class="detail-stack"><article class="card"><h3>Ficha</h3><div class="metric-grid"><div class="metric-box"><small>Quilometragem</small><b>${Number(v.odometer||0).toLocaleString("pt-BR")} km</b></div><div class="metric-box"><small>Ano</small><b>${v.year||"—"}</b></div><div class="metric-box"><small>Combustível registrado</small><b>${liters.toFixed(1)} L</b></div><div class="metric-box"><small>Custo abastecimentos</small><b>${money(fuelCost)}</b></div></div><p class="muted">${esc(v.notes||"")}</p></article><article class="card"><h3>Abastecimentos</h3><div class="vehicle-entry-form"><input id="fuelDate" type="date" value="${today()}"><input id="fuelKm" type="number" placeholder="KM atual"><input id="fuelLiters" type="number" step="0.01" placeholder="Litros"><input id="fuelAmount" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"><button class="btn secondary" onclick="Frontier.addVehicleFuel('${v.id}')">Registrar</button></div><div class="stack-list">${fuel.slice(0,8).map(x=>stackItem("⛽",`${dateBR(x.date)} • ${x.liters} L`,`${Number(x.odometer||0).toLocaleString("pt-BR")} km • ${money(x.amount)}`)).join("")||'<div class="stack-item"><small>Nenhum abastecimento.</small></div>'}</div></article><article class="card"><h3>Manutenções</h3><div class="vehicle-entry-form"><input id="maintService" placeholder="Serviço"><input id="maintDate" type="date" value="${today()}"><input id="maintKm" type="number" placeholder="KM"><input id="maintCost" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"><input id="maintNextDate" type="date"><button class="btn secondary" onclick="Frontier.addVehicleMaintenance('${v.id}')">Registrar</button></div><div class="stack-list">${maint.slice(0,8).map(x=>stackItem("🔧",x.service,`${dateBR(x.date)} • ${money(x.cost)}${x.nextDate?" • próxima "+dateBR(x.nextDate):""}`)).join("")||'<div class="stack-item"><small>Nenhuma manutenção.</small></div>'}</div></article></div><div class="detail-stack"><article class="card"><h3>Financeiro</h3><div class="metric-grid"><div class="metric-box"><small>Gastos</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('vehicle','${v.id}')">Registrar outro gasto</button></article><article class="card"><h3>Atualizar KM</h3><div class="mini-form"><input id="vehicleOdometerUpdate" type="number" value="${Number(v.odometer||0)}"><button class="btn secondary" onclick="Frontier.updateVehicleOdometer('${v.id}')">Salvar</button></div></article><button class="btn secondary" onclick="Frontier.editVehicle('${v.id}')">Editar veículo</button><button class="btn danger" onclick="Frontier.deleteVehicle('${v.id}')">Excluir veículo</button></div></div>`;$("#vehicleDetailModal").classList.remove("hidden")}
+function renderVehicles(){const monthExp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&isCurrentMonth(f.date))).expense,fuelCount=state.vehicles.reduce((a,v)=>a+(v.fuel||[]).length,0),near=state.vehicles.reduce((a,v)=>a+(v.maintenances||[]).filter(m=>m.nextDate&&daysUntil(m.nextDate)>=0&&daysUntil(m.nextDate)<=30).length,0);$("#vehicleStatCount").textContent=state.vehicles.length;$("#vehicleStatExpense").textContent=money(monthExp);$("#vehicleStatFuel").textContent=fuelCount;$("#vehicleStatMaintenance").textContent=near;$("#vehiclesGrid").innerHTML=state.vehicles.length?state.vehicles.map(v=>{const exp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===v.id&&isCurrentMonth(f.date))).expense;return `<article class="vehicle-card"><div class="vehicle-icon">${vehicleIcon(v.type)}</div><span class="badge">${esc(v.type)}</span><h3><button type="button" class="card-open" aria-haspopup="dialog" onclick="Frontier.openVehicleDetail('${v.id}')">${esc(v.name)}</button></h3><p>${esc([v.brand,v.model,v.year||""].filter(Boolean).join(" ")||"Sem modelo informado")}</p><div class="metric-grid"><div class="metric-box"><small>KM</small><b>${Number(v.odometer||0).toLocaleString("pt-BR")}</b></div><div class="metric-box"><small>Gasto no mês</small><b>${money(exp)}</b></div></div></article>`}).join(""):'<div class="empty-grid">Nenhum veículo cadastrado.</div>'}
+function openVehicleDetail(id){const v=state.vehicles.find(x=>x.id===id);if(!v)return;const fin=state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===id),ft=financeTotals(fin),fuel=v.fuel||[],maint=v.maintenances||[],liters=fuel.reduce((a,x)=>a+Number(x.liters||0),0),fuelCost=fuel.reduce((a,x)=>a+Number(x.amount||0),0);$("#vehicleDetailTitle").textContent=v.name;$("#vehicleDetailSub").textContent=[v.type,v.brand,v.model,v.plate].filter(Boolean).join(" • ");$("#vehicleDetailBody").innerHTML=`<div class="detail-grid"><div class="detail-stack"><article class="card"><h3>Ficha</h3><div class="metric-grid"><div class="metric-box"><small>Quilometragem</small><b>${Number(v.odometer||0).toLocaleString("pt-BR")} km</b></div><div class="metric-box"><small>Ano</small><b>${v.year||"—"}</b></div><div class="metric-box"><small>Combustível registrado</small><b>${liters.toFixed(1)} L</b></div><div class="metric-box"><small>Custo abastecimentos</small><b>${money(fuelCost)}</b></div></div><p class="muted">${esc(v.notes||"")}</p></article><article class="card"><h3>Abastecimentos</h3><div class="vehicle-entry-form"><input id="fuelDate" aria-label="Data do abastecimento" type="date" value="${today()}"><input id="fuelKm" aria-label="Quilometragem atual" type="number" placeholder="KM atual"><input id="fuelLiters" aria-label="Litros abastecidos" type="number" step="0.01" placeholder="Litros"><input id="fuelAmount" aria-label="Valor do abastecimento" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"><button class="btn secondary" onclick="Frontier.addVehicleFuel('${v.id}')">Registrar</button></div><div class="stack-list">${fuel.slice(0,8).map(x=>stackItem("⛽",`${dateBR(x.date)} • ${x.liters} L`,`${Number(x.odometer||0).toLocaleString("pt-BR")} km • ${money(x.amount)}`)).join("")||'<div class="stack-item"><small>Nenhum abastecimento.</small></div>'}</div></article><article class="card"><h3>Manutenções</h3><div class="vehicle-entry-form"><input id="maintService" aria-label="Serviço de manutenção" placeholder="Serviço"><input id="maintDate" aria-label="Data da manutenção" type="date" value="${today()}"><input id="maintKm" aria-label="Quilometragem da manutenção" type="number" placeholder="KM"><input id="maintCost" aria-label="Custo da manutenção" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"><input id="maintNextDate" aria-label="Próxima manutenção" type="date"><button class="btn secondary" onclick="Frontier.addVehicleMaintenance('${v.id}')">Registrar</button></div><div class="stack-list">${maint.slice(0,8).map(x=>stackItem("🔧",x.service,`${dateBR(x.date)} • ${money(x.cost)}${x.nextDate?" • próxima "+dateBR(x.nextDate):""}`)).join("")||'<div class="stack-item"><small>Nenhuma manutenção.</small></div>'}</div></article></div><div class="detail-stack"><article class="card"><h3>Financeiro</h3><div class="metric-grid"><div class="metric-box"><small>Gastos</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('vehicle','${v.id}')">Registrar outro gasto</button></article><article class="card"><h3>Atualizar KM</h3><div class="mini-form"><input id="vehicleOdometerUpdate" aria-label="Atualizar quilometragem" type="number" value="${Number(v.odometer||0)}"><button class="btn secondary" onclick="Frontier.updateVehicleOdometer('${v.id}')">Salvar</button></div></article><button class="btn secondary" onclick="Frontier.editVehicle('${v.id}')">Editar veículo</button><button class="btn danger" onclick="Frontier.deleteVehicle('${v.id}')">Excluir veículo</button></div></div>`;openModal("vehicleDetailModal")}
 async function addVehicleFuel(id){const v=state.vehicles.find(x=>x.id===id),date=$("#fuelDate").value||today(),od=Number($("#fuelKm").value||v.odometer||0),liters=Number($("#fuelLiters").value||0),amount=parseMoney($("#fuelAmount").value);if(liters<=0)return;v.fuel.unshift({date,odometer:od,liters,amount});v.odometer=Math.max(Number(v.odometer||0),od);v.updatedAt=new Date().toISOString();await persist("vehicles",v);if(amount>0)await createLinkedFinance({type:"expense",amount,description:`Abastecimento — ${v.name}`,category:"Transporte",date,sourceType:"vehicle",sourceId:v.id});renderAll();openVehicleDetail(id);toast("Abastecimento registrado.")}
 async function addVehicleMaintenance(id){const v=state.vehicles.find(x=>x.id===id),service=$("#maintService").value.trim(),date=$("#maintDate").value||today(),od=Number($("#maintKm").value||v.odometer||0),cost=parseMoney($("#maintCost").value),nextDate=$("#maintNextDate").value;if(!service)return;v.maintenances.unshift({service,date,odometer:od,cost,nextDate});v.odometer=Math.max(Number(v.odometer||0),od);v.updatedAt=new Date().toISOString();await persist("vehicles",v);if(cost>0)await createLinkedFinance({type:"expense",amount:cost,description:`${service} — ${v.name}`,category:"Transporte",date,sourceType:"vehicle",sourceId:v.id});renderAll();openVehicleDetail(id);toast("Manutenção registrada.")}
 async function updateVehicleOdometer(id){const v=state.vehicles.find(x=>x.id===id),val=Number($("#vehicleOdometerUpdate").value||0);v.odometer=val;v.updatedAt=new Date().toISOString();await persist("vehicles",v);renderAll();openVehicleDetail(id)}
@@ -813,7 +956,7 @@ function fillAccountSelects(){
   fillReserveTargetOptions();
   if($("#fSourceType"))fillFinanceSourceSelect()
 }
-function openAccountModal(){$("#accountModal").classList.remove("hidden");$("#aName").value="";$("#aInitial").value=money(0)}
+function openAccountModal(){$("#aName").value="";$("#aInitial").value=money(0);openModal("accountModal")}
 async function saveAccount(e){e.preventDefault();const a={id:uid("acc"),name:$("#aName").value.trim(),type:$("#aType").value,initial:parseMoney($("#aInitial").value),color:$("#aColor").value,createdAt:new Date().toISOString()};
   if(!await saveFinancialChange("accounts",[a],{modal:"accountModal",message:"Conta criada."}))return;
   closeModal("accountModal");renderAll()
@@ -864,7 +1007,7 @@ function openFinanceModal(sourceType="manual",sourceId=""){
   let uiSource=sourceType||"manual";
   if(sourceType==="project"&&sourceId){const p=state.projects.find(x=>x.id===sourceId);if(p?.type==="learning"||p?.type==="career")uiSource="study";else if(p?.type==="travel")uiSource="travel"}
   fillFinanceSourceTypeOptions(uiSource);$("#fSourceType").value=financeSourceOptions("expense").some(x=>x[0]===uiSource)?uiSource:"manual";fillFinanceSourceSelect(sourceId);$("#fSourceId").value=sourceId||"";
-  showFinanceField("fSourceIdLabel",$("#fSourceType").value!=="manual");updateFinanceDynamicHint();$("#financeModal").classList.remove("hidden")
+  showFinanceField("fSourceIdLabel",$("#fSourceType").value!=="manual");updateFinanceDynamicHint();openModal("financeModal")
 }
 function editFinance(id){
   const f=state.finance.find(x=>x.id===id);if(!f)return;editingFinanceId=id;$("#financeForm").reset();$("#financeModalTitle").textContent="Editar movimentação";$("#financeSubmitBtn").textContent="Salvar alterações";
@@ -874,7 +1017,7 @@ function editFinance(id){
   $("#fReserveTarget").value=f.type==="reserve"?(f.reserveTarget||""):"";$("#fReserveGoal").value=f.reserveGoal?money(f.reserveGoal):"";
   $("#fUseReserveTarget").value=expenseReserveKey(f);
   $("#fNote").value=f.note||"";$("#fInstallments").value=1;$("#fNature").value=f.recurring?"recurring":"single";$("#fNature").disabled=true;$("#fInstallments").disabled=true;updateFinanceFormUi();$("#fNature").disabled=true;$("#fInstallments").disabled=true;
-  $("#financeModal").classList.remove("hidden")
+  openModal("financeModal")
 }
 function updateFinanceRecurrenceUi(){
   const type=$("#fType")?.value||"expense",recurring=type!=="transfer"&&$("#fNature")?.value==="recurring";
@@ -1010,6 +1153,7 @@ async function saveFinancialChange(kind,entries,{previous=null,modal="",message=
   if(financialWritePending){toast("Aguarde a gravação em andamento.","info");return false}
   financialWritePending=true;
   const dialog=modal&&$("#"+modal);
+  const previousFocus=document.activeElement;
   if(dialog)dialog.inert=true;
   let savedOnServer=false;
   try{
@@ -1049,7 +1193,10 @@ async function saveFinancialChange(kind,entries,{previous=null,modal="",message=
     financialWriteError(error,kind,!entries.length);
     return false
   }finally{
-    if(dialog)dialog.inert=false;
+    if(dialog){
+      dialog.inert=false;
+      if(dialog.contains(previousFocus))previousFocus.focus({preventScroll:true})
+    }
     financialWritePending=false
   }
 }
@@ -1182,7 +1329,7 @@ function recomputeDebtFromFinance(d,finance){
 }
 function openFinanceSection(section="movements"){
   const debts=section==="debts";$("#financeMovementsPanel")?.classList.toggle("hidden",debts);$("#financeDebtsPanel")?.classList.toggle("hidden",!debts);
-  $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.classList.toggle("active",b.dataset.financeSection===section));
+  $$("#financeSectionTabs [data-finance-section]").forEach(b=>setActive(b,b.dataset.financeSection===section));
   if(debts)renderDebts();else renderFinanceCharts()
 }
 function debtEffectiveStatus(d){if(Number(d.balance||0)<=0||d.status==="Quitada")return "Quitada";if(d.status==="Renegociada")return "Renegociada";if(d.nextDueDate&&d.nextDueDate<today())return "Atrasada";return d.status||"Em dia"}
@@ -1193,7 +1340,7 @@ function openDebtModal(id=""){
   if(!form||!modal){console.error("Frontier: modal de dívida não encontrado na página.");toast("Não foi possível abrir o cadastro de dívida. Atualize a página.","error");return}
   editingDebtId=id||null;form.reset();fillDebtAccountSelects();$("#debtModalTitle").textContent=id?"Editar dívida":"Nova dívida";$("#debtSubmitBtn").textContent=id?"Salvar alterações":"Salvar dívida";$("#debtPriority").value="medium";$("#debtStatus").value="Em dia";$("#debtOriginal").value=money(0);$("#debtBalance").value=money(0);$("#debtInstallmentAmount").value=money(0);
   if(id){const d=state.debts.find(x=>x.id===id);if(!d)return;$("#debtCreditor").value=d.creditor||"";$("#debtName").value=d.name||"";$("#debtOriginal").value=money(d.originalAmount);$("#debtBalance").value=money(d.balance);$("#debtInstallments").value=Number(d.totalInstallments||0);$("#debtPaidInstallments").value=Number(d.paidInstallments||0);$("#debtInstallmentAmount").value=money(d.installmentAmount);$("#debtNextDate").value=d.nextDueDate||"";$("#debtInterest").value=d.interestRate||"";$("#debtAccount").value=d.accountId||"";$("#debtStatus").value=d.status||"Em dia";$("#debtPriority").value=d.priority||"medium";$("#debtEndDate").value=d.estimatedEndDate||"";$("#debtNote").value=d.note||""}
-  modal.classList.remove("hidden");setTimeout(()=>$("#debtCreditor")?.focus(),0)
+  openModal("debtModal")
 }
 function editDebt(id){openDebtModal(id)}
 async function saveDebt(e){
@@ -1221,7 +1368,7 @@ function renderDebts(){
   const arr=filteredDebts();$("#debtsGrid").innerHTML=arr.length?arr.map(d=>{const status=debtEffectiveStatus(d),progress=debtProgress(d),total=Number(d.totalInstallments||0),paid=Math.min(total||Infinity,Number(d.paidInstallments||0)),remaining=total?Math.max(0,total-paid):0,over=status==="Atrasada",quit=status==="Quitada",payments=debtPayments(d.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),last=payments[0];return `<article class="debt-card ${over?"overdue":""} ${quit?"paid":""}" id="debt-card-${d.id}"><div class="debt-card-head"><div><span class="debt-priority ${d.priority||"medium"}">Prioridade ${priorityLabel(d.priority)}</span><h3>${esc(d.name||d.creditor)}</h3><p>${esc(d.creditor)}${d.interestRate?` • ${Number(d.interestRate).toLocaleString("pt-BR")}% a.m.`:""}</p></div><span class="debt-status ${over?"overdue":quit?"paid":""}">${esc(status)}</span></div><div class="debt-progress"><span style="width:${progress}%"></span></div><div class="debt-progress-row"><span>${progress}% pago</span><span>${money(d.balance)} restantes</span></div><div class="debt-metrics"><div class="debt-metric"><small>Parcela</small><b>${d.installmentAmount?money(d.installmentAmount):"—"}</b></div><div class="debt-metric"><small>Parcelas</small><b>${total?`${paid}/${total}`:"—"}</b></div><div class="debt-metric"><small>Próximo vencimento</small><b>${d.nextDueDate?dateBR(d.nextDueDate):"—"}</b></div></div>${last?`<p class="debt-last-payment">Último pagamento: <b>${money(last.amount)}</b> em ${dateBR(last.date)}</p>`:""}${d.estimatedEndDate?`<p class="muted" style="margin:10px 0 0">Previsão de quitação: ${dateBR(d.estimatedEndDate)}${remaining?` • ${remaining} parcela(s) restante(s)`:""}</p>`:""}<div class="debt-actions">${!quit?`<button class="btn primary" onclick="Frontier.openDebtPayment('${d.id}')">Registrar pagamento</button>`:""}<button class="btn secondary" onclick="Frontier.openDebtHistory('${d.id}')">Histórico</button><button class="btn secondary" onclick="Frontier.editDebt('${d.id}')">Editar</button><button class="btn ghost" onclick="Frontier.deleteDebt('${d.id}')">Excluir</button></div></article>`}).join(""):'<div class="empty-hero"><div class="empty-icon">💳</div><h2>Nenhuma dívida cadastrada.</h2><p>Cadastre financiamentos, empréstimos, parcelamentos ou acordos para acompanhar o saldo devedor.</p><button class="btn primary" type="button" data-open-debt>Cadastrar dívida</button></div>'
 }
 function openDebtPayment(id){
-  const d=state.debts.find(x=>x.id===id);if(!d||debtEffectiveStatus(d)==="Quitada")return;payingDebtId=id;fillAccountSelects();$("#debtPaymentTitle").textContent=`Pagar — ${d.name||d.creditor}`;$("#debtPaymentSub").textContent=`Saldo atual: ${money(d.balance)} • informe qualquer valor até o saldo devedor. Pagamentos parciais são aceitos.`;$("#debtPaymentAmount").value=money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)));$("#debtPaymentDate").value=today();$("#debtPaymentAccount").value=d.accountId||"";$("#debtPaymentNote").value="";$("#debtPaymentModal").classList.remove("hidden")
+  const d=state.debts.find(x=>x.id===id);if(!d||debtEffectiveStatus(d)==="Quitada")return;payingDebtId=id;fillAccountSelects();$("#debtPaymentTitle").textContent=`Pagar — ${d.name||d.creditor}`;$("#debtPaymentSub").textContent=`Saldo atual: ${money(d.balance)} • informe qualquer valor até o saldo devedor. Pagamentos parciais são aceitos.`;$("#debtPaymentAmount").value=money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)));$("#debtPaymentDate").value=today();$("#debtPaymentAccount").value=d.accountId||"";$("#debtPaymentNote").value="";openModal("debtPaymentModal")
 }
 async function saveDebtPayment(e){
   e.preventDefault();const d=state.debts.find(x=>x.id===payingDebtId);if(!d)return;const amount=parseMoney($("#debtPaymentAmount").value),date=$("#debtPaymentDate").value||today();if(amount<=0){toast("Informe o valor pago.","error");return}if(date>today()){toast("Para um pagamento futuro, crie uma saída prevista no Financeiro.","error");return}if(amount>Number(d.balance||0)+0.009){toast("O pagamento não pode ser maior que o saldo devedor.","error");return}
@@ -1234,7 +1381,7 @@ function openDebtHistory(id){
   const d=state.debts.find(x=>x.id===id);if(!d)return;const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date))),realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0),planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
   $("#debtHistoryTitle").textContent=d.name||d.creditor;$("#debtHistorySub").textContent=`${d.creditor} • ${money(d.balance)} ainda em aberto`;
   $("#debtHistoryBody").dataset.debtId=id;
-  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><div class="row-actions"><button type="button" class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button><button type="button" class="btn danger compact" data-delete-payment="${esc(f.id)}" aria-label="Excluir ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Excluir</button></div></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;$("#debtHistoryModal").classList.remove("hidden")
+  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><div class="row-actions"><button type="button" class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button><button type="button" class="btn danger compact" data-delete-payment="${esc(f.id)}" aria-label="Excluir ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Excluir</button></div></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;openModal("debtHistoryModal")
 }
 function editDebtPaymentFinance(id){closeModal("debtHistoryModal");editFinance(id)}
 async function deleteDebtPayment(event){
@@ -1261,7 +1408,16 @@ async function deleteDebt(id){
   if(!await saveFinancialChange("debts",[],{previous,message:"Dívida excluída."}))return;
   renderAll();openFinanceSection("debts")
 }
-function goDebt(id=""){openPage("finance");openFinanceSection("debts");if(id)setTimeout(()=>document.getElementById(`debt-card-${id}`)?.scrollIntoView({behavior:"smooth",block:"center"}),100)}
+function goDebt(id=""){
+  openPage("finance");
+  openFinanceSection("debts");
+  const card=id&&document.getElementById(`debt-card-${id}`);
+  if(card){
+    card.tabIndex=-1;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:"center"})
+  }
+}
 
 /* CALENDAR */
 function getCalendarEvents(){
@@ -1273,13 +1429,15 @@ function getCalendarEvents(){
   state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>list.push({id:"debt_"+d.id,title:`Parcela — ${d.name||d.creditor}`,date:d.nextDueDate,type:"Financeiro",source:"debt",debt:d}));
   return list.sort((a,b)=>String(a.date).localeCompare(String(b.date)))
 }
-function openCalendarModal(date=selectedCalendarDate||today()){editingCalendarId=null;$("#calendarModalTitle").textContent="Novo compromisso";$("#calendarSubmitBtn").textContent="Salvar";$("#calendarModal").classList.remove("hidden");$("#calendarForm").reset();$("#calTitle").value="";$("#calDate").value=date||today();$("#calNote").value=""}
-function editCalendarEvent(id){const ev=state.calendar.find(x=>x.id===id);if(!ev)return;editingCalendarId=id;$("#calendarModalTitle").textContent="Editar compromisso";$("#calendarSubmitBtn").textContent="Salvar alterações";$("#calTitle").value=ev.title||"";$("#calDate").value=ev.date||today();$("#calType").value=ev.type||"Compromisso";$("#calNote").value=ev.note||"";$("#calendarModal").classList.remove("hidden")}
+function openCalendarModal(date=selectedCalendarDate||today()){editingCalendarId=null;$("#calendarModalTitle").textContent="Novo compromisso";$("#calendarSubmitBtn").textContent="Salvar";$("#calendarForm").reset();$("#calTitle").value="";$("#calDate").value=date||today();$("#calNote").value="";openModal("calendarModal")}
+function editCalendarEvent(id){const ev=state.calendar.find(x=>x.id===id);if(!ev)return;editingCalendarId=id;$("#calendarModalTitle").textContent="Editar compromisso";$("#calendarSubmitBtn").textContent="Salvar alterações";$("#calTitle").value=ev.title||"";$("#calDate").value=ev.date||today();$("#calType").value=ev.type||"Compromisso";$("#calNote").value=ev.note||"";openModal("calendarModal")}
 async function saveCalendarEvent(e){e.preventDefault();const title=$("#calTitle").value.trim(),date=$("#calDate").value;if(!title||!date)return;if(editingCalendarId){const ev=state.calendar.find(x=>x.id===editingCalendarId);if(!ev)return;Object.assign(ev,{title,date,type:$("#calType").value,note:$("#calNote").value.trim(),updatedAt:new Date().toISOString()});selectedCalendarDate=date;calendarCursor=new Date(localDate(date).getFullYear(),localDate(date).getMonth(),1);await persist("calendar",ev);editingCalendarId=null;closeModal("calendarModal");renderAll();toast("Compromisso atualizado.");return}const ev={id:uid("cal"),title,date,type:$("#calType").value,note:$("#calNote").value.trim(),createdAt:new Date().toISOString()};state.calendar.push(ev);selectedCalendarDate=ev.date;calendarCursor=new Date(localDate(ev.date).getFullYear(),localDate(ev.date).getMonth(),1);await persist("calendar",ev);closeModal("calendarModal");renderAll();toast("Compromisso salvo.")}
 function selectCalendarDay(date){
   selectedCalendarDate=date;
   const d=localDate(date);if(d)calendarCursor=new Date(d.getFullYear(),d.getMonth(),1);
-  renderCalendar()
+  const fromGrid=$("#calendarGrid").contains(document.activeElement);
+  renderCalendar();
+  if(fromGrid)$("#calendarGrid .selected")?.focus({preventScroll:true})
 }
 function openSelectedCalendarModal(){openCalendarModal(selectedCalendarDate||today())}
 async function deleteCalendarEvent(id){
@@ -1290,7 +1448,7 @@ function renderSelectedCalendarDay(events){
   const date=selectedCalendarDate||today(),d=localDate(date),dayEvents=events.filter(e=>e.date===date);
   $("#calendarSelectedTitle").textContent=d?d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}):"Dia selecionado";
   $("#calendarSelectedSubtitle").textContent=dayEvents.length?`${dayEvents.length} evento${dayEvents.length===1?"":"s"} nesta data.`:"Nenhum evento nesta data.";
-  $("#calendarSelectedEvents").innerHTML=dayEvents.length?dayEvents.map(e=>`<div class="stack-item calendar-event-detail"><div><b>${esc(e.title)}</b><small>${esc(e.type||"Compromisso")}${e.note?" • "+esc(e.note):""}</small></div>${e.source==="manual"?`<div class="row-actions"><button class="icon-btn" title="Editar compromisso" onclick="Frontier.editCalendarEvent('${e.id}')">✎</button><button class="icon-btn danger-icon" title="Excluir compromisso" onclick="Frontier.deleteCalendarEvent('${e.id}')">🗑</button></div>`:""}</div>`).join(""):'<div class="stack-item"><small>Dia livre. Use “+ Neste dia” para adicionar um compromisso.</small></div>'
+  $("#calendarSelectedEvents").innerHTML=dayEvents.length?dayEvents.map(e=>`<div class="stack-item calendar-event-detail"><div><b>${esc(e.title)}</b><small>${esc(e.type||"Compromisso")}${e.note?" • "+esc(e.note):""}</small></div>${e.source==="manual"?`<div class="row-actions"><button class="icon-btn" aria-label="Editar compromisso: ${esc(e.title)}" title="Editar compromisso" onclick="Frontier.editCalendarEvent('${e.id}')">✎</button><button class="icon-btn danger-icon" aria-label="Excluir compromisso: ${esc(e.title)}" title="Excluir compromisso" onclick="Frontier.deleteCalendarEvent('${e.id}')">🗑</button></div>`:""}</div>`).join(""):'<div class="stack-item"><small>Dia livre. Use “+ Neste dia” para adicionar um compromisso.</small></div>'
 }
 function renderCalendar(){
   if(!selectedCalendarDate)selectedCalendarDate=today();
@@ -1311,7 +1469,7 @@ function renderCalendar(){
 }
 
 /* NOTES */
-function openFolderModal(){$("#folderModal").classList.remove("hidden");$("#folderName").value=""}
+function openFolderModal(){$("#folderName").value="";openModal("folderModal")}
 async function saveNoteFolder(e){e.preventDefault();const f={id:uid("folder"),name:$("#folderName").value.trim(),createdAt:new Date().toISOString()};state.noteFolders.push(f);await persist("noteFolders",f);closeModal("folderModal");renderNotes()}
 async function newNote(){
   const n={id:uid("note"),title:"Nova nota",content:"",folderId:"",tags:[],color:"#c7895b",pinned:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};state.notes.unshift(n);activeNoteId=n.id;await persist("notes",n);renderNotes();openNote(n.id);openPage("notes")
@@ -1321,43 +1479,47 @@ function renderNotes(){
   $("#noteFolder").innerHTML='<option value="">Sem pasta</option>'+state.noteFolders.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("");
   const active=state.notes.find(x=>x.id===activeNoteId);if(active)$("#noteFolder").value=active.folderId||"";
   const q=$("#noteSearch").value.toLowerCase(),folder=$("#noteFolderFilter").value;const arr=[...state.notes].sort((a,b)=>(b.pinned-a.pinned)||new Date(b.updatedAt)-new Date(a.updatedAt)).filter(n=>(!folder||n.folderId===folder)&&(!q||`${n.title} ${stripHtml(n.content)} ${(n.tags||[]).join(" ")}`.toLowerCase().includes(q)));
-  $("#notesList").innerHTML=arr.length?arr.map(n=>`<div class="note-list-item ${n.id===activeNoteId?"active":""}" style="border-left:3px solid ${n.color||"#c7895b"}" onclick="Frontier.openNote('${n.id}')"><b>${n.pinned?"📌 ":""}${esc(n.title||"Sem título")}</b><small>${esc(stripHtml(n.content).slice(0,58)||"Nota vazia")}</small></div>`).join(""):'<div class="muted">Nenhuma nota.</div>'
+  $("#notesList").innerHTML=arr.length?arr.map(n=>`<button type="button" class="note-list-item ${n.id===activeNoteId?"active":""}" style="border-left:3px solid ${n.color||"#c7895b"}" onclick="Frontier.openNote('${n.id}')"><b>${n.pinned?"📌 ":""}${esc(n.title||"Sem título")}</b><small>${esc(stripHtml(n.content).slice(0,58)||"Nota vazia")}</small></button>`).join(""):'<div class="muted">Nenhuma nota.</div>'
 }
 function openNote(id){
-  const n=state.notes.find(x=>x.id===id);if(!n)return;activeNoteId=id;renderNotes();$("#noteEmpty").classList.add("hidden");$("#noteEditor").classList.remove("hidden");$("#noteTitle").value=n.title||"";$("#noteContent").innerHTML=n.content||"";$("#noteFolder").value=n.folderId||"";$("#noteTags").value=(n.tags||[]).join(", ");$("#noteColor").value=n.color||"#c7895b";$("#notePinBtn").textContent=n.pinned?"📍":"📌";$("#noteUpdated").textContent="Atualizada "+new Date(n.updatedAt).toLocaleString("pt-BR")
+  const n=state.notes.find(x=>x.id===id);if(!n)return;
+  const fromList=$("#notesList").contains(document.activeElement);
+  activeNoteId=id;renderNotes();$("#noteEmpty").classList.add("hidden");$("#noteEditor").classList.remove("hidden");$("#noteTitle").value=n.title||"";
+  if(fromList)$("#noteTitle").focus();
+  $("#noteContent").innerHTML=n.content||"";$("#noteFolder").value=n.folderId||"";$("#noteTags").value=(n.tags||[]).join(", ");$("#noteColor").value=n.color||"#c7895b";$("#notePinBtn").setAttribute("aria-pressed",String(!!n.pinned));$("#notePinBtn").textContent=n.pinned?"📍":"📌";$("#noteUpdated").textContent="Atualizada "+new Date(n.updatedAt).toLocaleString("pt-BR")
 }
 function queueNoteSave(){clearTimeout(noteSaveTimer);$("#noteSaveStatus").textContent="Salvando...";noteSaveTimer=setTimeout(saveActiveNote,450)}
 async function saveActiveNote(){const n=state.notes.find(x=>x.id===activeNoteId);if(!n)return;n.title=$("#noteTitle").value||"Sem título";n.content=$("#noteContent").innerHTML;n.folderId=$("#noteFolder").value;n.tags=$("#noteTags").value.split(",").map(x=>x.trim()).filter(Boolean);n.color=$("#noteColor").value;n.updatedAt=new Date().toISOString();await persist("notes",n);$("#noteSaveStatus").textContent="Salvo automaticamente";$("#noteUpdated").textContent="Atualizada "+new Date(n.updatedAt).toLocaleString("pt-BR");renderNotes();renderDashboard()}
 async function toggleNotePin(){const n=state.notes.find(x=>x.id===activeNoteId);if(!n)return;n.pinned=!n.pinned;n.updatedAt=new Date().toISOString();await persist("notes",n);openNote(n.id)}
 async function deleteActiveNote(){if(!activeNoteId||!confirm("Excluir esta nota?"))return;const id=activeNoteId;state.notes=state.notes.filter(x=>x.id!==id);activeNoteId=null;await removePersist("notes",id);$("#noteEditor").classList.add("hidden");$("#noteEmpty").classList.remove("hidden");renderAll()}
 function openNoteFromSearch(id){openPage("notes");openNote(id);$("#globalSearch").value="";$("#globalSearchResults").classList.add("hidden")}
-function goFinanceSearch(text){openPage("finance");$("#finSearch").value=text;renderFinance();$("#globalSearch").value="";$("#globalSearchResults").classList.add("hidden")}
+function goFinanceSearch(text){openPage("finance");openFinanceSection("movements");$("#finSearch").value=text;renderFinance();$("#globalSearch").value="";$("#globalSearchResults").classList.add("hidden")}
 function goFinanceEntry(id){const f=state.finance.find(x=>x.id===id);goFinanceSearch(f?.description||"")}
 function goCalendar(){openPage("calendar");$("#globalSearch").value="";$("#globalSearchResults").classList.add("hidden")}
 
 /* PETS */
 function petIcon(species){return species==="Cachorro"?"🐶":species==="Gato"?"🐱":species==="Ave"?"🐦":species==="Coelho"?"🐰":"🐾"}
-function openPetModal(){$("#petModal").classList.remove("hidden");$("#petForm").reset()}
+function openPetModal(){$("#petForm").reset();openModal("petModal")}
 async function savePet(e){e.preventDefault();const p={id:uid("pet"),name:$("#petName").value.trim(),species:$("#petSpecies").value,breed:$("#petBreed").value.trim(),sex:$("#petSex").value,birth:$("#petBirth").value,weight:Number($("#petWeight").value||0),vet:$("#petVet").value.trim(),notes:$("#petNotes").value.trim(),vaccines:[],medications:[],weights:$("#petWeight").value?[{date:today(),value:Number($("#petWeight").value)}]:[],visits:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};state.pets.unshift(p);await persist("pets",p);closeModal("petModal");renderAll();toast("Animal cadastrado.")}
 function renderPets(){
   const alerts=getAlerts().filter(a=>a.domain==="pet"),monthExpenses=financeTotals(state.finance.filter(f=>f.sourceType==="pet"&&f.type==="expense"&&isCurrentMonth(f.date))).expense,visits=state.pets.reduce((s,p)=>s+(p.visits||[]).filter(v=>{const d=daysUntil(v.date);return d!==null&&d>=0&&d<=30}).length,0);
   $("#petStatCount").textContent=state.pets.length;$("#petStatVaccines").textContent=alerts.filter(a=>a.kind==="vaccine").length;$("#petStatExpenses").textContent=money(monthExpenses);$("#petStatVisits").textContent=visits;
-  $("#petsGrid").innerHTML=state.pets.length?state.pets.map(p=>{const pa=alerts.filter(a=>a.petId===p.id);return `<article class="pet-card" onclick="Frontier.openPetDetail('${p.id}')"><div class="pet-top"><div class="pet-avatar">${petIcon(p.species)}</div><div><h3>${esc(p.name)}</h3><span class="muted">${esc(p.species)}${p.breed?" • "+esc(p.breed):""}</span></div></div><p>${p.weight?p.weight+" kg • ":""}${esc(p.sex)}</p>${pa.length?`<div class="pet-alert">⚠ ${esc(pa[0].title)}</div>`:""}</article>`}).join(""):'<div class="empty-grid">Nenhum animal cadastrado. <button class="link-btn" onclick="Frontier.openPetModal()">Cadastrar agora</button></div>'
+  $("#petsGrid").innerHTML=state.pets.length?state.pets.map(p=>{const pa=alerts.filter(a=>a.petId===p.id);return `<article class="pet-card"><div class="pet-top"><div class="pet-avatar">${petIcon(p.species)}</div><div><h3><button type="button" class="card-open" aria-haspopup="dialog" onclick="Frontier.openPetDetail('${p.id}')">${esc(p.name)}</button></h3><span class="muted">${esc(p.species)}${p.breed?" • "+esc(p.breed):""}</span></div></div><p>${p.weight?p.weight+" kg • ":""}${esc(p.sex)}</p>${pa.length?`<div class="pet-alert">⚠ ${esc(pa[0].title)}</div>`:""}</article>`}).join(""):'<div class="empty-grid">Nenhum animal cadastrado. <button class="link-btn" onclick="Frontier.openPetModal()">Cadastrar agora</button></div>'
 }
 function openPetDetail(id){
   const p=state.pets.find(x=>x.id===id);if(!p)return;const fin=state.finance.filter(f=>f.sourceType==="pet"&&f.sourceId===p.id),ft=financeTotals(fin),lastWeight=(p.weights||[]).slice(-1)[0]?.value||p.weight||0;
   $("#petDetailTitle").textContent=p.name;$("#petDetailSub").textContent=`${p.species}${p.breed?" • "+p.breed:""}`;
   $("#petDetailBody").innerHTML=`<div class="detail-grid"><div class="detail-stack">
   <article class="card"><h3>Ficha</h3><div class="metric-grid"><div class="metric-box"><small>Sexo</small><b>${esc(p.sex)}</b></div><div class="metric-box"><small>Peso atual</small><b>${lastWeight?lastWeight+" kg":"—"}</b></div><div class="metric-box"><small>Nascimento</small><b>${dateBR(p.birth)}</b></div><div class="metric-box"><small>Veterinário</small><b>${esc(p.vet||"—")}</b></div></div><p class="muted">${esc(p.notes||"Sem observações.")}</p></article>
-  <article class="card"><h3>Vacinas</h3><div class="mini-form"><input id="vacName" placeholder="Vacina"><input id="vacDate" type="date"><input id="vacNext" type="date"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','vaccine')">Adicionar</button></div><div class="stack-list" style="margin-top:9px">${(p.vaccines||[]).map((v,i)=>`<div class="stack-item"><div><b>${esc(v.name)}</b><small>${dateBR(v.date)}${v.nextDate?" • próxima "+dateBR(v.nextDate):""}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','vaccines',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhuma vacina.</small>"}</div></article>
-  <article class="card"><h3>Medicamentos</h3><div class="mini-form"><input id="medName" placeholder="Medicamento"><input id="medDose" placeholder="Dose / frequência"><input id="medUntil" type="date"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','medication')">Adicionar</button></div><div class="stack-list" style="margin-top:9px">${(p.medications||[]).map((v,i)=>`<div class="stack-item"><div><b>${esc(v.name)}</b><small>${esc(v.dose||"")}${v.until?" • até "+dateBR(v.until):""}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','medications',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhum medicamento.</small>"}</div></article>
-  <article class="card"><h3>Peso</h3><div class="mini-form"><input id="weightValue" type="number" step="0.01" placeholder="kg"><input id="weightDate" type="date" value="${today()}"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','weight')">Registrar</button></div><div class="stack-list" style="margin-top:9px">${(p.weights||[]).slice(-5).reverse().map(w=>`<div class="stack-item"><span>${dateBR(w.date)}</span><b>${w.value} kg</b></div>`).join("")||"<small class='muted'>Sem histórico.</small>"}</div></article>
+  <article class="card"><h3>Vacinas</h3><div class="mini-form"><input id="vacName" aria-label="Nome da vacina" placeholder="Vacina"><input id="vacDate" aria-label="Data da vacina" type="date"><input id="vacNext" aria-label="Próxima dose" type="date"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','vaccine')">Adicionar</button></div><div class="stack-list" style="margin-top:9px">${(p.vaccines||[]).map((v,i)=>`<div class="stack-item"><div><b>${esc(v.name)}</b><small>${dateBR(v.date)}${v.nextDate?" • próxima "+dateBR(v.nextDate):""}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','vaccines',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhuma vacina.</small>"}</div></article>
+  <article class="card"><h3>Medicamentos</h3><div class="mini-form"><input id="medName" aria-label="Medicamento" placeholder="Medicamento"><input id="medDose" aria-label="Dose ou frequência" placeholder="Dose / frequência"><input id="medUntil" aria-label="Fim do tratamento" type="date"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','medication')">Adicionar</button></div><div class="stack-list" style="margin-top:9px">${(p.medications||[]).map((v,i)=>`<div class="stack-item"><div><b>${esc(v.name)}</b><small>${esc(v.dose||"")}${v.until?" • até "+dateBR(v.until):""}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','medications',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhum medicamento.</small>"}</div></article>
+  <article class="card"><h3>Peso</h3><div class="mini-form"><input id="weightValue" aria-label="Peso em quilos" type="number" step="0.01" placeholder="kg"><input id="weightDate" aria-label="Data da pesagem" type="date" value="${today()}"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','weight')">Registrar</button></div><div class="stack-list" style="margin-top:9px">${(p.weights||[]).slice(-5).reverse().map(w=>`<div class="stack-item"><span>${dateBR(w.date)}</span><b>${w.value} kg</b></div>`).join("")||"<small class='muted'>Sem histórico.</small>"}</div></article>
   </div><div class="detail-stack">
-  <article class="card"><h3>Consultas</h3><div class="mini-form"><input id="visitDate" type="date"><input id="visitReason" placeholder="Motivo"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','visit')">Agendar</button></div><div class="stack-list" style="margin-top:9px">${(p.visits||[]).map((v,i)=>`<div class="stack-item"><div><b>${dateBR(v.date)}</b><small>${esc(v.reason||"Consulta")}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','visits',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhuma consulta.</small>"}</div></article>
+  <article class="card"><h3>Consultas</h3><div class="mini-form"><input id="visitDate" aria-label="Data da consulta" type="date"><input id="visitReason" aria-label="Motivo da consulta" placeholder="Motivo"><button class="btn secondary" onclick="Frontier.addPetRecord('${p.id}','visit')">Agendar</button></div><div class="stack-list" style="margin-top:9px">${(p.visits||[]).map((v,i)=>`<div class="stack-item"><div><b>${dateBR(v.date)}</b><small>${esc(v.reason||"Consulta")}</small></div><button class="link-btn" onclick="event.stopPropagation();Frontier.removePetRecord('${p.id}','visits',${i})">Excluir</button></div>`).join("")||"<small class='muted'>Nenhuma consulta.</small>"}</div></article>
   <article class="card"><h3>Financeiro do animal</h3><div class="metric-grid"><div class="metric-box"><small>Gastos</small><b>${money(ft.expense)}</b></div><div class="metric-box"><small>Entradas</small><b>${money(ft.income)}</b></div></div><button class="btn secondary wide" style="margin-top:9px" onclick="Frontier.openFinanceModal('pet','${p.id}')">Registrar ração, consulta, vacina...</button><div class="stack-list" style="margin-top:9px">${fin.slice(0,6).map(f=>`<div class="stack-item"><span>${esc(f.description)}</span><b>${money(f.amount)}</b></div>`).join("")||"<small class='muted'>Nenhum gasto.</small>"}</div></article>
   <article class="card"><h3>Integração</h3><p class="muted">Tudo registrado como gasto aqui aparece automaticamente no Livro-caixa geral e nos gráficos da Visão Geral.</p></article>
   <button class="btn danger" onclick="Frontier.deletePet('${p.id}')">Excluir animal</button>
-  </div></div>`;$("#petDetailModal").classList.remove("hidden")
+  </div></div>`;openModal("petDetailModal")
 }
 async function addPetRecord(id,type){
   const p=state.pets.find(x=>x.id===id);
@@ -1389,11 +1551,11 @@ function renderBooks(){
   $("#bookStatReading").textContent=state.books.filter(b=>b.status==="Lendo").length;
   $("#bookStatYear").textContent=state.books.filter(b=>b.status==="Concluído"&&String(b.endDate||"").startsWith(year)).length;
   $("#bookStatPages").textContent=state.books.reduce((sum,b)=>sum+(b.sessions||[]).filter(x=>String(x.date||"").startsWith(month)).reduce((a,x)=>a+Number(x.pages||0),0),0);
-  $("#booksGrid").innerHTML=arr.length?arr.map(b=>`<article class="book-card" onclick="Frontier.openBookDetail('${b.id}')"><div class="book-cover">${bookCover(b)}</div><div class="book-info"><span class="book-status">${esc(b.status)}</span><h3>${esc(b.title)}</h3><p>${esc(b.author||"Autor não informado")}</p><small>${esc(b.category||"Sem categoria")}</small><div class="progress"><span style="width:${bookProgress(b)}%"></span></div><div class="book-progress-row"><b>${bookProgress(b)}%</b><span>${Number(b.currentPage||0)} / ${b.totalPages||"?"} pág.</span></div></div></article>`).join(""):'<div class="empty-grid">Nenhum livro encontrado. <button class="link-btn" onclick="Frontier.openBookModal()">Adicionar o primeiro</button></div>'
+  $("#booksGrid").innerHTML=arr.length?arr.map(b=>`<article class="book-card"><div class="book-cover">${bookCover(b)}</div><div class="book-info"><span class="book-status">${esc(b.status)}</span><h3><button type="button" class="card-open" aria-haspopup="dialog" onclick="Frontier.openBookDetail('${b.id}')">${esc(b.title)}</button></h3><p>${esc(b.author||"Autor não informado")}</p><small>${esc(b.category||"Sem categoria")}</small><div class="progress"><span style="width:${bookProgress(b)}%"></span></div><div class="book-progress-row"><b>${bookProgress(b)}%</b><span>${Number(b.currentPage||0)} / ${b.totalPages||"?"} pág.</span></div></div></article>`).join(""):'<div class="empty-grid">Nenhum livro encontrado. <button class="link-btn" onclick="Frontier.openBookModal()">Adicionar o primeiro</button></div>'
 }
 function openBookModal(id=""){
   editingBookId=id||null;$("#bookForm").reset();$("#bookProject").innerHTML='<option value="">Nenhum</option>'+state.projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");$("#bookModalTitle").textContent=id?"Editar livro":"Adicionar livro";$("#bookSubmitBtn").textContent=id?"Salvar alterações":"Salvar livro";
-  if(id){const b=state.books.find(x=>x.id===id);if(!b)return;$("#bookTitle").value=b.title||"";$("#bookAuthor").value=b.author||"";$("#bookCategory").value=b.category||"";$("#bookStatus").value=b.status||"Quero ler";$("#bookTotalPages").value=b.totalPages||"";$("#bookCurrentPage").value=b.currentPage||0;$("#bookStartDate").value=b.startDate||"";$("#bookEndDate").value=b.endDate||"";$("#bookPrice").value=b.price?money(b.price):"";$("#bookProject").value=b.projectId||"";$("#bookCoverUrl").value=b.coverUrl||"";$("#bookNotes").value=b.notes||""}else $("#bookStatus").value="Quero ler";$("#bookModal").classList.remove("hidden")
+  if(id){const b=state.books.find(x=>x.id===id);if(!b)return;$("#bookTitle").value=b.title||"";$("#bookAuthor").value=b.author||"";$("#bookCategory").value=b.category||"";$("#bookStatus").value=b.status||"Quero ler";$("#bookTotalPages").value=b.totalPages||"";$("#bookCurrentPage").value=b.currentPage||0;$("#bookStartDate").value=b.startDate||"";$("#bookEndDate").value=b.endDate||"";$("#bookPrice").value=b.price?money(b.price):"";$("#bookProject").value=b.projectId||"";$("#bookCoverUrl").value=b.coverUrl||"";$("#bookNotes").value=b.notes||""}else $("#bookStatus").value="Quero ler";openModal("bookModal")
 }
 function editBook(id){closeModal("bookDetailModal");openBookModal(id)}
 async function saveBook(e){
@@ -1405,15 +1567,15 @@ function openBookDetail(id){
   const b=state.books.find(x=>x.id===id);if(!b)return;const project=state.projects.find(p=>p.id===b.projectId),fin=state.finance.filter(f=>f.sourceType==="book"&&f.sourceId===b.id),pages=(b.sessions||[]).reduce((a,x)=>a+Number(x.pages||0),0);
   $("#bookDetailTitle").textContent=b.title;$("#bookDetailSub").textContent=`${b.author||"Autor não informado"}${b.category?" • "+b.category:""}`;
   $("#bookDetailBody").innerHTML=`<div class="detail-grid"><div class="detail-stack">
-  <article class="card book-detail-hero"><div class="book-detail-cover book-cover">${bookCover(b)}</div><div><span class="book-status">${esc(b.status)}</span><h3>${esc(b.title)}</h3><p class="muted">${esc(b.author||"Autor não informado")}</p><div class="progress large"><span style="width:${bookProgress(b)}%"></span></div><p><b>${bookProgress(b)}%</b> • ${Number(b.currentPage||0)} de ${b.totalPages||"?"} páginas</p><div class="rating-row">${[1,2,3,4,5].map(n=>`<button class="star-btn ${Number(b.rating)>=n?"active":""}" onclick="Frontier.rateBook('${b.id}',${n})">★</button>`).join("")}</div></div></article>
-  <article class="card"><h3>Atualizar leitura</h3><div class="mini-form"><input id="bookPageUpdate" type="number" min="0" max="${b.totalPages||999999}" value="${Number(b.currentPage||0)}"><select id="bookStatusUpdate"><option${b.status==="Quero ler"?" selected":""}>Quero ler</option><option${b.status==="Lendo"?" selected":""}>Lendo</option><option${b.status==="Pausado"?" selected":""}>Pausado</option><option${b.status==="Concluído"?" selected":""}>Concluído</option><option${b.status==="Abandonado"?" selected":""}>Abandonado</option></select><button class="btn secondary" onclick="Frontier.updateBookProgress('${b.id}')">Atualizar</button></div><small class="muted">Ao marcar como concluído, a data de término é registrada automaticamente se estiver vazia.</small></article>
-  <article class="card"><h3>Sessões de leitura</h3><div class="mini-form"><input id="bookSessionDate" type="date" value="${today()}"><input id="bookSessionPages" type="number" min="1" placeholder="Páginas lidas"><input id="bookSessionMinutes" type="number" min="0" placeholder="Minutos"><button class="btn secondary" onclick="Frontier.addBookSession('${b.id}')">Registrar</button></div><div class="stack-list" style="margin-top:9px">${(b.sessions||[]).slice().reverse().slice(0,8).map((x,i)=>`<div class="stack-item"><div><b>${dateBR(x.date)}</b><small>${x.pages||0} pág. • ${x.minutes||0} min</small></div></div>`).join("")||"<small class='muted'>Nenhuma sessão registrada.</small>"}</div></article>
+  <article class="card book-detail-hero"><div class="book-detail-cover book-cover">${bookCover(b)}</div><div><span class="book-status">${esc(b.status)}</span><h3>${esc(b.title)}</h3><p class="muted">${esc(b.author||"Autor não informado")}</p><div class="progress large"><span style="width:${bookProgress(b)}%"></span></div><p><b>${bookProgress(b)}%</b> • ${Number(b.currentPage||0)} de ${b.totalPages||"?"} páginas</p><div class="rating-row">${[1,2,3,4,5].map(n=>`<button aria-label="Avaliar com ${n} ${n===1?"estrela":"estrelas"}" aria-pressed="${Number(b.rating)===n}" class="star-btn ${Number(b.rating)>=n?"active":""}" onclick="Frontier.rateBook('${b.id}',${n})">★</button>`).join("")}</div></div></article>
+  <article class="card"><h3>Atualizar leitura</h3><div class="mini-form"><input id="bookPageUpdate" aria-label="Página atual" type="number" min="0" max="${b.totalPages||999999}" value="${Number(b.currentPage||0)}"><select id="bookStatusUpdate" aria-label="Status da leitura"><option${b.status==="Quero ler"?" selected":""}>Quero ler</option><option${b.status==="Lendo"?" selected":""}>Lendo</option><option${b.status==="Pausado"?" selected":""}>Pausado</option><option${b.status==="Concluído"?" selected":""}>Concluído</option><option${b.status==="Abandonado"?" selected":""}>Abandonado</option></select><button class="btn secondary" onclick="Frontier.updateBookProgress('${b.id}')">Atualizar</button></div><small class="muted">Ao marcar como concluído, a data de término é registrada automaticamente se estiver vazia.</small></article>
+  <article class="card"><h3>Sessões de leitura</h3><div class="mini-form"><input id="bookSessionDate" aria-label="Data da leitura" type="date" value="${today()}"><input id="bookSessionPages" aria-label="Páginas lidas" type="number" min="1" placeholder="Páginas lidas"><input id="bookSessionMinutes" aria-label="Minutos de leitura" type="number" min="0" placeholder="Minutos"><button class="btn secondary" onclick="Frontier.addBookSession('${b.id}')">Registrar</button></div><div class="stack-list" style="margin-top:9px">${(b.sessions||[]).slice().reverse().slice(0,8).map((x,i)=>`<div class="stack-item"><div><b>${dateBR(x.date)}</b><small>${x.pages||0} pág. • ${x.minutes||0} min</small></div></div>`).join("")||"<small class='muted'>Nenhuma sessão registrada.</small>"}</div></article>
   </div><div class="detail-stack">
   <article class="card"><h3>Informações</h3><div class="metric-grid"><div class="metric-box"><small>Páginas registradas</small><b>${pages}</b></div><div class="metric-box"><small>Nota</small><b>${b.rating?b.rating+"/5":"—"}</b></div><div class="metric-box"><small>Início</small><b>${dateBR(b.startDate)}</b></div><div class="metric-box"><small>Término</small><b>${dateBR(b.endDate)}</b></div></div><p class="muted">${esc(b.notes||"Sem observações.")}</p>${project?`<p><b>Projeto:</b> ${esc(project.name)}</p>`:""}</article>
-  <article class="card"><h3>Citações e aprendizados</h3><div class="mini-form"><textarea id="bookQuoteText" placeholder="Trecho, ideia ou aprendizado..."></textarea><button class="btn secondary" onclick="Frontier.addBookQuote('${b.id}')">Adicionar</button></div><div class="quote-list">${(b.quotes||[]).slice().reverse().map((q,i)=>`<blockquote>${esc(q.text)}<footer>${dateBR(q.date)}</footer></blockquote>`).join("")||"<small class='muted'>Nenhuma anotação de leitura.</small>"}</div></article>
+  <article class="card"><h3>Citações e aprendizados</h3><div class="mini-form"><textarea id="bookQuoteText" aria-label="Trecho, ideia ou aprendizado" placeholder="Trecho, ideia ou aprendizado..."></textarea><button class="btn secondary" onclick="Frontier.addBookQuote('${b.id}')">Adicionar</button></div><div class="quote-list">${(b.quotes||[]).slice().reverse().map((q,i)=>`<blockquote>${esc(q.text)}<footer>${dateBR(q.date)}</footer></blockquote>`).join("")||"<small class='muted'>Nenhuma anotação de leitura.</small>"}</div></article>
   <article class="card"><h3>Financeiro</h3><p class="muted">Compras e gastos vinculados ao livro aparecem no financeiro geral.</p><button class="btn secondary wide" onclick="Frontier.openFinanceModal('book','${b.id}')">Registrar gasto deste livro</button><div class="stack-list" style="margin-top:9px">${fin.slice(0,5).map(f=>`<div class="stack-item"><span>${esc(f.description)}</span><b>${money(f.amount)}</b></div>`).join("")||"<small class='muted'>Nenhum gasto vinculado.</small>"}</div></article>
   <button class="btn secondary" onclick="Frontier.editBook('${b.id}')">Editar livro</button><button class="btn danger" onclick="Frontier.deleteBook('${b.id}')">Excluir livro</button>
-  </div></div>`;$("#bookDetailModal").classList.remove("hidden")
+  </div></div>`;openModal("bookDetailModal")
 }
 async function updateBookProgress(id){const b=state.books.find(x=>x.id===id);if(!b)return;b.currentPage=Math.max(0,Number($("#bookPageUpdate").value||0));b.status=$("#bookStatusUpdate").value;if(b.status==="Lendo"&&!b.startDate)b.startDate=today();if(b.status==="Concluído"){if(b.totalPages)b.currentPage=b.totalPages;if(!b.endDate)b.endDate=today()}b.updatedAt=new Date().toISOString();await persist("books",b);renderAll();openBookDetail(id)}
 async function addBookSession(id){const b=state.books.find(x=>x.id===id);if(!b)return;const pages=Number($("#bookSessionPages").value||0),minutes=Number($("#bookSessionMinutes").value||0),date=$("#bookSessionDate").value||today();if(pages<=0&&minutes<=0)return;b.sessions=b.sessions||[];b.sessions.push({date,pages,minutes});if(pages>0)b.currentPage=Math.min(Number(b.totalPages||Infinity),Number(b.currentPage||0)+pages);if(b.status==="Quero ler")b.status="Lendo";if(!b.startDate)b.startDate=date;if(b.totalPages&&b.currentPage>=b.totalPages){b.status="Concluído";b.endDate=b.endDate||date}b.updatedAt=new Date().toISOString();await persist("books",b);renderAll();openBookDetail(id)}

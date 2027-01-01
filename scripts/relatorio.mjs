@@ -5,6 +5,7 @@ import { spec } from 'node:test/reporters';
 // Na execução completa, uma pendência ou um grupo ausente também impede a publicação.
 const minimos = new Map([
   ['scripts/dev.test.mjs', 2],
+  ['tests/acessibilidade.test.mjs', 7],
   ['tests/calculos.test.mjs', 11],
   ['tests/financas.test.cjs', 60],
   ['tests/modulos.test.mjs', 19],

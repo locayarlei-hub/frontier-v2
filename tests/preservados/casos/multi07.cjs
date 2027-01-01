@@ -27,8 +27,11 @@ module.exports = async function ({
   assert.equal((await tally())[1], 'R$ 1.700,00');
   await protegerAporte(additional.id, null, '150,01', '400,01');
   await newReserve({ fDescription: 'Outros aportes', fAmount: '250,00' });
+  // Cada edição bloqueada foi descartada pelo botão Cancelar.
+  const descartes = Array(1).fill('Descartar as alterações não salvas?');
+  assert.deepEqual(dialogs, descartes);
   await del(reserve.id);
-  assert.equal(dialogs.length, 1);
+  assert.deepEqual(dialogs, [...descartes, 'Excluir esta movimentação?']);
   await reopen();
   assert.equal(await entry(reserve.id), undefined);
   assert.deepEqual(await entry(expense.id), expense);
