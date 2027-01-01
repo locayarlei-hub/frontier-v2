@@ -48,7 +48,7 @@ Confira o histórico atual da branch antes de editar. O [histórico das entregas
 
 ## Evidência de validação
 
-Na Etapa 6.4, passaram 126 testes da aplicação e 19 de banco descartável. Os 19 diálogos foram abertos e fechados em 320 e 1440 px. Na revisão em Chromium, o contraste dos botões principais e da aba ativa de Finanças variou de 6,99 a 9,16 para 1. A conferência cobriu texto a 200% e área útil equivalente a zoom de 200%. Permanecem pendentes a validação em aparelho físico, com zoom real do navegador e com leitor de tela.
+Na Etapa 6.4, passaram localmente 126 testes da aplicação e 19 de banco descartável. A primeira execução no GitHub identificou largura excessiva com texto ampliado. A reprodução com DejaVu Sans isolou o campo Data. O teste passou a comparar também o campo com a largura do rótulo em três configurações de fonte. Os 19 diálogos foram abertos e fechados em 320 e 1440 px. Na revisão em Chromium, o contraste dos botões principais e da aba ativa de Finanças variou de 6,99 a 9,16 para 1. A conferência cobriu texto a 200% e área útil equivalente a zoom de 200%. Permanecem pendentes a validação em aparelho físico, com zoom real do navegador e com leitor de tela.
 
 Na Etapa 6.3, passaram os 119 testes da suíte principal e os 19 de banco descartável. No Chromium, as quatro aparências foram verificadas em 320, 390, 768 e 1440 px com dados fictícios. A seleção nas colunas extremas e a troca de mês funcionaram com toque simulado no celular e com mouse e teclado nas telas maiores. A verificação não incluiu aparelho físico.
 

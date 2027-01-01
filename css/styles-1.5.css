@@ -507,6 +507,9 @@ body .tabs button.active:focus-visible{outline-color:var(--on-action)}
 .quick-menu button{min-height:44px}
 .global-search-wrap,.global-search-wrap input,.form-grid>*,.modal-head>div,.modal-card,
 .detail-stack,.detail-stack>.card,.mini-form>*,.vehicle-entry-form>*{min-width:0}
+/* Os campos de data podem impor a largura da fonte ao grid do rótulo. */
+.form-grid label,.auth-form label{grid-template-columns:minmax(0,1fr)}
+.form-grid :is(input,select,textarea),.auth-form input{min-width:0}
 .modal :is(.mini-form,.vehicle-entry-form) :is(input,select,textarea){width:100%}
 body :is(input:not([type=checkbox],[type=radio],#globalSearch),textarea,select,.global-search-wrap){
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 57%,transparent)
@@ -528,6 +531,7 @@ dialog.modal::backdrop{background:transparent}
     .modal .modal-actions{position:static}
     .modal-head h2{font-size:1.08rem}
     .modal-head .section-kicker{display:none}
+    .form-grid input:is([type=date],[type=month]){padding-inline:4px}
   }
   .modal .form-grid :is(input,select,textarea){font-size:1rem}
   .modal-actions{padding-bottom:calc(4px + env(safe-area-inset-bottom))}

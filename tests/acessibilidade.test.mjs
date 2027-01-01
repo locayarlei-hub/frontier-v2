@@ -203,13 +203,23 @@ test('Texto ampliado e movimento reduzido · controles visíveis em 320 px', asy
   assert.ok((await p.locator('#globalSearch').boundingBox()).width >= 120);
   await p.press(adicionar, 'Enter');
   await conferirFoco(p, '#fType');
-  assert.ok(
-    await p
-      .locator('#financeModal .modal-card')
-      .evaluate(
-        (el) => el.scrollWidth === el.clientWidth && el.getBoundingClientRect().right <= 320,
-      ),
-  );
+  // A largura intrínseca do controle de data varia com a fonte instalada.
+  for (const fonte of ['', 'DejaVu Sans', 'monospace']) {
+    const medidas = await p.locator('#financeModal .modal-card').evaluate((el, familia) => {
+      const data = el.querySelector('#fDate');
+      data.style.fontFamily = familia;
+      return {
+        largura: el.clientWidth,
+        conteudo: el.scrollWidth,
+        direita: el.getBoundingClientRect().right,
+        campo: data.getBoundingClientRect().width,
+        rotulo: data.closest('label').getBoundingClientRect().width,
+      };
+    }, fonte);
+    assert.equal(medidas.conteudo, medidas.largura, fonte || 'fonte do sistema');
+    assert.ok(medidas.direita <= 320 && medidas.campo <= medidas.rotulo, JSON.stringify(medidas));
+  }
+  await p.locator('#fDate').evaluate((el) => el.style.removeProperty('font-family'));
   for (let i = 0; i < 20; i++) {
     const resultado = await p.evaluate(() => {
       const el = globalThis.document.activeElement;

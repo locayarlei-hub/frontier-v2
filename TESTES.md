@@ -62,7 +62,7 @@ Execute `node --test tests/acessibilidade.test.mjs` em demonstração local.
 - Abra Nova movimentação pelo teclado no computador e no celular simulado. O foco deve começar em Tipo, passar por Valor e permanecer na janela nas duas direções. Esc deve devolver o foco ao botão de origem. Digite uma descrição, recuse o descarte e confira o texto. Aceite o descarte e confira que não houve gravação.
 - Confira a associação dos 19 diálogos aos seus títulos, os botões de fechar, os rótulos dos campos, o atalho para o conteúdo, a página atual e a seleção de Dívidas. Navegue com setas e Esc em Adicionar e nos resultados da busca. Abra um cartão de projeto e a edição sobre os detalhes. Confira o retorno do foco a cada fechamento.
 - Em cada aparência, confira pelo menos 4,5 para 1 entre o texto e o fundo sólido de Adicionar, Movimentação e a aba ativa. A razão usa a luminância relativa das cores calculadas pelo navegador.
-- Em 320 px com fonte raiz a 200% e movimento reduzido, confira a largura da Visão Geral, das Configurações e de Finanças. Use Tab em Nova movimentação até Salvar. Confira a visibilidade do centro dos campos, o contorno do foco e a ausência de transições.
+- Em 320 px com fonte raiz a 200% e movimento reduzido, confira a largura da Visão Geral, das Configurações e de Finanças. Confira se o campo Data cabe no rótulo com a fonte padrão, DejaVu Sans e fonte monoespaçada. Use Tab em Nova movimentação até Salvar. Confira a visibilidade do centro dos campos, o contorno do foco e a ausência de transições.
 - Na validação manual, repita o percurso com zoom real a 200% e com leitor de tela. Confira a leitura dos títulos, dos rótulos, dos resultados e dos erros. A automação do Chromium cobre parte dessas verificações.
 
 ### Agenda no celular

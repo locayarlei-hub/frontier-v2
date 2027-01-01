@@ -6,6 +6,7 @@
 - A busca, os filtros e o editor de notas receberam rótulos. Os cartões podem ser abertos pelo teclado. A página atual e a seção de Finanças selecionada são informadas às tecnologias assistivas.
 - A barra do celular ganhou texto maior e acesso a Notificações e Hábitos. Há atalhos para o conteúdo e para a navegação móvel. A busca e o menu Adicionar aceitam as setas e Esc.
 - As quatro aparências usam cores sólidas para as ações principais e abas ativas. O foco tem contorno visível e a interface respeita a preferência de redução de movimento.
+- O campo de data respeita a largura do formulário mesmo com fontes largas e texto ampliado.
 - Adicionados [sete testes de acessibilidade](TESTES.md#acessibilidade-e-navegação). Dois roteiros de reservas agora conferem cada confirmação de descarte e de exclusão.
 
 ## Etapa 6.3 — Agenda no celular
