@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.3 — Agenda no celular
+
+- A semana mostra as sete colunas e as duas setas para mudar de mês sem rolagem horizontal. As setas têm área de toque de pelo menos 44 × 44 px.
+- Em telas de até 760 px, pontos indicam até três eventos por dia e um sinal de mais indica eventos adicionais. Ao tocar na data, a lista mostra todos os títulos. Títulos longos também podem quebrar linha nos resumos da Visão Geral.
+- Adicionados [dois testes de regressão](TESTES.md#agenda-no-celular) com navegação por toque em 320 e 390 px.
+
 ## Etapa 6.2 — Projetos ativos na Visão Geral
 
 - O número de projetos ativos e o subtítulo agora usam a mesma contagem. Projetos concluídos saem do total de ativos e continuam no cálculo do progresso médio.

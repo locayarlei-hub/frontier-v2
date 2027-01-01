@@ -1,6 +1,8 @@
 # Estado do Frontier
 
-**Etapa 6.2 — Projetos ativos.** Na Visão Geral, o número principal e o subtítulo contam os projetos com status diferente de “Concluído”. O progresso médio continua considerando todos os projetos. Consulte os [testes do cartão](../TESTES.md#projetos-ativos). A próxima proposta é a Etapa 6.3, ajustar a Agenda para exibir as sete colunas e as setas de navegação em telas estreitas. Aguardar autorização.
+**Etapa 6.3 — Agenda no celular.** A semana e os dois controles de mês cabem na tela mesmo com títulos longos. Em telas de até 760 px, os dias usam marcadores e a lista da data selecionada mostra os títulos completos. Consulte os [testes da Agenda no celular](../TESTES.md#agenda-no-celular). A próxima proposta é a Etapa 6.4, com foco em acessibilidade. Aguardar autorização.
+
+**Etapa 6.2 — Projetos ativos.** Na Visão Geral, o número principal e o subtítulo contam os projetos com status diferente de “Concluído”. O progresso médio continua considerando todos os projetos. Consulte os [testes do cartão](../TESTES.md#projetos-ativos).
 
 **Etapa 6.1 — Itens de Hoje.** O painel usa as ocorrências da Agenda para exibir prazos e parcelas uma única vez. A correção preserva os registros originais e os compromissos de mesmo nome. Os [testes de Hoje](../TESTES.md#itens-de-hoje) cobrem a contagem e os detalhes após recarregar.
 
@@ -21,7 +23,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 5, a `main` estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
 | Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir a [execução mais recente](https://github.com/locayarlei-hub/frontier-v2/actions/workflows/verificar.yml?query=branch%3Afrontier-1.5.4-limpeza), [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) e conferir as [condições de segurança](BANCO_E_SEGURANCA.md#pontos-de-segurança-antes-de-publicar) antes de publicar. |
-| Limite atual | Encerrar a entrega após informar os resultados. A Etapa 6.3 e as demais propostas de interface dependem de aprovação. |
+| Limite atual | Encerrar a entrega após informar os resultados. A Etapa 6.4 e as demais propostas de interface dependem de aprovação. |
 
 Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
 
@@ -43,6 +45,8 @@ Confira o histórico atual da branch antes de editar. O [histórico das entregas
 | Como o aplicativo instalado recebe atualizações? | [Service Worker](../service-worker.js), [manifesto](../manifest.webmanifest) e [guia de notificações](../GUIA_NOTIFICACOES.md). |
 
 ## Evidência de validação
+
+Na Etapa 6.3, passaram os 119 testes da suíte principal e os 19 de banco descartável. No Chromium, as quatro aparências foram verificadas em 320, 390, 768 e 1440 px com dados fictícios. A seleção nas colunas extremas e a troca de mês funcionaram com toque simulado no celular e com mouse e teclado nas telas maiores. A verificação não incluiu aparelho físico.
 
 Na Etapa 2, a instalação partiu de uma cópia sem dependências ou navegador e usou Node.js 24.22.3, npm 11.19.1, Playwright 1.62.1 e Chromium 151.0.7922.34. Os comandos foram `npm ci`, `npm run browser:install` e `npm run check`. As duas verificações de isolamento passaram. O servidor de demonstração também permitiu cadastrar uma conta fictícia, recarregar a página e sair sem pedidos externos.
 

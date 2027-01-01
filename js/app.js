@@ -1295,7 +1295,17 @@ function renderSelectedCalendarDay(events){
 function renderCalendar(){
   if(!selectedCalendarDate)selectedCalendarDate=today();
   const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),weekMonday=appPrefs.week_start==="monday",offset=weekMonday?(first.getDay()+6)%7:first.getDay(),start=new Date(y,m,1-offset),events=getCalendarEvents();$("#calendarWeekHeader").innerHTML=(weekMonday?["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"]:["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"]).map(x=>`<span>${x}</span>`).join("");$("#calendarMonthTitle").textContent=new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
-  let html="";for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=dateKeyLocal(d),dayEvents=events.filter(e=>e.date===key).slice(0,3);html+=`<button type="button" class="cal-day ${d.getMonth()!==m?"muted-day":""} ${key===today()?"today":""} ${key===selectedCalendarDate?"selected":""}" onclick="Frontier.selectCalendarDay('${key}')" aria-label="${d.toLocaleDateString('pt-BR')}"><b>${d.getDate()}</b>${dayEvents.map(e=>`<span class="cal-dot">${esc(e.title)}</span>`).join("")}${events.filter(e=>e.date===key).length>3?`<small class="cal-more">+${events.filter(e=>e.date===key).length-3}</small>`:""}</button>`}$("#calendarGrid").innerHTML=html;
+  let html="";
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);
+    const key=dateKeyLocal(d),dayEvents=events.filter(e=>e.date===key);
+    const count=dayEvents.length,selected=key===selectedCalendarDate;
+    const description=count===1?"1 evento":count+" eventos";
+    const labels=dayEvents.slice(0,3).map(e=>`<span class="cal-dot">${esc(e.title)}</span>`).join("");
+    const more=count>3?`<small class="cal-more">+${count-3}</small>`:"";
+    html+=`<button type="button" class="cal-day ${d.getMonth()!==m?"muted-day":""} ${key===today()?"today":""} ${selected?"selected":""}" onclick="Frontier.selectCalendarDay('${key}')" aria-label="${d.toLocaleDateString('pt-BR')}" aria-description="${description}" aria-pressed="${selected}"><b>${d.getDate()}</b><span class="cal-events">${labels}${more}</span></button>`
+  }
+  $("#calendarGrid").innerHTML=html;
   renderSelectedCalendarDay(events);
   const upcoming=events.filter(e=>daysUntil(e.date)>=0).slice(0,12);$("#calendarUpcoming").innerHTML=upcoming.length?upcoming.map(e=>`<button class="stack-item calendar-upcoming-item" onclick="Frontier.selectCalendarDay('${e.date}')"><div><b>${esc(e.title)}</b><small>${dateBR(e.date)} • ${esc(e.type)}</small></div></button>`).join(""):'<div class="stack-item"><small>Nenhum evento futuro.</small></div>'
 }

@@ -218,6 +218,65 @@ async function carregarDia(p, registros) {
   return estado;
 }
 
+for (const [largura, inicio] of [
+  [320, 'monday'],
+  [390, 'sunday'],
+]) {
+  test(`Agenda móvel · sete colunas e navegação por toque em ${largura} px`, async (t) => {
+    const p = await abrir(t, ambiente, { celular: true });
+    await p.setViewportSize({ width: largura, height: 844 });
+    const larguraPagina = () => p.locator('html').evaluate((el) => el.scrollWidth);
+    const titulo = 'Revisão do projeto ' + 'A'.repeat(80);
+    const calendar = [titulo, 'Consulta', 'Entrega', 'Reunião'].map((title, i) => ({
+      id: 'evento-' + i,
+      date: '2026-05-20',
+      title,
+    }));
+    await aba(p, 'settings');
+    await p.selectOption('#settingsWeekStart', inicio);
+    await p.click('#settingsForm button[type=submit]');
+    await p.getByText('Preferências salvas.', { exact: true }).waitFor();
+    await carregarDia(p, { calendar });
+    assert.equal(await larguraPagina(), largura);
+    await aba(p, 'calendar');
+
+    const dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    if (inicio === 'monday') dias.push(dias.shift());
+    const semana = p.locator('#calendarWeekHeader span');
+    assert.deepEqual(await semana.allTextContents(), dias);
+    assert.equal(await p.locator('#calendarGrid .cal-day').count(), 42);
+    assert.equal(await larguraPagina(), largura);
+    const colunas = await semana.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2),
+    );
+    const datas = await p
+      .locator('#calendarGrid .cal-day')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const [i, data] of datas.entries()) {
+      assert.ok(data.left >= 0 && data.right <= largura && data.width >= 24);
+      assert.ok(Math.abs(data.x + data.width / 2 - colunas[i % 7]) < 1);
+    }
+    for (const seta of ['#calendarPrev', '#calendarNext']) {
+      const caixa = await p.locator(seta).boundingBox();
+      assert.ok(caixa.x >= 0 && caixa.x + caixa.width <= largura);
+      assert.ok(caixa.width >= 44 && caixa.height >= 44);
+    }
+    await p.tap('#calendarNext');
+    assert.equal(await p.innerText('#calendarMonthTitle'), 'junho de 2026');
+    await p.tap('#calendarPrev');
+    assert.equal(await p.innerText('#calendarMonthTitle'), 'maio de 2026');
+    const dia = p.locator('#calendarGrid [aria-label="20/05/2026"]');
+    assert.equal(await dia.getAttribute('aria-description'), '4 eventos');
+    await dia.tap();
+    assert.equal(await dia.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(
+      await p.locator('#calendarSelectedEvents b').allTextContents(),
+      calendar.map((e) => e.title),
+    );
+    assert.equal(await larguraPagina(), largura);
+  });
+}
+
 async function conferirProjetosAtivos(p, quantidade, progresso) {
   await p.waitForSelector('#dashProjectCount');
   assert.equal(await p.innerText('#dashProjectCount'), String(quantidade));
