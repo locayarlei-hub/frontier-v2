@@ -1,5 +1,10 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.2 — Projetos ativos na Visão Geral
+
+- O número de projetos ativos e o subtítulo agora usam a mesma contagem. Projetos concluídos saem do total de ativos e continuam no cálculo do progresso médio.
+- Adicionados [dois testes de regressão](TESTES.md#projetos-ativos) para conferir os quatro status, a conclusão do último projeto em aberto, a recarga e a lista vazia.
+
 ## Etapa 6.1 — Itens de Hoje
 
 - Corrigida a repetição de prazos de projetos e parcelas de dívidas em **Visão Geral → Hoje**. Cada ocorrência da Agenda aparece uma vez, com a categoria do projeto ou o credor e o valor da parcela.

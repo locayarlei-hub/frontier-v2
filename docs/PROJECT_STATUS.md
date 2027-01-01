@@ -1,6 +1,8 @@
 # Estado do Frontier
 
-**Etapa 6.1 — Itens de Hoje.** O painel usa as ocorrências da Agenda para exibir prazos e parcelas uma única vez. A correção preserva os registros originais e os compromissos de mesmo nome. Os [testes de Hoje](../TESTES.md#itens-de-hoje) cobrem a contagem e os detalhes após recarregar. A próxima proposta é a Etapa 6.2, alinhar o número de projetos ativos ao indicado no subtítulo. Aguardar autorização.
+**Etapa 6.2 — Projetos ativos.** Na Visão Geral, o número principal e o subtítulo contam os projetos com status diferente de “Concluído”. O progresso médio continua considerando todos os projetos. Consulte os [testes do cartão](../TESTES.md#projetos-ativos). A próxima proposta é a Etapa 6.3, ajustar a Agenda para exibir as sete colunas e as setas de navegação em telas estreitas. Aguardar autorização.
+
+**Etapa 6.1 — Itens de Hoje.** O painel usa as ocorrências da Agenda para exibir prazos e parcelas uma única vez. A correção preserva os registros originais e os compromissos de mesmo nome. Os [testes de Hoje](../TESTES.md#itens-de-hoje) cobrem a contagem e os detalhes após recarregar.
 
 **Ferramentas de desenvolvimento.** A branch inclui [13 Skills do Codex](../AGENTS.md#skills-do-projeto) com seleção automática habilitada. Use a raiz do projeto para descobri-las. A integração preserva o aplicativo 1.5.4 e acrescenta [dois testes de pacotes](../TESTES.md#skills-do-codex) aos 111 anteriores.
 
@@ -19,7 +21,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 5, a `main` estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
 | Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir a [execução mais recente](https://github.com/locayarlei-hub/frontier-v2/actions/workflows/verificar.yml?query=branch%3Afrontier-1.5.4-limpeza), [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) e conferir as [condições de segurança](BANCO_E_SEGURANCA.md#pontos-de-segurança-antes-de-publicar) antes de publicar. |
-| Limite atual | Encerrar a entrega após informar os resultados. A Etapa 6.2 e as demais propostas de interface dependem de aprovação. |
+| Limite atual | Encerrar a entrega após informar os resultados. A Etapa 6.3 e as demais propostas de interface dependem de aprovação. |
 
 Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
 

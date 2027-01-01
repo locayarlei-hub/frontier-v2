@@ -328,7 +328,9 @@ function renderGlobalSearch(){
 function renderDashboard(){
   const empty=isStateEmpty();$("#dashboardEmpty").classList.toggle("hidden",!empty);$("#dashboardContent").classList.toggle("hidden",empty);if(empty)return;
   const active=state.projects.filter(p=>p.status!=="Concluído"),avg=state.projects.length?Math.round(state.projects.reduce((s,p)=>s+projectProgress(p),0)/state.projects.length):0,tot=financeTotals(state.finance),alerts=getAlerts();
-  $("#dashProjectCount").textContent=state.projects.length;$("#dashProjectSub").textContent=active.length+" em andamento";$("#dashProgress").textContent=avg+"%";$("#dashBalance").textContent=money(physicalBalanceTotal());$("#dashBalanceSub").textContent=`${money(availableBalanceTotal())} disponível após reservas`;$("#dashPetCount").textContent=state.pets.length;$("#dashPetSub").textContent=alerts.filter(a=>a.domain==="pet").length+" cuidados próximos";
+  $("#dashProjectCount").textContent=active.length;
+  $("#dashProjectSub").textContent=active.length+" em andamento";
+  $("#dashProgress").textContent=avg+"%";$("#dashBalance").textContent=money(physicalBalanceTotal());$("#dashBalanceSub").textContent=`${money(availableBalanceTotal())} disponível após reservas`;$("#dashPetCount").textContent=state.pets.length;$("#dashPetSub").textContent=alerts.filter(a=>a.domain==="pet").length+" cuidados próximos";
   renderTodayDashboard();renderDashboardHabits();renderDashboardReview();
   renderDashboardCharts();
   const actions=[];

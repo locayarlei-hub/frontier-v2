@@ -218,6 +218,54 @@ async function carregarDia(p, registros) {
   return estado;
 }
 
+async function conferirProjetosAtivos(p, quantidade, progresso) {
+  await p.waitForSelector('#dashProjectCount');
+  assert.equal(await p.innerText('#dashProjectCount'), String(quantidade));
+  assert.equal(await p.innerText('#dashProjectSub'), quantidade + ' em andamento');
+  assert.equal(await p.innerText('#dashProgress'), progresso);
+}
+
+test('Projetos ativos · concluir o último projeto atualiza o cartão e preserva a média geral', async (t) => {
+  const p = await abrir(t, ambiente);
+  const projects = [
+    { id: 'p1', name: 'Reforma', status: 'Em andamento', manualProgress: 50 },
+    { id: 'p2', name: 'Arquivo', status: 'Concluído', manualProgress: 100 },
+  ];
+  await carregarDia(p, { projects });
+  await conferirProjetosAtivos(p, 1, '75%');
+  assert.deepEqual((await dados(p)).projects, projects);
+
+  await aba(p, 'projects');
+  await p.locator('#projectsGrid .project-card').filter({ hasText: 'Reforma' }).click();
+  await p.selectOption('#projectDetailBody .wide-select', { label: 'Concluído' });
+  await p.click('[data-close="projectDetailModal"]');
+  await aba(p, 'dashboard');
+  await conferirProjetosAtivos(p, 0, '75%');
+  await recarregar(p);
+  await conferirProjetosAtivos(p, 0, '75%');
+  assert.deepEqual(
+    (await dados(p)).projects.map((projeto) => projeto.status),
+    ['Concluído', 'Concluído'],
+  );
+});
+
+test('Projetos ativos · celular conta os projetos em aberto e aceita uma lista vazia', async (t) => {
+  const p = await abrir(t, ambiente, { celular: true });
+  await carregarDia(p, {
+    projects: [
+      { id: 'p1', name: 'Curso', status: 'Planejando' },
+      { id: 'p2', name: 'Viagem', status: 'Pausado' },
+      { id: 'p3', name: 'Reforma', status: 'Em andamento' },
+      { id: 'p4', name: 'Arquivo', status: 'Concluído', manualProgress: 100 },
+    ],
+  });
+  await conferirProjetosAtivos(p, 3, '25%');
+
+  // Com uma nota, a Visão Geral exibe os cartões mesmo sem projetos cadastrados.
+  await carregarDia(p, { projects: [], notes: [{ id: 'n1', title: 'Lembrete' }] });
+  await conferirProjetosAtivos(p, 0, '0%');
+});
+
 test('Hoje · prazo e parcela aparecem uma vez com seus detalhes após recarregar', async (t) => {
   const p = await abrir(t, ambiente);
   const hoje = '2026-05-20';
