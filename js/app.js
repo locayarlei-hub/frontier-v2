@@ -382,10 +382,22 @@ function renderDashboardHabits(){
 }
 function renderTodayDashboard(){
   const box=$("#dashboardToday"),badge=$("#todaySummaryBadge");if(!box)return;const items=[];
-  getCalendarEvents().filter(e=>e.date===today()).forEach(e=>items.push({icon:e.type==="Financeiro"?"💵":"📅",title:e.title,sub:e.type||"Agenda"}));
-  state.projects.filter(p=>p.deadline===today()&&p.status!=="Concluído").forEach(p=>items.push({icon:"🧭",title:`Prazo: ${p.name}`,sub:p.category}));
+  const date=today();
+  // A Agenda já inclui os prazos e as parcelas. Use o registro de origem para detalhar cada ocorrência.
+  for(const e of getCalendarEvents()){
+    if(e.date!==date)continue;
+    if(e.source==="project"&&e.deadlineProject){
+      const p=e.deadlineProject;
+      if(p.status!=="Concluído")items.push({icon:"🧭",title:e.title,sub:p.category||e.type});
+    }else if(e.source==="debt"){
+      const d=e.debt;
+      const amount=Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0));
+      items.push({icon:"💳",title:`Parcela: ${d.name||d.creditor}`,sub:`${d.creditor} • ${money(amount)}`});
+    }else{
+      items.push({icon:e.type==="Financeiro"?"💵":"📅",title:e.title,sub:e.type||"Agenda"});
+    }
+  }
   state.habits.filter(h=>habitDueOn(h)&&!habitDone(h.id)).forEach(h=>items.push({icon:h.icon||"✅",title:h.name,sub:"Hábito de hoje",habitId:h.id}));
-  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate===today()).forEach(d=>items.push({icon:"💳",title:`Parcela: ${d.name||d.creditor}`,sub:`${d.creditor} • ${money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)))}`}));
   const reading=state.books.find(b=>b.status==="Lendo");if(reading)items.push({icon:"📖",title:reading.title,sub:`Leitura atual • ${bookProgress(reading)}%`,kind:"reading"});
   const importantCount=items.filter(x=>x.kind!=="reading").length;badge.textContent=importantCount?`${importantCount} item(ns)`:"Tudo em ordem";
   box.innerHTML=items.length?items.slice(0,10).map(x=>x.habitId?`<button class="today-item action" onclick="Frontier.toggleHabitToday('${x.habitId}')"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><strong>Marcar</strong></button>`:`<div class="today-item"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div></div>`).join(""):'<div class="today-empty">✓ Nada urgente hoje. Aproveite o caminho.</div>'
@@ -1252,11 +1264,11 @@ function goDebt(id=""){openPage("finance");openFinanceSection("debts");if(id)set
 /* CALENDAR */
 function getCalendarEvents(){
   const list=[...state.calendar.map(x=>({...x,source:"manual"}))];
-  state.projects.forEach(p=>{if(p.deadline)list.push({id:"pd_"+p.id,title:"Prazo: "+p.name,date:p.deadline,type:"Projeto",source:"project"});if(p.type==="travel"&&p.travel?.startDate)list.push({id:"ts_"+p.id,title:"Início: "+p.name,date:p.travel.startDate,type:"Viagem",source:"project"});if(p.type==="travel"&&p.travel?.endDate)list.push({id:"te_"+p.id,title:"Retorno: "+p.name,date:p.travel.endDate,type:"Viagem",source:"project"})});
+  state.projects.forEach(p=>{if(p.deadline)list.push({id:"pd_"+p.id,title:"Prazo: "+p.name,date:p.deadline,type:"Projeto",source:"project",deadlineProject:p});if(p.type==="travel"&&p.travel?.startDate)list.push({id:"ts_"+p.id,title:"Início: "+p.name,date:p.travel.startDate,type:"Viagem",source:"project"});if(p.type==="travel"&&p.travel?.endDate)list.push({id:"te_"+p.id,title:"Retorno: "+p.name,date:p.travel.endDate,type:"Viagem",source:"project"})});
   state.pets.forEach(p=>{(p.vaccines||[]).forEach((v,i)=>{if(v.nextDate)list.push({id:`vac_${p.id}_${i}`,title:`Vacina ${v.name} — ${p.name}`,date:v.nextDate,type:"Saúde",source:"pet"})});(p.visits||[]).forEach((v,i)=>{if(v.date)list.push({id:`visit_${p.id}_${i}`,title:`Veterinário — ${p.name}`,date:v.date,type:"Saúde",source:"pet"})})});
   state.vehicles.forEach(v=>{(v.maintenances||[]).forEach((m,i)=>{if(m.nextDate)list.push({id:`veh_${v.id}_${i}`,title:`Manutenção — ${v.name}: ${m.service}`,date:m.nextDate,type:"Veículo",source:"vehicle"})})});
   state.finance.filter(f=>f.status==="planned"&&f.date&&daysUntil(f.date)>=0&&f.sourceType!=="debt").forEach(f=>{const verb=f.type==="income"?"Receber":f.type==="expense"?"Pagar":f.type==="reserve"?"Reservar":"Transferir";list.push({id:"fin_"+f.id,title:`${verb}: ${f.description}`,date:f.date,type:"Financeiro",source:"finance"})});
-  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>list.push({id:"debt_"+d.id,title:`Parcela — ${d.name||d.creditor}`,date:d.nextDueDate,type:"Financeiro",source:"debt"}));
+  state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>list.push({id:"debt_"+d.id,title:`Parcela — ${d.name||d.creditor}`,date:d.nextDueDate,type:"Financeiro",source:"debt",debt:d}));
   return list.sort((a,b)=>String(a.date).localeCompare(String(b.date)))
 }
 function openCalendarModal(date=selectedCalendarDate||today()){editingCalendarId=null;$("#calendarModalTitle").textContent="Novo compromisso";$("#calendarSubmitBtn").textContent="Salvar";$("#calendarModal").classList.remove("hidden");$("#calendarForm").reset();$("#calTitle").value="";$("#calDate").value=date||today();$("#calNote").value=""}

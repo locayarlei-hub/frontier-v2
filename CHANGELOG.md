@@ -1,5 +1,11 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.1 — Itens de Hoje
+
+- Corrigida a repetição de prazos de projetos e parcelas de dívidas em **Visão Geral → Hoje**. Cada ocorrência da Agenda aparece uma vez, com a categoria do projeto ou o credor e o valor da parcela.
+- O prazo de um projeto concluído continua na Agenda e sai da lista de pendências. Compromissos diferentes com o mesmo título permanecem separados.
+- Adicionados [dois testes de regressão](TESTES.md#itens-de-hoje) em computador e celular simulado.
+
 ## Desenvolvimento — Skills do Codex
 
 - Integradas [13 Skills](AGENTS.md#skills-do-projeto) com ativação implícita, escopo do repositório e instruções em português. As origens, adaptações e licenças acompanham os pacotes.

@@ -208,6 +208,90 @@ test('Agenda · prazo e próximos compromissos acompanham o dia local em São Pa
   }
 });
 
+async function carregarDia(p, registros) {
+  const estado = { ...(await dados(p)), ...registros };
+  await p.evaluate(async (novo) => {
+    const api = globalThis.FrontierBackend;
+    await api.saveState(await api.getCurrentUser(), novo);
+  }, estado);
+  await recarregar(p);
+  return estado;
+}
+
+test('Hoje · prazo e parcela aparecem uma vez com seus detalhes após recarregar', async (t) => {
+  const p = await abrir(t, ambiente);
+  const hoje = '2026-05-20';
+  const estado = await carregarDia(p, {
+    calendar: [{ id: 'c1', title: 'Consulta', date: hoje, type: 'Pessoal' }],
+    projects: [
+      { id: 'p1', name: 'Reforma', category: 'Casa', deadline: hoje, status: 'Em andamento' },
+    ],
+    debts: [
+      {
+        id: 'd1',
+        name: 'Notebook',
+        creditor: 'Loja Central',
+        installmentAmount: 150,
+        balance: 900,
+        nextDueDate: hoje,
+      },
+    ],
+    habits: [{ id: 'h1', name: 'Caminhar', active: true }],
+  });
+  const itens = p.locator('#dashboardToday .today-item');
+  assert.equal(await p.innerText('#todaySummaryBadge'), '4 item(ns)');
+  assert.deepEqual((await itens.locator('b').allTextContents()).sort(), [
+    'Caminhar',
+    'Consulta',
+    'Parcela: Notebook',
+    'Prazo: Reforma',
+  ]);
+  assert.equal(await itens.filter({ hasText: 'Reforma' }).locator('small').innerText(), 'Casa');
+  assert.match(
+    await itens.filter({ hasText: 'Notebook' }).innerText(),
+    /Loja Central • R\$\s150,00/,
+  );
+  assert.deepEqual(await dados(p), estado);
+  await p.click('#dashboardToday .action');
+  await recarregar(p);
+  assert.equal(await p.innerText('#todaySummaryBadge'), '3 item(ns)');
+  assert.equal(await itens.count(), 3);
+  assert.equal(await itens.filter({ hasText: 'Caminhar' }).count(), 0);
+});
+
+test('Hoje · celular preserva eventos homônimos e o prazo, início e retorno de uma viagem', async (t) => {
+  const p = await abrir(t, ambiente, { celular: true });
+  const hoje = '2026-05-20';
+  await carregarDia(p, {
+    calendar: [
+      { id: 'c1', title: 'Consulta', date: hoje, time: '09:00' },
+      { id: 'c2', title: 'Consulta', date: hoje, time: '16:00' },
+      { id: 'c3', title: 'Consulta', date: '2026-05-21' },
+    ],
+    projects: [
+      {
+        id: 'p1',
+        name: 'Serra',
+        type: 'travel',
+        deadline: hoje,
+        travel: { startDate: hoje, endDate: hoje },
+      },
+      { id: 'p2', name: 'Arquivo', deadline: hoje, status: 'Concluído' },
+    ],
+    debts: [{ id: 'd1', name: 'Bicicleta', balance: 0, nextDueDate: hoje }],
+  });
+  const titulos = await p.locator('#dashboardToday .today-item b').allTextContents();
+  assert.deepEqual(titulos.sort(), [
+    'Consulta',
+    'Consulta',
+    'Início: Serra',
+    'Prazo: Serra',
+    'Retorno: Serra',
+  ]);
+  assert.equal(await p.innerText('#todaySummaryBadge'), '5 item(ns)');
+  assert.equal(await p.locator('#calendarSelectedEvents b').count(), 6);
+});
+
 test('Hábitos · marcar e desmarcar altera a Visão Geral e a revisão mensal', async (t) => {
   const p = await abrir(t, ambiente);
   await criarNota(p);
