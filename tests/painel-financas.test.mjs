@@ -66,11 +66,11 @@ test('Finanças · extrato em ordem de data, saldos e contas antes e depois de o
   assert.doesNotMatch(await p.innerText(linha('m4')), /−/);
   assert.match(await p.innerText(linha('m2')), /− R\$\s350,00/);
   assert.match(await p.innerText('#financePieChart'), /1\.250,00/);
-  const box = await p.locator('#finance .overview-balance').boundingBox();
+  const box = await p.locator('#financeMovementsPanel .overview-balance').boundingBox();
   await p.press('#toggleFinanceBalance', 'Space');
   assert.equal(await p.isVisible('#financeAmounts'), false);
   assert.equal(await p.locator('#accountsStrip .account-amount:visible').count(), 0);
-  assert.deepEqual(await p.locator('#finance .overview-balance').boundingBox(), box);
+  assert.deepEqual(await p.locator('#financeMovementsPanel .overview-balance').boundingBox(), box);
   await p.press('#toggleFinanceBalance', 'Enter');
   assert.ok(await p.isVisible('#finBalance'));
   await p.press('#goAccounts', 'Enter');

@@ -12,6 +12,7 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [Skills do Codex](tests/skills.test.mjs) | `node --test tests/skills.test.mjs` | Descoberta por nome, descrição, seleção implícita e integridade dos 13 pacotes |
 | [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
 | [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
+| [Painel de Dívidas](tests/painel-dividas.test.mjs) | `node --test tests/painel-dividas.test.mjs` | Vencimentos, filtros, histórico, pagamentos, teclado e telas pequenas |
 | [Painel de Finanças](tests/painel-financas.test.mjs) | `node --test tests/painel-financas.test.mjs` | Extrato, filtros, saldos, contas, edição, reservas, telas pequenas e temas |
 | [Visão Geral](tests/visao-geral.test.mjs) | `node --test tests/visao-geral.test.mjs` | Valores, atalhos, teclado, quatro temas, tamanhos de tela, estado inicial e mais de dez itens |
 | [Acessibilidade](tests/acessibilidade.test.mjs) | `node --test tests/acessibilidade.test.mjs` | Teclado, foco, nomes acessíveis, contraste, texto ampliado e movimento reduzido |
@@ -21,7 +22,7 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
 | [Publicação](tests/publicacao.test.mjs) | `node --test tests/publicacao.test.mjs` | Versão, cache, configuração pública e correspondência entre o teste do Actions e a regra proposta para a main |
 
-Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 137 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
+Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 144 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
 
 O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com a `main` e acompanhar os testes no GitHub.
 
@@ -49,13 +50,23 @@ O [cenário de perfis](tests/banco/perfis.sql) inclui permissões adicionais de 
 
 Para repetir apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação), execute `npm run test:separacao`. Confira a seleção dos registros, o novo titular, a repetição, a reversão de conflitos, a detecção de mudanças e a recarga dos dados pela API. Os oito testes já estão incluídos em `npm run test:banco`.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 137 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 144 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 
 Os nove testes de `npm run test:push` carregam o TypeScript da função e substituem o servidor, o Supabase e o serviço de entrega. Antes de aceitar uma chamada, a função verifica o método e uma assinatura com horário. Requisições recusadas não devem consultar dados nem iniciar envios. Com uma chamada válida, o aviso de teste é enviado uma vez e o registro diário impede a repetição em uma segunda chamada.
 
 Em `npm run test:banco`, o PostgreSQL executa o [comando do agendador](supabase/cron/frontier-push.sql) em uma base descartável com `pgcrypto`, Vault fictício e HTTP simulado. O teste compara a assinatura com a gerada pelo Node.js e verifica que a chave fica fora do pedido. A implantação, o gateway e a entrega em aparelho físico exigem validação separada conforme o [guia](GUIA_NOTIFICACOES.md).
+
+### Painel de Dívidas
+
+Execute `node --test tests/painel-dividas.test.mjs` e preserve a [bateria financeira](tests/preservados/README.md) na verificação completa.
+
+- Confira a ordem por vencimento com dívidas atrasadas, em dia, sem data e quitadas. A ordem persistida deve permanecer igual. Para uma parcela de R$ 150 com saldo de R$ 40, o formulário deve sugerir R$ 40. As quitadas não oferecem pagamento.
+- Combine a busca por observação, a prioridade e o status. Confira a mensagem de busca vazia, os totais gerais e a limpeza. Pelo teclado, siga o próximo vencimento mesmo quando o filtro ocultar a dívida.
+- Com R$ 900 em aberto e seis das doze parcelas pagas, registre R$ 75 duas vezes. O vencimento muda somente após a segunda parte. Quite com R$ 750 e confira os três lançamentos, o saldo da conta e o histórico após recarregar.
+- Confira a exclusão de um pagamento pelo histórico, com cancelamento e confirmação, mantendo a previsão. Depois, em outro cenário, edite e exclua o cadastro de uma dívida pelo botão de três pontos. O pagamento deve continuar em Finanças.
+- Teste os quatro temas em 320, 390, 768, 1024 e 1440 px com os dados de exemplo. O botão Registrar pagamento deve ficar acima da barra inferior. Em 320 px, confira nomes longos e valores altos com fonte a 200% no painel, nos filtros e nas janelas.
 
 ### Painel de Finanças
 

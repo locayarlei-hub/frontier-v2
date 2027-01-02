@@ -6,6 +6,8 @@ Desde a Etapa 3, [financas.test.cjs](../financas.test.cjs) registra cada execuç
 
 Na Etapa 6.6, a função `acaoExtrato` passou a abrir o detalhe antes de editar, confirmar ou excluir uma movimentação. O ambiente permite carregar as fontes WOFF2 locais. Os 41 cenários e as 60 execuções continuam no mesmo plano.
 
+Na Etapa 6.7, o cenário `debt` passou a contar as movimentações pelo identificador de cada item da lista do histórico. Ele continua verificando o vínculo do pagamento, a quitação, o saldo reservado e a ausência de duplicidade após recarregar.
+
 ## Execução
 
 Siga a [preparação na raiz](../../README.md#teste-local-pelo-vs-code) com Node.js 24.22.3 e npm 11.19.1. Em uma cópia nova, execute os comandos abaixo. Se o ambiente já estiver preparado, basta o último comando.

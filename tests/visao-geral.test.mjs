@@ -128,6 +128,7 @@ test('Visão Geral · atalhos de teclado abrem a data, o projeto e a dívida cor
   await aba(p, 'dashboard');
   await p.click('.overview-balance [data-page-link=finance]');
   await p.click('[data-finance-section=debts]');
+  await p.click('#showDebtFilters');
   await p.fill('#debtSearch', 'outra dívida');
   await aba(p, 'dashboard');
   await p.press('#dashboardToday [data-overview=debt]', 'Enter');

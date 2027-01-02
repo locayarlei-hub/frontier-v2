@@ -208,10 +208,9 @@ function bindStaticEvents(){
   $$("#projectCategoryTabs button").forEach(b=>b.onclick=()=>{$$("#projectCategoryTabs button").forEach(x=>setActive(x,x===b));projectFilter=b.dataset.filter;renderProjects()});
   bindFinancePanel();
   $$("#financeSectionTabs [data-finance-section]").forEach(b=>b.onclick=()=>openFinanceSection(b.dataset.financeSection));
-  ["debtSearch","debtStatusFilter","debtPriorityFilter"].forEach(id=>$("#"+id)?.addEventListener("input",renderDebts));
   $("#debtForm")?.addEventListener("submit",saveDebt);
   $("#debtPaymentForm")?.addEventListener("submit",saveDebtPayment);
-  $("#debtHistoryBody")?.addEventListener("click",deleteDebtPayment);
+  $("#debtHistoryBody")?.addEventListener("click",handleDebtHistoryAction);
   document.addEventListener("click",e=>{const target=e.target instanceof Element?e.target:null;const btn=target?.closest("[data-open-debt]");if(!btn)return;e.preventDefault();openDebtModal()});
   $("#fType").addEventListener("change",()=>updateFinanceFormUi());
   $("#fCategory").addEventListener("change",onFinanceCategoryChange);
@@ -453,10 +452,13 @@ function bindBalance(button,amounts,placeholder){
     toggle.innerHTML=overviewIcon(hidden?"hidden":"eye")
   };
 }
-function renderBalance(available,total,reserved){
-  $(available).innerHTML=brlFormatter.formatToParts(availableBalanceTotal()).map(part=>
+function renderBalanceAmount(selector,amount){
+  $(selector).innerHTML=brlFormatter.formatToParts(amount).map(part=>
     part.type==="currency"?`<span>${esc(part.value)}</span>`:esc(part.value)
   ).join("");
+}
+function renderBalance(available,total,reserved){
+  renderBalanceAmount(available,availableBalanceTotal());
   $(total).textContent=money(physicalBalanceTotal());
   $(reserved).textContent=money(reservedTotal());
 }
@@ -467,12 +469,7 @@ function bindDashboard(){
     if(!button)return;
     const {overview,id}=button.dataset;
     if(overview==="project")openProjectDetail(id);
-    if(overview==="debt"){
-      if(!filteredDebts().some(d=>d.id===id)){
-        for(const field of ["#debtSearch","#debtStatusFilter","#debtPriorityFilter"])$(field).value=""
-      }
-      goDebt(id)
-    }
+    if(overview==="debt")goDebt(id);
     if(overview==="reading")openPage("books");
     if(overview==="calendar"){selectCalendarDay(id);goCalendar()}
     if(overview==="habit"){
@@ -1398,25 +1395,36 @@ function financeAccountLabel(f){
   if(f.type==="transfer"){const to=state.accounts.find(a=>a.id===f.toAccountId)?.name||"—";return `${from} → ${to}`}
   return from
 }
-function bindFinancePanel(){
-  bindBalance("#toggleFinanceBalance","#financeAmounts","#financeBalanceHidden");
-  const filters=$("#financeFilters"),toggle=$("#showFinFilters");
+function bindListFilters(panel,prefix,render){
+  const filters=$(panel),toggle=$("#show"+prefix+"Filters"),search=filters.querySelector("input");
   function showFilters(visible){
     filters.classList.toggle("hidden",!visible);
     toggle.setAttribute("aria-expanded",String(visible));
-    (visible?$("#finSearch"):toggle).focus()
+    (visible?search:toggle).focus()
   }
   toggle.onclick=()=>showFilters(filters.classList.contains("hidden"));
-  $("#closeFinFilters").onclick=()=>showFilters(false);
+  $("#close"+prefix+"Filters").onclick=()=>showFilters(false);
   filters.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&event.target===$("#finSearch")&&!event.target.value)showFilters(false)
+    if(event.key==="Escape"&&(event.target!==search||!search.value))showFilters(false)
   });
-  filters.addEventListener("input",renderLedger);
-  $("#clearFinFilters").onclick=$("#removeFinFilters").onclick=()=>{
-    for(const field of $$(".finance-toolbar input,.finance-toolbar select"))field.value="";
-    renderLedger();
-    (filters.classList.contains("hidden")?toggle:$("#finSearch")).focus()
-  };
+  filters.addEventListener("input",render);
+  $("#clear"+prefix+"Filters").onclick=$("#remove"+prefix+"Filters").onclick=()=>{
+    for(const field of filters.querySelectorAll("input,select"))field.value="";
+    render();
+    (filters.classList.contains("hidden")?toggle:search).focus()
+  }
+}
+function filterLabels(panel){
+  return [...panel.querySelectorAll("input,select")].filter(el=>el.value).map(el=>{
+    if(el.id==="finMonth")return monthLabel(el.value);
+    return el.selectedOptions?el.selectedOptions[0].textContent:`“${el.value}”`
+  })
+}
+function bindFinancePanel(){
+  bindBalance("#toggleFinanceBalance","#financeAmounts","#financeBalanceHidden");
+  bindListFilters("#financeFilters","Fin",renderLedger);
+  bindListFilters("#debtFilters","Debt",renderDebtList);
+  $("#debtsGrid").addEventListener("click",handleDebtAction);
   $("#goAccounts").onclick=()=>{
     $("#accountsTitle").focus({preventScroll:true});
     $("#accountsTitle").scrollIntoView({block:"center"})
@@ -1436,7 +1444,7 @@ function bindFinancePanel(){
     if(action.dataset.entryAction==="delete")await deleteFinance(id);
     if(document.activeElement===document.body&&$("#finance").classList.contains("active")){
       const rows=$("#financeRows").children;
-      ((rows[index]||rows[rows.length-1])?.querySelector("summary")||toggle).focus()
+      ((rows[index]||rows[rows.length-1])?.querySelector("summary")||$("#showFinFilters")).focus()
     }
   })
 }
@@ -1475,17 +1483,14 @@ function renderLedger(){
   const totals=financeTotals(entries);
   $("#finIncome").textContent=money(totals.income);
   $("#finExpense").textContent=money(totals.expense);
-  const active=$$(".finance-toolbar input,.finance-toolbar select").filter(el=>el.value);
+  const active=filterLabels($("#financeFilters"));
   const month=$("#finMonth").value;
   const months=new Set(entries.map(f=>monthKey(f.date)));
   const period=month||(months.size===1?monthKey(entries[0].date):"");
   $("#finPeriod").textContent=period?monthLabel(period):"Todos os meses";
   $("#finPeriodScope").textContent=active.length?"Realizado no filtro":"Realizado no período";
   $("#finApplied").classList.toggle("hidden",!active.length);
-  $("#finFilterSummary").textContent=active.map(el=>{
-    if(el.id==="finMonth")return monthLabel(el.value);
-    return el.selectedOptions?el.selectedOptions[0].textContent:`“${el.value}”`
-  }).join(" · ");
+  $("#finFilterSummary").textContent=active.join(" · ");
   const count=entries.length+(entries.length===1?" registro":" registros");
   $("#financeCount").textContent=count;
   $("#closeFinFilters").textContent="Ver "+count;
@@ -1592,6 +1597,8 @@ function openFinanceSection(section="movements"){
     setActive(button,active);
     document.getElementById(button.getAttribute("aria-controls")).classList.toggle("hidden",!active)
   }
+  $("#newDebt").classList.toggle("hidden",section!=="debts");
+  $("#newMovement").classList.toggle("hidden",section==="debts");
   if(section==="debts")renderDebts()
 }
 function debtEffectiveStatus(d){if(Number(d.balance||0)<=0||d.status==="Quitada")return "Quitada";if(d.status==="Renegociada")return "Renegociada";if(d.nextDueDate&&d.nextDueDate<today())return "Atrasada";return d.status||"Em dia"}
@@ -1624,13 +1631,130 @@ async function saveDebt(e){
   editingDebtId=null;closeModal("debtModal");renderAll();openFinanceSection("debts")
 }
 function filteredDebts(){const q=($("#debtSearch")?.value||"").toLowerCase(),status=$("#debtStatusFilter")?.value||"",priority=$("#debtPriorityFilter")?.value||"";return state.debts.filter(d=>(!q||`${d.creditor||""} ${d.name||""} ${d.note||""}`.toLowerCase().includes(q))&&(!status||debtEffectiveStatus(d)===status)&&(!priority||d.priority===priority))}
+function debtDueAmount(d){
+  return Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0))
+}
+function debtDueLabel(d){
+  const days=daysUntil(d.nextDueDate);
+  if(days===null)return "Sem vencimento";
+  if(days<0)return "Em atraso";
+  return days===0?"Vence hoje":days===1?"Vence amanhã":"Vencimento"
+}
+function debtByDate(a,b){
+  return (a.nextDueDate||"9999-12-31").localeCompare(b.nextDueDate||"9999-12-31")
+}
+
 function renderDebts(){
-  if(!$("#debtsGrid"))return;const active=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"),outstanding=active.reduce((a,d)=>a+Number(d.balance||0),0),monthly=active.reduce((a,d)=>a+Number(d.installmentAmount||0),0),overdue=active.filter(d=>debtEffectiveStatus(d)==="Atrasada").length,next=[...active].filter(d=>d.nextDueDate).sort((a,b)=>String(a.nextDueDate).localeCompare(String(b.nextDueDate)))[0];
-  $("#debtOutstanding").textContent=money(outstanding);$("#debtMonthly").textContent=money(monthly);$("#debtActive").textContent=active.length;$("#debtActiveSub").textContent=overdue?`${overdue} atrasada${overdue===1?"":"s"}`:"nenhuma atrasada";$("#debtNextDue").textContent=next?dateBR(next.nextDueDate):"—";$("#debtNextDueSub").textContent=next?`${next.creditor} • ${money(Math.min(Number(next.installmentAmount||next.balance||0),Number(next.balance||0)))}`:"sem vencimentos";const badge=$("#debtTabBadge");if(badge){badge.textContent=active.length;badge.classList.toggle("hidden",!active.length)}
-  const arr=filteredDebts();$("#debtsGrid").innerHTML=arr.length?arr.map(d=>{const status=debtEffectiveStatus(d),progress=debtProgress(d),total=Number(d.totalInstallments||0),paid=Math.min(total||Infinity,Number(d.paidInstallments||0)),remaining=total?Math.max(0,total-paid):0,over=status==="Atrasada",quit=status==="Quitada",payments=debtPayments(d.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),last=payments[0];return `<article class="debt-card ${over?"overdue":""} ${quit?"paid":""}" id="debt-card-${d.id}"><div class="debt-card-head"><div><span class="debt-priority ${d.priority||"medium"}">Prioridade ${priorityLabel(d.priority)}</span><h3>${esc(d.name||d.creditor)}</h3><p>${esc(d.creditor)}${d.interestRate?` • ${Number(d.interestRate).toLocaleString("pt-BR")}% a.m.`:""}</p></div><span class="debt-status ${over?"overdue":quit?"paid":""}">${esc(status)}</span></div><div class="debt-progress"><span style="width:${progress}%"></span></div><div class="debt-progress-row"><span>${progress}% pago</span><span>${money(d.balance)} restantes</span></div><div class="debt-metrics"><div class="debt-metric"><small>Parcela</small><b>${d.installmentAmount?money(d.installmentAmount):"—"}</b></div><div class="debt-metric"><small>Parcelas</small><b>${total?`${paid}/${total}`:"—"}</b></div><div class="debt-metric"><small>Próximo vencimento</small><b>${d.nextDueDate?dateBR(d.nextDueDate):"—"}</b></div></div>${last?`<p class="debt-last-payment">Último pagamento: <b>${money(last.amount)}</b> em ${dateBR(last.date)}</p>`:""}${d.estimatedEndDate?`<p class="muted" style="margin:10px 0 0">Previsão de quitação: ${dateBR(d.estimatedEndDate)}${remaining?` • ${remaining} parcela(s) restante(s)`:""}</p>`:""}<div class="debt-actions">${!quit?`<button class="btn primary" onclick="Frontier.openDebtPayment('${d.id}')">Registrar pagamento</button>`:""}<button class="btn secondary" onclick="Frontier.openDebtHistory('${d.id}')">Histórico</button><button class="btn secondary" onclick="Frontier.editDebt('${d.id}')">Editar</button><button class="btn ghost" onclick="Frontier.deleteDebt('${d.id}')">Excluir</button></div></article>`}).join(""):'<div class="empty-hero"><div class="empty-icon">💳</div><h2>Nenhuma dívida cadastrada.</h2><p>Cadastre financiamentos, empréstimos, parcelamentos ou acordos para acompanhar o saldo devedor.</p><button class="btn primary" type="button" data-open-debt>Cadastrar dívida</button></div>'
+  // O resumo considera todas as dívidas ativas, mesmo com a lista filtrada.
+  const active=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").sort(debtByDate);
+  const outstanding=active.reduce((a,d)=>a+Number(d.balance||0),0);
+  const monthly=active.reduce((a,d)=>a+Number(d.installmentAmount||0),0);
+  const overdue=active.filter(d=>debtEffectiveStatus(d)==="Atrasada").length;
+  const next=active.find(d=>d.nextDueDate);
+  renderBalanceAmount("#debtOutstanding",outstanding);
+  $("#debtMonthly").textContent=money(monthly);
+  $("#debtActive").textContent=active.length;
+  $("#debtActiveUnit").textContent=active.length===1?"dívida ativa":"dívidas ativas";
+  $("#debtActiveSub").textContent=overdue===1?"1 dívida em atraso":`${overdue} dívidas em atraso`;
+  $("#debtActiveSub").classList.toggle("hidden",!overdue);
+  $("#debtTabBadge").textContent=active.length;
+  $("#debtTabBadge").classList.toggle("hidden",!active.length);
+  $("#debtNextTitle").textContent=next&&daysUntil(next.nextDueDate)<0?"Vencimento em atraso":"Próximo vencimento";
+  $("#debtNext").classList.toggle("hidden",!next);
+  $("#debtNoDate").classList.toggle("hidden",!!next);
+  $("#debtNextDue").textContent=next?dateBR(next.nextDueDate):"—";
+  $("#debtNextDueSub").textContent=next?[next.name,next.creditor].filter(Boolean).join(" · "):"";
+  $("#debtNextAmount").textContent=next?money(debtDueAmount(next)):"";
+  $("#debtNext").onclick=next?()=>goDebt(next.id):null;
+  renderDebtList()
+}
+
+function renderDebtList(){
+  const matches=filteredDebts();
+  const active=[],paid=[];
+  for(const d of matches)(debtEffectiveStatus(d)==="Quitada"?paid:active).push(d);
+  active.sort(debtByDate);
+  const count=matches.length+(matches.length===1?" dívida":" dívidas");
+  const filters=filterLabels($("#debtFilters"));
+  $("#debtsTitle").textContent=active.length?"Em aberto":paid.length?"Quitadas":"Dívidas";
+  $("#debtCount").textContent=count;
+  $("#closeDebtFilters").textContent="Ver "+count;
+  $("#debtApplied").classList.toggle("hidden",!filters.length);
+  $("#debtFilterSummary").textContent=filters.join(" · ");
+  const empty=filters.length?"Nenhuma dívida com estes filtros.":"Nenhuma dívida cadastrada. Use + Nova dívida para começar.";
+  $("#debtsGrid").innerHTML=active.map(debtCard).join("")+
+    (active.length&&paid.length?"<h2>Quitadas</h2>":"")+paid.map(debtCard).join("")||overviewEmpty(empty)
+}
+
+function debtCard(d){
+  const status=debtEffectiveStatus(d),quit=status==="Quitada",progress=debtProgress(d);
+  const name=esc(d.name||d.creditor),total=Number(d.totalInstallments||0);
+  const paid=Math.min(total||Infinity,Number(d.paidInstallments||0)),remaining=total-paid;
+  const last=debtPayments(d.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  const interest=d.interestRate?Number(d.interestRate).toLocaleString("pt-BR")+"% a.m.":"";
+  const due=debtDueLabel(d),amount=debtDueAmount(d);
+  const showStatus=status==="Renegociada"||(status==="Atrasada"&&due!=="Em atraso");
+  return `<article class="overview-panel debt-entry" id="debt-card-${esc(d.id)}" data-debt-id="${esc(d.id)}" tabindex="-1">
+    <header>
+      <h3>${name}</h3>
+      <button class="finance-link" data-debt-action="details" title="Detalhes e ações" aria-controls="debt-extra-${esc(d.id)}" aria-expanded="false" aria-label="Detalhes e ações de ${name}">${overviewIcon("more")}</button>
+    </header>
+    <small>${esc(d.creditor)} · Prioridade ${priorityLabel(d.priority).toLowerCase()}${showStatus?" · "+esc(status):""}</small>
+    <div class="debt-extra hidden" id="debt-extra-${esc(d.id)}">
+      <p>${esc(status)} · Valor original ${money(d.originalAmount)}${interest?" · Juros de "+interest:""}</p>
+      ${d.installmentAmount?`<p>Parcela de ${money(d.installmentAmount)}${remaining>0&&!quit?" · "+remaining+(remaining===1?" restante":" restantes"):""}</p>`:""}
+      ${last?`<p>Último pagamento de ${money(last.amount)} em ${dateBR(last.date)}</p>`:""}
+      ${d.estimatedEndDate?`<p>Previsão de quitação em ${dateBR(d.estimatedEndDate)}</p>`:""}
+      ${d.note?`<p>${esc(d.note)}</p>`:""}
+      <div class="debt-buttons">
+        <button class="finance-link" data-debt-action="edit" aria-haspopup="dialog">Editar dívida</button>
+        <button class="finance-link" data-debt-action="delete">Excluir dívida</button>
+      </div>
+    </div>
+    ${overviewBar(progress)}
+    <div class="overview-pair debt-progress-label">
+      <span>${total?`${paid} de ${total} parcelas pagas`:"Pagamento por saldo"}</span><b>${progress}% pago</b>
+    </div>
+    <div class="debt-due">
+      ${quit?`<b>Quitada</b>`:`<div><b class="${status==="Atrasada"||daysUntil(d.nextDueDate)<0?"late":""}">${due}</b>
+      ${d.nextDueDate?`<small>${dateBR(d.nextDueDate)}</small>`:""}</div>
+      <div><strong>${money(amount)}</strong><small>${amount===Number(d.balance)?"Saldo restante":"Saldo de "+money(d.balance)}</small></div>`}
+    </div>
+    <div class="debt-buttons">
+      ${quit?"":'<button class="btn primary" data-debt-action="pay" aria-haspopup="dialog">Registrar pagamento</button>'}
+      <button class="finance-link" data-debt-action="history" aria-haspopup="dialog">Histórico</button>
+    </div>
+  </article>`
+}
+
+function handleDebtAction(event){
+  const button=event.target.closest("[data-debt-action]");
+  if(!button)return;
+  const id=button.closest("[data-debt-id]").dataset.debtId;
+  switch(button.dataset.debtAction){
+    case "pay":return openDebtPayment(id);
+    case "history":return openDebtHistory(id);
+    case "edit":return editDebt(id);
+    case "delete":return deleteDebt(id);
+    case "details":{
+      const extra=document.getElementById(button.getAttribute("aria-controls"));
+      button.setAttribute("aria-expanded",String(!extra.classList.toggle("hidden")));
+      break
+    }
+  }
 }
 function openDebtPayment(id){
-  const d=state.debts.find(x=>x.id===id);if(!d||debtEffectiveStatus(d)==="Quitada")return;payingDebtId=id;fillAccountSelects();$("#debtPaymentTitle").textContent=`Pagar — ${d.name||d.creditor}`;$("#debtPaymentSub").textContent=`Saldo atual: ${money(d.balance)} • informe qualquer valor até o saldo devedor. Pagamentos parciais são aceitos.`;$("#debtPaymentAmount").value=money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)));$("#debtPaymentDate").value=today();$("#debtPaymentAccount").value=d.accountId||"";$("#debtPaymentNote").value="";openModal("debtPaymentModal")
+  const d=state.debts.find(x=>x.id===id);
+  if(!d||debtEffectiveStatus(d)==="Quitada")return;
+  payingDebtId=id;
+  fillAccountSelects();
+  $("#debtPaymentTitle").textContent=`Pagar — ${d.name||d.creditor}`;
+  $("#debtPaymentSub").textContent=`Você pode pagar até ${money(d.balance)}, inclusive em partes.`;
+  $("#debtPaymentAmount").value=money(debtDueAmount(d));
+  $("#debtPaymentDate").value=today();
+  $("#debtPaymentAccount").value=d.accountId||"";
+  $("#debtPaymentNote").value="";
+  openModal("debtPaymentModal")
 }
 async function saveDebtPayment(e){
   e.preventDefault();const d=state.debts.find(x=>x.id===payingDebtId);if(!d)return;const amount=parseMoney($("#debtPaymentAmount").value),date=$("#debtPaymentDate").value||today();if(amount<=0){toast("Informe o valor pago.","error");return}if(date>today()){toast("Para um pagamento futuro, crie uma saída prevista no Financeiro.","error");return}if(amount>Number(d.balance||0)+0.009){toast("O pagamento não pode ser maior que o saldo devedor.","error");return}
@@ -1640,13 +1764,38 @@ async function saveDebtPayment(e){
   payingDebtId=null;closeModal("debtPaymentModal");renderAll();openFinanceSection("debts")
 }
 function openDebtHistory(id){
-  const d=state.debts.find(x=>x.id===id);if(!d)return;const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date))),realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0),planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
-  $("#debtHistoryTitle").textContent=d.name||d.creditor;$("#debtHistorySub").textContent=`${d.creditor} • ${money(d.balance)} ainda em aberto`;
-  $("#debtHistoryBody").dataset.debtId=id;
-  $("#debtHistoryBody").innerHTML=`<div class="stats-grid debt-history-stats"><div class="stat-card income"><span>Pago no Frontier</span><b>${money(total)}</b><small>${realized.length} pagamento(s)</small></div><div class="stat-card"><span>Previsto</span><b>${money(planned)}</b><small>ainda não baixado</small></div><div class="stat-card expense"><span>Saldo devedor</span><b>${money(d.balance)}</b><small>atual</small></div><div class="stat-card"><span>Progresso</span><b>${debtProgress(d)}%</b><small>${d.totalInstallments?`${d.paidInstallments||0}/${d.totalInstallments} parcelas`:"pagamento por saldo"}</small></div></div><article class="card"><div class="card-head"><div><h3>Pagamentos</h3><p>O histórico é formado pelas movimentações vinculadas a esta dívida.</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${all.length?all.map(f=>`<tr class="${f.status==="planned"?"finance-planned":""}"><td>${dateBR(f.date)}</td><td>${esc(f.description)}${f.note?`<small class="table-sub"> • ${esc(f.note)}</small>`:""}</td><td>${esc(financeAccountLabel(f))}</td><td>${esc(financeStatusLabel(f))}</td><td class="money-out">${money(f.amount)}</td><td><div class="row-actions"><button type="button" class="btn ghost compact" onclick="Frontier.editDebtPaymentFinance('${f.id}')">Editar</button><button type="button" class="btn danger compact" data-delete-payment="${esc(f.id)}" aria-label="Excluir ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Excluir</button></div></td></tr>`).join(""):'<tr><td colspan="6" class="muted">Nenhum pagamento registrado.</td></tr>'}</tbody></table></div></article>`;openModal("debtHistoryModal")
+  const d=state.debts.find(x=>x.id===id);
+  if(!d)return;
+  const all=debtPayments(id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const realized=all.filter(f=>isFinanceRealized(f)),total=realized.reduce((a,f)=>a+Number(f.amount||0),0);
+  const planned=all.filter(f=>f.status==="planned").reduce((a,f)=>a+Number(f.amount||0),0);
+  $("#debtHistoryTitle").textContent=d.name||d.creditor;
+  $("#debtHistorySub").textContent=`${d.creditor} · Histórico da dívida`;
+  const body=$("#debtHistoryBody");
+  body.dataset.debtId=id;
+  body.innerHTML=`<dl>
+    <div><dt>Saldo devedor</dt><dd>${money(d.balance)}</dd></div>
+    <div><dt>Progresso</dt><dd>${debtProgress(d)}%${d.totalInstallments?` <small>· ${d.paidInstallments||0}/${d.totalInstallments} parcelas</small>`:""}</dd></div>
+    <div><dt>Pago no Frontier</dt><dd>${money(total)}</dd></div>
+    <div><dt>Previsto</dt><dd>${money(planned)}</dd></div>
+  </dl>
+  <h3>Pagamentos</h3>
+  <p>${realized.length===1?"1 pagamento registrado":realized.length+" pagamentos registrados"}. Previsões não reduzem o saldo.</p>
+  <ul>${all.map(f=>`<li data-payment-id="${esc(f.id)}">
+    <div class="overview-pair"><b>${dateBR(f.date)} · ${esc(financeStatusLabel(f))}</b><strong>${money(f.amount)}</strong></div>
+    <p>${esc(f.description)} · ${esc(financeAccountLabel(f))}</p>
+    ${f.note?`<p>${esc(f.note)}</p>`:""}
+    <div class="debt-buttons">
+      <button type="button" data-edit-payment="${esc(f.id)}" aria-haspopup="dialog" aria-label="Editar ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Editar</button>
+      <button type="button" data-delete-payment="${esc(f.id)}" aria-label="Excluir ${f.status==="planned"?"previsão":"pagamento"} de ${money(f.amount)} (${dateBR(f.date)})">Excluir</button>
+    </div>
+  </li>`).join("")||"<li>Nenhuma movimentação vinculada.</li>"}</ul>`;
+  openModal("debtHistoryModal")
 }
 function editDebtPaymentFinance(id){closeModal("debtHistoryModal");editFinance(id)}
-async function deleteDebtPayment(event){
+async function handleDebtHistoryAction(event){
+  const edit=event.target.closest("[data-edit-payment]");
+  if(edit)return editDebtPaymentFinance(edit.dataset.editPayment);
   const button=event.target.closest("[data-delete-payment]");
   if(!button)return;
   const body=event.currentTarget,debtId=body.dataset.debtId;
@@ -1654,12 +1803,15 @@ async function deleteDebtPayment(event){
   if(!payment)return;
   const kind=payment.status==="planned"?"a saída prevista":"o pagamento";
   const question=`Excluir ${kind} de ${money(payment.amount)} (${dateBR(payment.date)})?\nA saída também será excluída de Finanças. A dívida será mantida.`;
-  const actions=body.querySelectorAll(".row-actions button");
+  const actions=body.querySelectorAll(".debt-buttons button");
   actions.forEach(action=>action.disabled=true);
   try{
     const removed=await deleteFinance(payment.id,question);
     const sameHistory=body.dataset.debtId===debtId&&!$("#debtHistoryModal").classList.contains("hidden");
-    if(sameHistory&&(removed||!button.isConnected))openDebtHistory(debtId)
+    if(sameHistory&&(removed||!button.isConnected)){
+      openDebtHistory(debtId);
+      $("#debtHistoryModal .close-btn").focus()
+    }
   }finally{
     actions.forEach(action=>action.disabled=false)
   }
@@ -1671,6 +1823,11 @@ async function deleteDebt(id){
   renderAll();openFinanceSection("debts")
 }
 function goDebt(id=""){
+  if(id&&!filteredDebts().some(d=>d.id===id)){
+    for(const field of $$("#debtFilters input,#debtFilters select"))field.value=""
+  }
+  $("#debtFilters").classList.add("hidden");
+  $("#showDebtFilters").setAttribute("aria-expanded","false");
   openPage("finance");
   openFinanceSection("debts");
   const card=id&&document.getElementById(`debt-card-${id}`);

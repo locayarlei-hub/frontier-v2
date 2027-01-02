@@ -1,5 +1,13 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.7 — Dívidas
+
+- Ao abrir Dívidas em Finanças, o cabeçalho oferece **+ Nova dívida**. O saldo devedor, a quantidade de dívidas ativas e a soma das parcelas mensais usam o mesmo cartão de saldo da Visão Geral.
+- A lista mostra as dívidas em aberto por vencimento, seguidas das que não têm data e das quitadas. O cartão reúne as parcelas pagas, o progresso em valor, o vencimento e os atalhos de pagamento e histórico. O botão de três pontos revela os detalhes, a edição e a exclusão.
+- Os filtros de busca, status e prioridade afetam apenas a lista. No computador, o próximo vencimento leva ao cartão correspondente mesmo com um filtro incompatível. No celular, o primeiro cartão já informa o vencimento.
+- O histórico distingue pagamentos registrados de previsões. A edição continua passando por Finanças. O cadastro, o pagamento e o histórico compartilham as cores e fontes dos demais formulários financeiros.
+- Sete [testes do painel de Dívidas](TESTES.md#painel-de-dívidas) complementam os cenários financeiros já existentes.
+
 ## Etapa 6.6 — Finanças
 
 - Finanças passa a usar a navegação, a tipografia e o cartão de saldo da Visão Geral. O disponível aparece primeiro. O botão de visibilidade oculta os saldos do cartão e das contas nesta tela. O extrato e os totais do período continuam visíveis.

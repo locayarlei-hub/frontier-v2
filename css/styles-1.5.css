@@ -407,34 +407,14 @@ body.theme-kuromi .global-search-results,body.theme-kuromi .quick-menu{box-shado
 
 /* FRONTIER 1.4 — Dívidas dentro de Finanças */
 .finance-section-tabs{margin-top:-4px;margin-bottom:16px}.finance-section-tabs button{display:flex;align-items:center;gap:7px}.finance-section-tabs .nav-count{margin-left:2px}
-.debt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.debt-card{border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 90%,transparent),var(--panel));border-radius:16px;padding:17px;box-shadow:0 12px 28px rgba(0,0,0,.14)}
-.debt-card.overdue{border-color:color-mix(in srgb,var(--danger) 55%,var(--line));box-shadow:inset 3px 0 0 var(--danger),0 12px 28px rgba(0,0,0,.14)}.debt-card.paid{opacity:.76}.debt-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.debt-card-head h3{font-family:Georgia,serif;margin:3px 0 4px}.debt-card-head p{margin:0;color:var(--muted);font-size:.8rem}.debt-status{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;border:1px solid var(--line);font-size:.7rem;font-weight:900;white-space:nowrap}.debt-status.overdue{color:#ffb4ab;background:rgba(216,118,103,.12)}.debt-status.paid{color:var(--income);background:rgba(132,182,148,.12)}
-.debt-progress{height:8px;border-radius:999px;background:var(--panel3);overflow:hidden;margin:15px 0 7px}.debt-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--copper),var(--teal))}.debt-progress-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.72rem}.debt-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.debt-metric{border:1px solid var(--line);background:rgba(255,255,255,.025);padding:9px;border-radius:10px}.debt-metric small,.debt-metric b{display:block}.debt-metric small{color:var(--muted);font-size:.66rem;margin-bottom:3px}.debt-metric b{font-size:.86rem}.debt-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.debt-priority{font-size:.7rem;font-weight:900}.debt-priority.high{color:var(--danger)}.debt-priority.medium{color:var(--warn)}.debt-priority.low{color:var(--income)}
-@media(max-width:900px){.debt-grid{grid-template-columns:1fr}.debt-metrics{grid-template-columns:1fr 1fr 1fr}}
-@media(max-width:560px){.debt-metrics{grid-template-columns:1fr}.debt-actions .btn{flex:1}.finance-section-tabs{overflow-x:auto;flex-wrap:nowrap}}
-
 /* FRONTIER 1.5 — Financeiro inteligente */
 .finance-stats{grid-template-columns:repeat(5,minmax(0,1fr))}.stat-card.available b{color:var(--text)}
 .reserve-overview{margin-bottom:15px}.reserve-goals-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.reserve-goal-card{border:1px solid var(--line);background:rgba(255,255,255,.025);padding:12px;border-radius:12px}.reserve-goal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px}.reserve-goal-head b,.reserve-goal-head small{display:block}.reserve-goal-head small,.reserve-goal-card>small{color:var(--muted);font-size:.7rem}.reserve-goal-head strong{font-family:Georgia,serif;font-size:1.05rem;white-space:nowrap}.reserve-goal-card .progress{margin:8px 0 5px}
-.finance-dynamic-hint{border:1px dashed var(--line);background:rgba(199,137,91,.05);border-radius:11px;padding:10px 12px;color:var(--muted);font-size:.76rem;line-height:1.5}.finance-planned{opacity:.68}.finance-planned:hover{opacity:.92}.money-transfer{color:var(--teal);font-weight:800}.table-sub{display:block;color:var(--muted);font-size:.66rem;margin-top:3px}.debt-last-payment{margin:10px 0 0;color:var(--muted);font-size:.76rem}.debt-last-payment b{color:var(--text)}.debt-history-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.finance-dynamic-hint{border:1px dashed var(--line);background:rgba(199,137,91,.05);border-radius:11px;padding:10px 12px;color:var(--muted);font-size:.76rem;line-height:1.5}.finance-planned{opacity:.68}.finance-planned:hover{opacity:.92}.money-transfer{color:var(--teal);font-weight:800}.table-sub{display:block;color:var(--muted);font-size:.66rem;margin-top:3px}
 .account-card small{display:block;margin-top:5px;color:var(--muted);font-size:.68rem;line-height:1.35}
 @media(max-width:1180px){.finance-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.reserve-goals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.finance-stats{grid-template-columns:1fr 1fr}.reserve-goals-grid{grid-template-columns:1fr}.debt-history-stats{grid-template-columns:1fr 1fr}}
-@media(max-width:460px){.finance-stats,.debt-history-stats{grid-template-columns:1fr}}
-
-/* Mantenha as ações de cada pagamento visíveis em telas estreitas. */
-body.theme-barbie #debtHistoryBody .btn.danger{color:#922642}
-@media(max-width:760px){
-  #debtHistoryBody table,#debtHistoryBody tbody{display:block}
-  #debtHistoryBody thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #debtHistoryBody tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
-  #debtHistoryBody td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
-  #debtHistoryBody td:nth-child(2),#debtHistoryBody td:last-child{grid-column:1/-1}
-  #debtHistoryBody td.money-out{grid-area:1/2;text-align:right}
-  #debtHistoryBody td:nth-child(4){text-align:right}
-  #debtHistoryBody .row-actions{gap:10px;margin-top:4px}
-  #debtHistoryBody .row-actions .btn{flex:1;min-height:44px;font-size:.85rem}
-}
+@media(max-width:760px){.finance-stats{grid-template-columns:1fr 1fr}.reserve-goals-grid{grid-template-columns:1fr}}
+@media(max-width:460px){.finance-stats{grid-template-columns:1fr}}
 
 /* Agenda: os títulos completos ficam na lista do dia, sem alargar a semana. */
 .calendar-layout > .card{min-width:0;overflow-wrap:anywhere}

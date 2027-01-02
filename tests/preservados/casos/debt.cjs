@@ -53,6 +53,6 @@ module.exports = async function ({
   assert.deepEqual([d.status, d.paidInstallments, d.balance], ['Quitada', 5, 0]);
   await assertTotals(['R$ 2.500,00', 'R$ 800,00', 'R$ 1.700,00', 'R$ 500,00']);
   await run('openDebtHistory', id);
-  assert.equal(await p.locator('#debtHistoryBody tbody tr').count(), 1);
+  assert.equal(await p.locator('#debtHistoryBody [data-payment-id]').count(), 1);
   log('Histórico da dívida preservado (5/5), R$ 500 contabilizados uma vez, R$ 800 reservados');
 };

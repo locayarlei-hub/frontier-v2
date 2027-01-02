@@ -85,6 +85,7 @@
   <symbol id="i-alerts" viewBox="0 0 24 24"><path d="M5 11q0-7 7-7t7 7q0 4 3 6H2q3-2 3-6Zm4 9q3 3 6 0M12 4V2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M2 6h4m4 0h12M2 12h12m4 0h4M2 18h6m4 0h10M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm8 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/></symbol>
   <symbol id="i-habits" viewBox="0 0 24 24"><path d="m8 11 4 4 9-11m0 8a9 9 0 1 1-6-8.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
   <symbol id="i-debt" viewBox="0 0 24 24"><path d="M2 5h20v14H2ZM2 10h20M6 15h5"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></symbol>
@@ -271,7 +272,8 @@
     <section id="finance" class="page">
       <header class="page-head">
         <h1>Finanças</h1>
-        <button class="btn primary" aria-haspopup="dialog" onclick="Frontier.openFinanceModal()">+ Movimentação</button>
+        <button id="newMovement" class="btn primary" aria-haspopup="dialog" onclick="Frontier.openFinanceModal()">+ Movimentação</button>
+        <button id="newDebt" class="btn primary hidden" aria-haspopup="dialog" data-open-debt>+ Nova dívida</button>
       </header>
       <div class="tabs finance-section-tabs" id="financeSectionTabs" role="group" aria-label="Seção de Finanças">
         <button class="active" data-finance-section="movements" aria-controls="financeMovementsPanel">Movimentações</button>
@@ -364,9 +366,47 @@
         </article>
       </div>
       <div id="financeDebtsPanel" class="hidden">
-        <div class="stats-grid debt-stats"><div class="stat-card expense"><span>Saldo devedor</span><b id="debtOutstanding">R$ 0</b><small>total ainda em aberto</small></div><div class="stat-card"><span>Compromisso mensal</span><b id="debtMonthly">R$ 0</b><small>parcelas das dívidas ativas</small></div><div class="stat-card"><span>Dívidas ativas</span><b id="debtActive">0</b><small id="debtActiveSub">nenhuma atrasada</small></div><div class="stat-card"><span>Próximo vencimento</span><b id="debtNextDue">—</b><small id="debtNextDueSub">sem vencimentos</small></div></div>
-        <div class="toolbar"><input id="debtSearch" aria-label="Buscar dívida" placeholder="Buscar dívida ou credor..."><select id="debtStatusFilter" aria-label="Status da dívida"><option value="">Todos os status</option><option>Em dia</option><option>Atrasada</option><option>Renegociada</option><option>Quitada</option></select><select id="debtPriorityFilter" aria-label="Prioridade da dívida"><option value="">Todas as prioridades</option><option value="high">Alta</option><option value="medium">Média</option><option value="low">Baixa</option></select><button class="btn primary" type="button" data-open-debt>+ Nova dívida</button></div>
-        <div id="debtsGrid" class="debt-grid"></div>
+        <div class="finance-layout">
+          <article class="overview-balance debt-balance">
+            <svg class="contours" viewBox="0 0 240 160" fill="none" aria-hidden="true"><use href="#balance-lines"/></svg>
+            <header><h2>Saldo devedor</h2></header>
+            <strong id="debtOutstanding"></strong>
+            <p id="debtBalanceSub"><span class="debt-active-label"><b id="debtActive"></b> <span id="debtActiveUnit"></span></span><span><b id="debtMonthly"></b> por mês</span></p>
+            <p id="debtActiveSub" class="hidden"></p>
+          </article>
+          <section class="finance-ledger" aria-labelledby="debtsTitle">
+            <header class="finance-heading">
+              <h2 id="debtsTitle">Em aberto</h2>
+              <button id="showDebtFilters" class="finance-link" aria-expanded="false" aria-controls="debtFilters">Filtros<svg class="overview-icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+            </header>
+            <div class="overview-panel hidden" id="debtFilters">
+              <div class="debt-toolbar">
+                <label>Buscar<input id="debtSearch" type="search" name="debtSearch" autocomplete="off" placeholder="Dívida, credor ou observação…"></label>
+                <label>Status<select id="debtStatusFilter" name="debtStatusFilter"><option value="">Todos os status</option><option>Em dia</option><option>Atrasada</option><option>Renegociada</option><option>Quitada</option></select></label>
+                <label>Prioridade<select id="debtPriorityFilter" name="debtPriorityFilter"><option value="">Todas as prioridades</option><option value="high">Alta</option><option value="medium">Média</option><option value="low">Baixa</option></select></label>
+              </div>
+              <div class="finance-filter-actions">
+                <button id="clearDebtFilters" class="finance-link">Limpar filtros</button>
+                <button id="closeDebtFilters" class="btn primary">Ver dívidas</button>
+              </div>
+            </div>
+            <div id="debtApplied" class="hidden">
+              <span id="debtFilterSummary"></span>
+              <button id="removeDebtFilters" class="finance-link" aria-label="Limpar filtros de dívidas">Limpar</button>
+            </div>
+            <p id="debtCount" role="status" class="sr-only"></p>
+            <div id="debtsGrid"></div>
+          </section>
+          <section class="debt-next">
+            <h2 id="debtNextTitle">Próximo vencimento</h2>
+            <button id="debtNext" class="hidden">
+              <span class="debt-calendar"><svg class="overview-icon" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+              <span><b id="debtNextDue"></b><small id="debtNextDueSub"></small></span>
+              <strong id="debtNextAmount"></strong>
+            </button>
+            <p id="debtNoDate" class="overview-empty">Sem vencimentos agendados.</p>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -486,11 +526,42 @@
 
 <dialog id="accountModal" class="modal hidden" aria-labelledby="accountModalTitle"><div class="modal-card"><div class="modal-head"><div><h2 id="accountModalTitle">Nova conta</h2></div><button class="close-btn" type="button" aria-label="Fechar" data-close="accountModal">✕</button></div><form id="accountForm" class="form-grid"><label>Nome<input id="aName" required placeholder="Ex.: Conta principal"></label><label>Tipo<select id="aType"><option>Conta bancária</option><option>Dinheiro</option><option>Carteira digital</option><option>Cartão</option><option>Investimento</option></select></label><label>Saldo inicial<input id="aInitial" type="text" inputmode="decimal" data-currency value="R$ 0,00"></label><label>Cor<input id="aColor" type="color" value="#a65f3d"></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="accountModal">Cancelar</button><button class="btn primary">Criar conta</button></div></form></div></dialog>
 
-<dialog id="debtModal" class="modal hidden" aria-labelledby="debtModalTitle"><div class="modal-card xl"><div class="modal-head"><div><span class="section-kicker">DEBT CONTROL</span><h2 id="debtModalTitle">Nova dívida</h2><p>Cadastre o saldo devedor e acompanhe os pagamentos.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtModal">✕</button></div><form id="debtForm" class="form-grid"><label>Credor / instituição<input id="debtCreditor" required placeholder="Ex.: C6 Bank"></label><label>Descrição<input id="debtName" required placeholder="Ex.: Empréstimo pessoal"></label><label>Valor original<input id="debtOriginal" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label><label>Saldo devedor atual<input id="debtBalance" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label><label>Total de parcelas<input id="debtInstallments" type="number" min="0" max="600" value="0"></label><label>Parcelas já pagas<input id="debtPaidInstallments" type="number" min="0" max="600" value="0"></label><label>Valor da parcela<input id="debtInstallmentAmount" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"></label><label>Próximo vencimento<input id="debtNextDate" type="date"></label><label>Juros (% a.m., opcional)<input id="debtInterest" type="number" min="0" step="0.01"></label><label>Conta usada no pagamento<select id="debtAccount"><option value="">Sem conta específica</option></select></label><label>Status<select id="debtStatus"><option>Em dia</option><option>Atrasada</option><option>Renegociada</option><option>Quitada</option></select></label><label>Prioridade<select id="debtPriority"><option value="high">Alta</option><option value="medium" selected>Média</option><option value="low">Baixa</option></select></label><label>Previsão de quitação<input id="debtEndDate" type="date"></label><label class="full">Observações<textarea id="debtNote" placeholder="Acordo, condições, telefone, observações..."></textarea></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="debtModal">Cancelar</button><button class="btn primary" id="debtSubmitBtn" type="submit">Salvar dívida</button></div></form></div></dialog>
+<dialog id="debtModal" class="modal hidden" aria-labelledby="debtModalTitle"><div class="modal-card xl">
+  <div class="modal-head"><div><h2 id="debtModalTitle">Nova dívida</h2><p>Cadastre o saldo devedor e acompanhe os pagamentos.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtModal">✕</button></div>
+  <form id="debtForm" class="form-grid" autocomplete="off">
+    <label>Credor / instituição<input id="debtCreditor" name="debtCreditor" required placeholder="Loja Central…"></label>
+    <label>Descrição<input id="debtName" name="debtName" required placeholder="Empréstimo pessoal…"></label>
+    <label>Valor original<input id="debtOriginal" name="debtOriginal" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label>
+    <label>Saldo devedor atual<input id="debtBalance" name="debtBalance" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label>
+    <label>Total de parcelas<input id="debtInstallments" name="debtInstallments" type="number" min="0" max="600" value="0"></label>
+    <label>Parcelas já pagas<input id="debtPaidInstallments" name="debtPaidInstallments" type="number" min="0" max="600" value="0"></label>
+    <label>Valor da parcela<input id="debtInstallmentAmount" name="debtInstallmentAmount" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"></label>
+    <label>Próximo vencimento<input id="debtNextDate" name="debtNextDate" type="date"></label>
+    <label>Juros (% a.m., opcional)<input id="debtInterest" name="debtInterest" type="number" min="0" step="0.01"></label>
+    <label>Conta usada no pagamento<select id="debtAccount" name="debtAccount"><option value="">Sem conta específica</option></select></label>
+    <label>Status<select id="debtStatus" name="debtStatus"><option>Em dia</option><option>Atrasada</option><option>Renegociada</option><option>Quitada</option></select></label>
+    <label>Prioridade<select id="debtPriority" name="debtPriority"><option value="high">Alta</option><option value="medium" selected>Média</option><option value="low">Baixa</option></select></label>
+    <label>Previsão de quitação<input id="debtEndDate" name="debtEndDate" type="date"></label>
+    <label class="full">Observações<textarea id="debtNote" name="debtNote" placeholder="Acordo, condições, telefone, observações…"></textarea></label>
+    <div class="full modal-actions"><button type="button" class="btn ghost" data-close="debtModal">Cancelar</button><button class="btn primary" id="debtSubmitBtn" type="submit">Salvar dívida</button></div>
+  </form></div>
+</dialog>
 
-<dialog id="debtPaymentModal" class="modal hidden" aria-labelledby="debtPaymentTitle"><div class="modal-card"><div class="modal-head"><div><span class="section-kicker">PAYMENT</span><h2 id="debtPaymentTitle">Pagar parcela</h2><p id="debtPaymentSub"></p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtPaymentModal">✕</button></div><form id="debtPaymentForm" class="form-grid"><label>Valor pago<input id="debtPaymentAmount" type="text" inputmode="decimal" data-currency required></label><label>Data do pagamento<input id="debtPaymentDate" type="date" required></label><label>Conta<select id="debtPaymentAccount"><option value="">Sem conta específica</option></select></label><label>Categoria<input value="Dívidas" disabled></label><label class="full">Observação<textarea id="debtPaymentNote" placeholder="Opcional"></textarea></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="debtPaymentModal">Cancelar</button><button class="btn primary" type="submit">Confirmar pagamento</button></div></form></div></dialog>
+<dialog id="debtPaymentModal" class="modal hidden" aria-labelledby="debtPaymentTitle"><div class="modal-card">
+  <div class="modal-head"><div><h2 id="debtPaymentTitle">Pagar parcela</h2><p id="debtPaymentSub"></p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtPaymentModal">✕</button></div>
+  <form id="debtPaymentForm" class="form-grid" autocomplete="off">
+    <label>Valor pago<input id="debtPaymentAmount" name="debtPaymentAmount" type="text" inputmode="decimal" data-currency required></label>
+    <label>Data do pagamento<input id="debtPaymentDate" name="debtPaymentDate" type="date" required></label>
+    <label>Conta<select id="debtPaymentAccount" name="debtPaymentAccount"><option value="">Sem conta específica</option></select></label>
+    <label>Categoria<input value="Dívidas" disabled></label>
+    <label class="full">Observação<textarea id="debtPaymentNote" name="debtPaymentNote" placeholder="Identificação da parcela…"></textarea></label>
+    <div class="full modal-actions"><button type="button" class="btn ghost" data-close="debtPaymentModal">Cancelar</button><button class="btn primary" type="submit">Confirmar pagamento</button></div>
+  </form></div>
+</dialog>
 
-<dialog id="debtHistoryModal" class="modal hidden" aria-labelledby="debtHistoryTitle"><div class="modal-card xl"><div class="modal-head"><div><span class="section-kicker">PAYMENT HISTORY</span><h2 id="debtHistoryTitle">Histórico da dívida</h2><p id="debtHistorySub"></p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtHistoryModal">✕</button></div><div id="debtHistoryBody"></div></div></dialog>
+<dialog id="debtHistoryModal" class="modal hidden" aria-labelledby="debtHistoryTitle"><div class="modal-card xl">
+  <div class="modal-head"><div><h2 id="debtHistoryTitle">Histórico da dívida</h2><p id="debtHistorySub"></p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtHistoryModal">✕</button></div><div id="debtHistoryBody"></div></div>
+</dialog>
 
 <dialog id="calendarModal" class="modal hidden" aria-labelledby="calendarModalTitle"><div class="modal-card"><div class="modal-head"><div><span class="section-kicker">NEW DATE</span><h2 id="calendarModalTitle">Novo compromisso</h2></div><button class="close-btn" type="button" aria-label="Fechar" data-close="calendarModal">✕</button></div><form id="calendarForm" class="form-grid"><label class="full">Título<input id="calTitle" required></label><label>Data<input id="calDate" type="date" required></label><label>Tipo<select id="calType"><option>Compromisso</option><option>Lembrete</option><option>Saúde</option><option>Viagem</option><option>Financeiro</option><option>Outro</option></select></label><label class="full">Observação<textarea id="calNote"></textarea></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="calendarModal">Cancelar</button><button class="btn primary" id="calendarSubmitBtn">Salvar</button></div></form></div></dialog>
 
