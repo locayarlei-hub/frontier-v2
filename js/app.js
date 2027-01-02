@@ -456,7 +456,7 @@ function overviewIcon(name){
 function bindDashboard(){
   const toggle=$("#toggleBalance");
   toggle.onclick=()=>{
-    const hidden=$("#overviewAmounts").classList.toggle("hidden");
+    const hidden=$("#overviewAmounts").classList.toggle("concealed");
     $("#balanceHidden").classList.toggle("hidden",!hidden);
     toggle.title=hidden?"Mostrar saldo":"Ocultar saldo";
     toggle.setAttribute("aria-label",toggle.title);

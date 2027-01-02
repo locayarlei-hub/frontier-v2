@@ -117,7 +117,7 @@
 #dashboard .overview-average,#dashboard .overview-empty{padding:16px 0;font-size:.925rem;color:var(--secondary)}
 .overview-average b{color:var(--ink)}
 
-#dashboard .overview-balance{container-type:inline-size;border-radius:16px;background:var(--tint);position:relative;padding:18px calc(var(--inset) + 2px) 25px;isolation:isolate}
+#dashboard .overview-balance{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size;border-radius:16px;background:var(--tint);position:relative;padding:18px calc(var(--inset) + 2px) 25px;isolation:isolate}
 .contours{position:absolute;bottom:0;right:0;width:48%;max-height:98%;stroke:var(--accent);mask-image:linear-gradient(105deg,transparent 10%,black);opacity:.19;z-index:-1;pointer-events:none;border-radius:0 0 16px}
 #dashboard .overview-balance header{gap:0;margin-bottom:2px;color:var(--accent)}
 #dashboard .overview-balance h2{font:700 1rem var(--body);letter-spacing:0;color:inherit}
@@ -125,11 +125,15 @@
 #dashboard #toggleBalance{justify-content:center;width:44px;min-height:44px}
 #dashboard #toggleBalance svg{width:20px;height:20px}
 #dashboard #toggleBalance:hover{background:var(--sheet)}
+#dashboard #toggleBalance:focus-visible{outline-offset:-5px}
+/* Mantenha a mesma altura, inclusive com valores que ocupam mais de uma linha. */
+#overviewAmounts,#balanceHidden{grid-area:2/1}
+#overviewAmounts.concealed{visibility:hidden}
 #dashboard #dashAvailable,#dashboard #balanceHidden{display:block;font-size:clamp(2rem,2.9vw,2.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.23}
 #dashboard #dashBalanceSub{margin-top:10px;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.90625rem}
 #dashBalanceSub b{font-weight:400}
 #dashBalanceSub span+span::before{content:"·";margin-right:10px}
-#dashboard #balanceHidden{padding-bottom:30px;font-size:1.5rem}
+#dashboard #balanceHidden{font-size:1.5rem;align-self:center}
 #dashboard #dashboardReviewMonth{border:0;padding:17px 0 0;font-weight:700}
 #dashboard #dashboardReview{border:0;padding:14px 0 20px}
 .overview-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:14px}
@@ -184,8 +188,7 @@
   #dashboard #dashAvailable{font-size:1.9375rem}
   #dashboard #dashBalanceSub{font-size:.84375rem;gap:2px 7px;margin-top:6px}
   #dashBalanceSub span+span::before{margin-right:7px}
-  #dashboard #balanceHidden{padding-bottom:23px}
-  #dashboard .overview-panel,#dashboard .overview-balance{container-type:inline-size;border-radius:13px}
+  #dashboard .overview-panel,#dashboard .overview-balance{border-radius:13px}
 }
 @media(max-width:359px){
   #appShell:has(#dashboard.active) .main{padding-inline:12px}

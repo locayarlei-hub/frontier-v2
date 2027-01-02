@@ -60,7 +60,7 @@ Em `npm run test:banco`, o PostgreSQL executa o [comando do agendador](supabase/
 
 Execute `node --test tests/visao-geral.test.mjs tests/modulos.test.mjs tests/pwa.test.mjs` com dados fictícios.
 
-- Confira o exemplo com saldo inicial de R$ 100, entradas de R$ 4.000, saídas de R$ 1.250 e reserva de R$ 650. O total é R$ 2.850, o disponível é R$ 2.200 e o resultado do mês é R$ 2.750. A previsão de R$ 120 só aparece em Em breve. Ocultar e mostrar o saldo do cartão não altera o extrato.
+- Confira o exemplo com saldo inicial de R$ 100, entradas de R$ 4.000, saídas de R$ 1.250 e reserva de R$ 650. O total é R$ 2.850, o disponível é R$ 2.200 e o resultado do mês é R$ 2.750. A previsão de R$ 120 só aparece em Em breve. Ocultar e mostrar o saldo do cartão preserva o extrato e a posição dos outros elementos. O foco do teclado deve ficar dentro do botão.
 - Pelo teclado, abra o projeto, volte com Esc, selecione um compromisso no mês seguinte e abra a parcela do dia mesmo com um filtro incompatível em Dívidas. Confira o foco ao marcar e desmarcar um hábito em uma lista com doze itens.
 - Em Texas escuro, Texas claro, Barbie e Kuromi, confira quatro itens inteiros na área inicial de 390 × 844 px e o saldo ao lado de Hoje em 1440 × 900 px. Confira também 768 px, a entrada sem cadastros, uma conta com apenas saldo inicial, valores negativos e um título longo com texto ampliado em 320 px.
 - Na demonstração sem servidor e sem rede, confira o carregamento das três fontes WOFF2. Em aparelho físico, verifique o teclado virtual, o leitor de tela e a barra inferior ao rolar entre os módulos.

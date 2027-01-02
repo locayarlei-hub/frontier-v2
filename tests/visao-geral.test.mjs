@@ -89,9 +89,20 @@ test('Visão Geral · disponível, total, reservas, previsões e fluxo têm base
       .evaluateAll((barras) => barras.map((el) => el.style.width)),
     ['100%', '31.25%'],
   );
+  const cartao = p.locator('.overview-balance');
+  const tamanho = await cartao.boundingBox();
   await p.getByRole('button', { name: 'Ocultar saldo' }).press('Enter');
   assert.equal(await p.isVisible('#overviewAmounts'), false);
   assert.ok(await p.isVisible('#balanceHidden'));
+  assert.deepEqual(await cartao.boundingBox(), tamanho);
+  const foco = await p.locator('#toggleBalance:focus-visible').evaluate((el) => {
+    const estilo = globalThis.getComputedStyle(el);
+    return (
+      estilo.outlineStyle !== 'none' &&
+      parseFloat(estilo.outlineOffset) + parseFloat(estilo.outlineWidth) <= 0
+    );
+  });
+  assert.ok(foco, 'O foco deve ficar dentro do botão, sem cobrir o título.');
   await p.getByRole('button', { name: 'Mostrar saldo' }).press('Space');
   assert.ok(await p.isVisible('#overviewAmounts'));
   await recarregar(p);
