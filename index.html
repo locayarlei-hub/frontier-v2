@@ -13,6 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/styles-1.5.css?v=1.5.4">
+  <link rel="stylesheet" href="css/visao-geral.css?v=1.5.4">
 </head>
 <body>
 <section id="authScreen" class="auth-screen">
@@ -57,26 +58,47 @@
   </div>
 </section>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-compass" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 0l2.2 9.8L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-2.2ZM5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></symbol>
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24"><path d="M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0"/></symbol>
+  <symbol id="i-studies" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></symbol>
+  <symbol id="i-vehicles" viewBox="0 0 24 24"><path d="M4 10 6 4h12l2 6M4 10h16l2 3v5H2v-5ZM4 18v2m16-2v2M6 14h2m8 0h2"/></symbol>
+  <symbol id="i-books" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="i-finance" viewBox="0 0 24 24"><path d="M20 8H5a2 2 0 0 1 0-4h14v4M3 6v12a2 2 0 0 0 2 2h16V8m0 4h-5a2 2 0 0 0 0 4h5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M3 6h18v15H3zM7 3v5m10-5v5M3 11h18m-14 4h1m4 0h1m4 0h.1M7 18h1m4 0h1"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M4 3h16v12l-6 6H4zm10 18v-6h6M8 8h8m-8 4h4"/></symbol>
+  <symbol id="i-pets" viewBox="0 0 24 24"><path d="M5 17q0-2 4-5 3-3 6 0 4 3 4 5 0 4-4 3-3-1-6 0-4 1-4-3ZM6 10a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0Zm5-5a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0Zm6 0a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0Zm5 5a2 2.5 0 1 1-4 0 2 2.5 0 1 1 4 0Z"/></symbol>
+  <symbol id="i-alerts" viewBox="0 0 24 24"><path d="M5 11q0-7 7-7t7 7q0 4 3 6H2q3-2 3-6Zm4 9q3 3 6 0M12 4V2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M2 6h4m4 0h12M2 12h12m4 0h4M2 18h6m4 0h10M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm8 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm-6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/></symbol>
+  <symbol id="i-habits" viewBox="0 0 24 24"><path d="m8 11 4 4 9-11m0 8a9 9 0 1 1-6-8.5"/></symbol>
+  <symbol id="i-debt" viewBox="0 0 24 24"><path d="M2 5h20v14H2ZM2 10h20M6 15h5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></symbol>
+  <symbol id="i-hidden" viewBox="0 0 24 24"><path d="M2 2l20 20M3 10l-1 2q6 9 13 7M8 6q8-3 14 6l-3 4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2"/></symbol>
+</svg>
 <div id="appShell" class="app hidden">
   <a class="skip-link" href="#main">Ir para o conteúdo</a>
   <a class="skip-link skip-mobile" href="#mobileNav">Ir para a navegação</a>
   <aside class="sidebar">
     <a class="brand" href="#dashboard" data-page-link="dashboard">
-      <span class="brand-badge">★</span>
+      <span class="brand-badge" aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-compass"/></svg>★</span>
       <span><b>FRONTIER</b><small>Build your own path</small></span>
     </a>
     <nav class="nav" aria-label="Principal">
-      <button class="active" data-page="dashboard"><span aria-hidden="true">🏠</span> Visão Geral</button>
-      <button data-page="projects"><span aria-hidden="true">🧭</span> Projetos</button>
-      <button data-page="studies"><span aria-hidden="true">🎓</span> Estudos</button>
-      <button data-page="vehicles"><span aria-hidden="true">🚘</span> Veículos</button>
-      <button data-page="books"><span aria-hidden="true">📚</span> Livros</button>
-      <button data-page="finance"><span aria-hidden="true">💵</span> Finanças</button>
-      <button data-page="calendar"><span aria-hidden="true">📅</span> Agenda</button>
-      <button data-page="notes"><span aria-hidden="true">📝</span> Notas</button>
-      <button data-page="pets"><span aria-hidden="true">🐾</span> Animais</button>
-      <button data-page="alerts"><span aria-hidden="true">🔔</span> Notificações <span id="alertCountBadge" class="nav-count hidden">0</span></button>
-      <button data-page="settings"><span aria-hidden="true">⚙️</span> Configurações</button>
+      <button class="active" data-page="dashboard"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-dashboard"/></svg>🏠</span> Visão Geral</button>
+      <button data-page="projects"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-projects"/></svg>🧭</span> Projetos</button>
+      <button data-page="studies"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-studies"/></svg>🎓</span> Estudos</button>
+      <button data-page="vehicles"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-vehicles"/></svg>🚘</span> Veículos</button>
+      <button data-page="books"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-books"/></svg>📚</span> Livros</button>
+      <button data-page="finance"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-finance"/></svg>💵</span> Finanças</button>
+      <button data-page="calendar"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-calendar"/></svg>📅</span> Agenda</button>
+      <button data-page="notes"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-notes"/></svg>📝</span> Notas</button>
+      <button data-page="pets"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-pets"/></svg>🐾</span> Animais</button>
+      <button data-page="alerts"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-alerts"/></svg>🔔</span> Notificações <span id="alertCountBadge" class="nav-count hidden">0</span></button>
+      <button data-page="settings"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-settings"/></svg>⚙️</span> Configurações</button>
     </nav>
     <div class="sidebar-bottom">
       <div class="user-mini"><div class="avatar" id="userAvatar">F</div><div><b id="sideUserName">Usuário</b><small id="sideUserEmail"></small></div></div>
@@ -86,43 +108,120 @@
 
   <main id="main" class="main" tabindex="-1">
     <header class="global-header">
-      <div class="global-search-wrap"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" aria-controls="globalSearchResults" autocomplete="off" aria-label="Buscar em todo o Frontier" placeholder="Buscar no Frontier…"></div>
+      <div class="global-search-wrap"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-search"/></svg>⌕</span><input id="globalSearch" type="search" aria-controls="globalSearchResults" autocomplete="off" aria-label="Buscar em todo o Frontier" placeholder="Buscar no Frontier…"></div>
       <div id="searchStatus" class="sr-only" role="status"></div>
       <div id="globalSearchResults" role="region" aria-label="Resultados da busca" class="global-search-results hidden"></div>
       <div class="header-actions"><button id="quickAddBtn" aria-controls="quickAddMenu" aria-expanded="false" class="btn primary">+ Adicionar</button></div>
     </header>
 
     <section id="dashboard" class="page active">
-      <div class="page-head">
-        <div><span class="section-kicker">BASE CAMP</span><h1>Visão Geral</h1><p>Projetos, dinheiro, estudos, livros, agenda, notas e animais — tudo no mesmo mapa.</p></div>
-        <span id="currentDateLabel" class="date-chip"></span>
-      </div>
-      <div id="dashboardEmpty" class="empty-hero hidden">
-        <div class="empty-icon">★</div><h2>Seu caminho começa aqui.</h2>
-        <p>Crie um projeto, registre uma movimentação, faça uma nota ou cadastre um animal. O Frontier cresce conforme você usa.</p>
-        <div><button class="btn primary" onclick="Frontier.openProjectWizard()">Criar projeto</button> <button class="btn secondary" onclick="Frontier.openFinanceModal()">Registrar movimentação</button></div>
+      <header class="overview-title">
+        <h1>Visão Geral</h1>
+        <p id="currentDateLabel"></p>
+      </header>
+      <div id="dashboardEmpty" class="hidden">
+        <svg class="overview-icon" aria-hidden="true"><use href="#i-compass"/></svg>
+        <h2>Por onde quer começar?</h2>
+        <p>Seu saldo, os compromissos de hoje e o avanço dos projetos vão aparecer aqui.</p>
+        <div>
+          <button class="btn primary" onclick="Frontier.openProjectWizard()">Criar projeto</button>
+          <button class="btn secondary" onclick="Frontier.openFinanceModal()">Registrar movimentação</button>
+          <button class="btn ghost" data-page-link="calendar">Abrir agenda</button>
+        </div>
       </div>
       <div id="dashboardContent">
-        <div class="stats-grid">
-          <div class="stat-card"><span>Projetos ativos</span><b id="dashProjectCount">0</b><small id="dashProjectSub">0 em andamento</small></div>
-          <div class="stat-card"><span>Progresso médio</span><b id="dashProgress">0%</b><small>dos seus projetos</small></div>
-          <div class="stat-card"><span>Saldo geral</span><b id="dashBalance">R$ 0</b><small id="dashBalanceSub">entradas − saídas</small></div>
-          <div class="stat-card"><span>Animais</span><b id="dashPetCount">0</b><small id="dashPetSub">0 cuidados próximos</small></div>
+        <div class="overview-lead">
+          <div class="overview-plan">
+            <article class="overview-today">
+              <header><h2>Hoje</h2><span id="todaySummaryBadge" role="status"></span></header>
+              <div id="dashboardToday" class="overview-panel"></div>
+            </article>
+            <article class="overview-projects">
+              <header>
+                <h2><button data-page-link="projects">Projetos<svg class="overview-icon" aria-hidden="true"><use href="#i-next"/></svg></button></h2>
+                <span id="dashProjectSub"><span id="dashProjectCount">0</span> em andamento</span>
+              </header>
+              <div class="overview-panel">
+                <div id="dashProjectChart"></div>
+                <p class="overview-average">Progresso médio de todos os projetos <b id="dashProgress"></b></p>
+              </div>
+            </article>
+          </div>
+          <div class="overview-outlook">
+            <article class="overview-balance">
+              <svg class="contours" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+                <defs><path id="contour" d="M-12 190C53 27 151 190 216 42Q234 2 267 -17"/></defs>
+                <use href="#contour"/><use href="#contour" x="5" y="5"/><use href="#contour" x="10" y="10"/>
+                <use href="#contour" x="15" y="15"/><use href="#contour" x="20" y="20"/><use href="#contour" x="25" y="25"/>
+                <use href="#contour" x="30" y="30"/><use href="#contour" x="35" y="35"/><use href="#contour" x="40" y="40"/>
+                <use href="#contour" x="45" y="45"/><use href="#contour" x="50" y="50"/><use href="#contour" x="55" y="55"/>
+              </svg>
+              <header>
+                <h2>Disponível</h2>
+                <button id="toggleBalance" aria-controls="overviewAmounts" aria-label="Ocultar saldo" title="Ocultar saldo">
+                  <svg class="overview-icon" aria-hidden="true"><use href="#i-eye"/></svg>
+                </button>
+                <button data-page-link="finance">Finanças<svg class="overview-icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              </header>
+              <div id="overviewAmounts">
+                <strong id="dashAvailable"></strong>
+                <p id="dashBalanceSub"><span>Total de <b id="dashBalance"></b></span> <span><b id="dashReserved"></b> em reservas</span></p>
+              </div>
+              <p id="balanceHidden" class="hidden">Saldo oculto</p>
+            </article>
+            <article class="overview-next">
+              <header><h2>Em breve</h2><button data-page-link="calendar">Agenda<svg class="overview-icon" aria-hidden="true"><use href="#i-next"/></svg></button></header>
+              <div id="dashboardCalendar" class="overview-panel"></div>
+            </article>
+            <article class="overview-month">
+              <header><h2>Revisão mensal</h2><button onclick="Frontier.openMonthlyReview()">Ver completa<svg class="overview-icon" aria-hidden="true"><use href="#i-next"/></svg></button></header>
+              <div class="overview-panel">
+                <p id="dashboardReviewMonth"></p>
+                <div id="dashboardReview"></div>
+              </div>
+            </article>
+          </div>
         </div>
-        <div class="dashboard-grid">
-          <article class="card span-2 today-card"><div class="card-head"><div><span class="section-kicker">TODAY</span><h3>Hoje</h3><p>O que merece sua atenção agora.</p></div><span id="todaySummaryBadge" class="badge">Tudo em ordem</span></div><div id="dashboardToday" class="today-grid"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Hábitos</h3><p>Consistência sem virar obrigação.</p></div><button class="link-btn" onclick="Frontier.openPagePublic('habits')">Gerenciar</button></div><div id="dashboardHabits" class="habit-today-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Revisão mensal</h3><p id="dashboardReviewMonth">Resumo do mês atual.</p></div><button class="link-btn" onclick="Frontier.openMonthlyReview()">Ver completa</button></div><div id="dashboardReview" class="review-mini"></div></article>
-          <article class="card chart-card span-2"><div class="card-head"><div><h3>Evolução dos projetos</h3><p>Progresso atual por objetivo.</p></div></div><canvas id="dashProjectChart"></canvas><div class="chart-empty hidden" id="dashProjectChartEmpty">Crie projetos para preencher o gráfico.</div></article>
-          <article class="card"><div class="card-head"><div><h3>Gastos por categoria</h3><p>Mês atual.</p></div></div><canvas id="dashExpenseChart"></canvas><div class="chart-empty hidden" id="dashExpenseChartEmpty">Sem gastos no mês.</div></article>
-          <article class="card"><div class="card-head"><div><h3>Fluxo financeiro</h3><p>Últimos 6 meses.</p></div></div><canvas id="dashCashChart"></canvas><div class="chart-empty hidden" id="dashCashChartEmpty">Sem movimentações.</div></article>
-          <article class="card"><div class="card-head"><div><h3>Próximos passos</h3><p>Tarefas, prazos e cuidados.</p></div></div><div id="dashboardNextActions" class="stack-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Animais</h3><p>Resumo de saúde e gastos.</p></div><button class="link-btn" data-page-link="pets" aria-label="Ver todos os animais">Ver todos</button></div><div id="dashboardPets" class="stack-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Estudos</h3><p>Horas e sessões recentes.</p></div><button class="link-btn" data-page-link="studies" aria-label="Abrir Estudos">Abrir</button></div><div id="dashboardStudies" class="stack-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Veículos</h3><p>Quilometragem, manutenção e gastos.</p></div><button class="link-btn" data-page-link="vehicles" aria-label="Abrir Veículos">Abrir</button></div><div id="dashboardVehicles" class="stack-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Leitura</h3><p>Livro atual e progresso.</p></div><button class="link-btn" data-page-link="books">Abrir biblioteca</button></div><div id="dashboardBooks" class="stack-list"></div></article>
-          <article class="card"><div class="card-head"><div><h3>Notas recentes</h3><p>O que você anotou por último.</p></div><button class="link-btn" data-page-link="notes">Abrir notas</button></div><div id="dashboardNotes" class="stack-list"></div></article>
-          <article class="card span-2"><div class="card-head"><div><h3>Agenda</h3><p>Datas importantes dos próximos 30 dias.</p></div><button class="link-btn" data-page-link="calendar">Abrir agenda</button></div><div id="dashboardCalendar" class="calendar-strip"></div></article>
+        <div class="overview-more">
+          <article>
+            <header><h2>Hábitos</h2><button onclick="Frontier.openPagePublic('habits')">Gerenciar</button></header>
+            <div id="dashboardHabits" class="overview-panel"></div>
+          </article>
+          <article>
+            <header><h2>Próximos passos</h2><button data-page-link="alerts">Notificações</button></header>
+            <div id="dashboardNextActions" class="overview-panel"></div>
+          </article>
+          <article>
+            <header><h2>Gastos por categoria</h2><span>Mês atual</span></header>
+            <div id="dashExpenseChart" class="overview-panel"></div>
+          </article>
+          <article>
+            <header><h2>Fluxo financeiro</h2><span>Até 6 meses com registros</span></header>
+            <div id="dashCashChart" class="overview-panel"></div>
+          </article>
+        </div>
+        <div class="overview-library">
+          <article>
+            <header><h2>Notas recentes</h2><button data-page-link="notes">Abrir notas</button></header>
+            <div id="dashboardNotes"></div>
+          </article>
+          <article>
+            <header><h2>Leitura</h2><button data-page-link="books">Abrir biblioteca</button></header>
+            <div id="dashboardBooks"></div>
+          </article>
+          <article>
+            <header><h2>Estudos</h2><button data-page-link="studies" aria-label="Abrir Estudos">Abrir</button></header>
+            <div id="dashboardStudies"></div>
+          </article>
+          <article>
+            <header><h2>Animais <span id="dashPetCount"></span></h2><button data-page-link="pets" aria-label="Ver todos os animais">Ver todos</button></header>
+            <p id="dashPetSub"></p>
+            <div id="dashboardPets"></div>
+          </article>
+          <article>
+            <header><h2>Veículos</h2><button data-page-link="vehicles" aria-label="Abrir Veículos">Abrir</button></header>
+            <div id="dashboardVehicles"></div>
+          </article>
         </div>
       </div>
     </section>
@@ -239,18 +338,18 @@
     </section>
   </main>
   <nav class="mobile-nav" id="mobileNav" tabindex="-1" aria-label="Principal">
-    <button data-mobile-page="dashboard" class="active"><span aria-hidden="true">🏠</span><small>Início</small></button>
-    <button data-mobile-page="projects"><span aria-hidden="true">🧭</span><small>Projetos</small></button>
-    <button data-mobile-page="finance"><span aria-hidden="true">💵</span><small>Finanças</small></button>
-    <button data-mobile-page="calendar"><span aria-hidden="true">📅</span><small>Agenda</small></button>
-    <button data-mobile-page="books"><span aria-hidden="true">📚</span><small>Livros</small></button>
-    <button data-mobile-page="studies"><span aria-hidden="true">🎓</span><small>Estudos</small></button>
-    <button data-mobile-page="vehicles"><span aria-hidden="true">🚘</span><small>Veículos</small></button>
-    <button data-mobile-page="notes"><span aria-hidden="true">📝</span><small>Notas</small></button>
-    <button data-mobile-page="pets"><span aria-hidden="true">🐾</span><small>Animais</small></button>
-    <button data-mobile-page="settings"><span aria-hidden="true">⚙️</span><small>Ajustes</small></button>
-    <button data-mobile-page="alerts"><span aria-hidden="true">🔔</span><small>Notificações</small></button>
-    <button data-mobile-page="habits"><span aria-hidden="true">✅</span><small>Hábitos</small></button>
+    <button data-mobile-page="dashboard" class="active"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-dashboard"/></svg>🏠</span><small>Início</small></button>
+    <button data-mobile-page="projects"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-projects"/></svg>🧭</span><small>Projetos</small></button>
+    <button data-mobile-page="finance"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-finance"/></svg>💵</span><small>Finanças</small></button>
+    <button data-mobile-page="calendar"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-calendar"/></svg>📅</span><small>Agenda</small></button>
+    <button data-mobile-page="books"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-books"/></svg>📚</span><small>Livros</small></button>
+    <button data-mobile-page="studies"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-studies"/></svg>🎓</span><small>Estudos</small></button>
+    <button data-mobile-page="vehicles"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-vehicles"/></svg>🚘</span><small>Veículos</small></button>
+    <button data-mobile-page="notes"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-notes"/></svg>📝</span><small>Notas</small></button>
+    <button data-mobile-page="pets"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-pets"/></svg>🐾</span><small>Animais</small></button>
+    <button data-mobile-page="settings"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-settings"/></svg>⚙️</span><small>Ajustes</small></button>
+    <button data-mobile-page="alerts"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-alerts"/></svg>🔔</span><small>Notificações</small></button>
+    <button data-mobile-page="habits"><span aria-hidden="true"><svg class="overview-icon" aria-hidden="true"><use href="#i-habits"/></svg>✅</span><small>Hábitos</small></button>
   </nav>
 </div>
 

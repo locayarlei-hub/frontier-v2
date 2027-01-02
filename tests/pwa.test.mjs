@@ -28,6 +28,9 @@ test(
       ).json();
       const urls = [
         manifesto.start_url,
+        './css/fonts/Lora-Bold.woff2',
+        './css/fonts/WorkSans-Regular.woff2',
+        './css/fonts/WorkSans-Bold.woff2',
         './index.html',
         './manifest.webmanifest',
         ...manifesto.icons.map((i) => i.src),
@@ -81,6 +84,16 @@ test(
     );
     await p.waitForSelector('#appShell');
     assert.equal(await p.evaluate(() => globalThis.FrontierBackend.mode), 'local');
+    await aba(p, 'dashboard');
+    await p.waitForSelector('#dashboardContent');
+    const fontes = await p.evaluate(async () => {
+      await globalThis.document.fonts.ready;
+      return [...globalThis.document.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family.replaceAll('"', '') + '/' + f.weight)
+        .sort();
+    });
+    assert.deepEqual(fontes, ['Lora/700', 'Work Sans/400', 'Work Sans/700']);
     await aba(p, 'notes');
     await p.locator('#notesList .note-list-item').filter({ hasText: 'Caderno sem rede' }).click();
     assert.equal(await p.inputValue('#noteTitle'), 'Caderno sem rede');

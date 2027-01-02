@@ -6,6 +6,7 @@ const raiz = new URL('../', import.meta.url);
 const tipos = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2',
   '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
@@ -18,6 +19,10 @@ const arquivos = new Set([
   'icons/icon-192.png',
   'icons/icon-512.png',
   'css/styles-1.5.css',
+  'css/visao-geral.css',
+  'css/fonts/Lora-Bold.woff2',
+  'css/fonts/WorkSans-Regular.woff2',
+  'css/fonts/WorkSans-Bold.woff2',
   'js/backend.js',
   'js/charts.js',
   'js/app.js',

@@ -61,9 +61,6 @@ function toast(message,type="success"){
 function currentPreferences(){const m=user?.user_metadata||{};return {display_name:m.display_name||user?.email?.split("@")[0]||"Usuário",week_start:m.week_start||"sunday",theme:m.theme||localStorage.getItem("frontier_theme")||"dark",default_page:m.default_page||"dashboard"}}
 const THEME_COPY_DEFAULT={
   ".brand small":"Build your own path",
-  "#dashboard .page-head .section-kicker":"BASE CAMP",
-  "#dashboard .page-head p":"Projetos, dinheiro, estudos, livros, agenda, notas e animais — tudo no mesmo mapa.",
-  "#dashboard .today-card .section-kicker":"TODAY",
   "#habits .page-head .section-kicker":"RHYTHM",
   "#projects .page-head .section-kicker":"TRAILS",
   "#studies .page-head .section-kicker":"STUDY CAMP",
@@ -94,9 +91,6 @@ const THEME_COPY_DEFAULT={
 };
 const THEME_COPY_KUROMI={
   ".brand small":"Cute chaos. Your path.",
-  "#dashboard .page-head .section-kicker":"KUROMI WORLD",
-  "#dashboard .page-head p":"Projetos, dinheiro, estudos, livros, agenda, notas e animais — seu lado dark & cute dentro do Frontier.",
-  "#dashboard .today-card .section-kicker":"TODAY'S MISCHIEF",
   "#habits .page-head .section-kicker":"MISCHIEF ROUTINE",
   "#projects .page-head .section-kicker":"DARK PLANS",
   "#studies .page-head .section-kicker":"STUDY DEN",
@@ -127,9 +121,6 @@ const THEME_COPY_KUROMI={
 };
 const THEME_COPY_BARBIE={
   ".brand small":"Dream it. Live it.",
-  "#dashboard .page-head .section-kicker":"DREAMHOUSE",
-  "#dashboard .page-head p":"Projetos, dinheiro, estudos, livros, agenda, notas e animais — seu mundo Frontier em um só lugar.",
-  "#dashboard .today-card .section-kicker":"TODAY IN PINK",
   "#habits .page-head .section-kicker":"GLOW ROUTINE",
   "#projects .page-head .section-kicker":"DREAM PLANS",
   "#studies .page-head .section-kicker":"STUDY STUDIO",
@@ -179,7 +170,7 @@ function applyPreferences(){appPrefs=currentPreferences();applyTheme(appPrefs.th
 function isStandalone(){return window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function updatePwaUi(){const title=$("#pwaStatusTitle"),text=$("#pwaStatusText"),btn=$("#installPwaBtn");if(!title||!text||!btn)return;if(isStandalone()){title.textContent="Frontier instalado";text.textContent="Você está usando o Frontier como aplicativo.";btn.textContent="Aplicativo instalado";btn.disabled=true;return}title.textContent="Instalar Frontier";text.textContent=deferredInstallPrompt?"Instalação disponível neste dispositivo.":"Você pode instalar o Frontier pelo navegador e abrir como um aplicativo.";btn.textContent="Instalar Frontier";btn.disabled=false}
 async function installPwa(){if(isStandalone()){toast("O Frontier já está instalado.");return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;updatePwaUi();if(choice?.outcome==="accepted")toast("Frontier instalado com sucesso.");return}toast("No menu do navegador, escolha ‘Instalar aplicativo’ ou ‘Adicionar à tela inicial’.","info")}
-function isStateEmpty(){return !state.projects.length&&!state.finance.length&&!state.notes.length&&!state.pets.length&&!state.calendar.length&&!state.vehicles.length&&!state.studySessions.length&&!state.books.length&&!state.habits.length&&!state.debts.length}
+function isStateEmpty(){return !state.accounts.some(a=>Number(a.initial))&&!state.projects.length&&!state.finance.length&&!state.notes.length&&!state.pets.length&&!state.calendar.length&&!state.vehicles.length&&!state.studySessions.length&&!state.books.length&&!state.habits.length&&!state.debts.length}
 
 async function persist(kind,entity){await Backend.upsertEntity(user,tableMap[kind],entity);await Backend.saveState(user,state)}
 async function removePersist(kind,id){await Backend.deleteEntity(user,tableMap[kind],id);await Backend.saveState(user,state)}
@@ -213,6 +204,7 @@ function bindStaticEvents(){
   $("#logoutBtn").onclick=onLogout;
   $$(".nav button").forEach(b=>b.onclick=()=>openPage(b.dataset.page));
   $$(`[data-mobile-page]`).forEach(b=>b.onclick=()=>openPage(b.dataset.mobilePage));
+  bindDashboard();
   $$("[data-page-link]").forEach(b=>b.onclick=e=>{e.preventDefault();openPage(b.dataset.pageLink)});
   bindDialogs();
   bindHeader();
@@ -270,7 +262,7 @@ function bindStaticEvents(){
 
   $("#projectBackBtn").onclick=wizardBack;
   $("#projectNextBtn").onclick=wizardNext;
-  window.addEventListener("resize",()=>{if(user){renderDashboardCharts();if($("#finance").classList.contains("active"))renderFinanceCharts()}});
+  window.addEventListener("resize",()=>{if(user&&$("#finance").classList.contains("active"))renderFinanceCharts()});
 }
 function switchAuthTab(tab){$$(".auth-tabs button").forEach(b=>setActive(b,b.dataset.authTab===tab));$$(".auth-form").forEach(f=>f.classList.toggle("active",f.id===(tab==="login"?"loginForm":"registerForm")))}
 async function onLogin(e){e.preventDefault();showMessage($("#loginMessage"),"Entrando...");try{const data=await Backend.login({email:$("#loginEmail").value,password:$("#loginPassword").value});user=data.user;await enterApp()}catch(err){showMessage($("#loginMessage"),err.message||"Não foi possível entrar.","error")}}
@@ -457,31 +449,149 @@ function renderGlobalSearch(){
 }
 
 /* DASHBOARD */
-function renderDashboard(){
-  const empty=isStateEmpty();$("#dashboardEmpty").classList.toggle("hidden",!empty);$("#dashboardContent").classList.toggle("hidden",empty);if(empty)return;
-  const active=state.projects.filter(p=>p.status!=="Concluído"),avg=state.projects.length?Math.round(state.projects.reduce((s,p)=>s+projectProgress(p),0)/state.projects.length):0,tot=financeTotals(state.finance),alerts=getAlerts();
-  $("#dashProjectCount").textContent=active.length;
-  $("#dashProjectSub").textContent=active.length+" em andamento";
-  $("#dashProgress").textContent=avg+"%";$("#dashBalance").textContent=money(physicalBalanceTotal());$("#dashBalanceSub").textContent=`${money(availableBalanceTotal())} disponível após reservas`;$("#dashPetCount").textContent=state.pets.length;$("#dashPetSub").textContent=alerts.filter(a=>a.domain==="pet").length+" cuidados próximos";
-  renderTodayDashboard();renderDashboardHabits();renderDashboardReview();
-  renderDashboardCharts();
-  const actions=[];
-  state.projects.forEach(p=>(p.tasks||[]).filter(t=>!t.done).slice(0,2).forEach(t=>actions.push({title:t.text,sub:p.name,icon:"☑"})));
-  getAlerts().slice(0,5).forEach(a=>actions.push({title:a.title,sub:a.subtitle,icon:a.icon}));
-  $("#dashboardNextActions").innerHTML=actions.length?actions.slice(0,7).map(x=>stackItem(x.icon,x.title,x.sub)).join(""):'<div class="stack-item"><small>Nenhuma pendência importante.</small></div>';
-  $("#dashboardPets").innerHTML=state.pets.length?state.pets.slice(0,4).map(p=>{const exp=financeTotals(state.finance.filter(f=>f.sourceType==="pet"&&f.sourceId===p.id)).expense;return stackItem(petIcon(p.species),p.name,`${p.species} • gastos: ${money(exp)}`)}).join(""):'<div class="stack-item"><small>Nenhum animal cadastrado.</small></div>';
-  const weekMinutes=state.studySessions.filter(x=>{const d=localDate(x.date);return d&&((new Date()-d)/86400000)<=7&&d<=new Date()}).reduce((a,x)=>a+Number(x.minutes||0),0);
-  $("#dashboardStudies").innerHTML=state.studySessions.length?stackItem("📚",`${(weekMinutes/60).toFixed(1).replace(".0","")}h nos últimos 7 dias`,`${state.studySessions.length} sessões registradas`):'<div class="stack-item"><small>Nenhuma sessão de estudo.</small></div>';
-  $("#dashboardVehicles").innerHTML=state.vehicles.length?state.vehicles.slice(0,4).map(v=>{const exp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===v.id&&isCurrentMonth(f.date))).expense;return stackItem(vehicleIcon(v.type),v.name,`${Number(v.odometer||0).toLocaleString("pt-BR")} km • mês: ${money(exp)}`)}).join(""):'<div class="stack-item"><small>Nenhum veículo cadastrado.</small></div>';
-  const reading=state.books.filter(b=>b.status==="Lendo");
-  $("#dashboardBooks").innerHTML=reading.length?reading.slice(0,4).map(b=>stackItem("📖",b.title,`${bookProgress(b)}% • ${b.currentPage||0}/${b.totalPages||"?"} páginas`)).join(""):state.books.length?stackItem("📚","Nenhum livro em leitura",`${state.books.length} livro(s) na biblioteca`):'<div class="stack-item"><small>Nenhum livro cadastrado.</small></div>';
-  const recent=[...state.notes].sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,4);$("#dashboardNotes").innerHTML=recent.length?recent.map(n=>stackItem(n.pinned?"📌":"📝",n.title||"Sem título",stripHtml(n.content).slice(0,65)||"Nota vazia")).join(""):'<div class="stack-item"><small>Nenhuma nota ainda.</small></div>';
-  const upcoming=getCalendarEvents().filter(e=>{const d=daysUntil(e.date);return d!==null&&d>=0&&d<=30}).slice(0,5);$("#dashboardCalendar").innerHTML=upcoming.length?upcoming.map(e=>`<div class="calendar-chip"><strong>${dateBR(e.date)}</strong><small>${esc(e.title)}</small></div>`).join(""):'<div class="stack-item"><small>Nenhuma data nos próximos 30 dias.</small></div>';
+function overviewIcon(name){
+  return `<svg class="overview-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 }
-function renderDashboardCharts(){
-  Charts.projectBars("dashProjectChart","dashProjectChartEmpty",state.projects,projectProgress);
-  Charts.expensePie("dashExpenseChart","dashExpenseChartEmpty",state.finance.filter(f=>isCurrentMonth(f.date)&&isFinanceRealized(f)));
-  Charts.cashFlow("dashCashChart","dashCashChartEmpty",state.finance.filter(f=>isFinanceRealized(f)));
+
+function bindDashboard(){
+  const toggle=$("#toggleBalance");
+  toggle.onclick=()=>{
+    const hidden=$("#overviewAmounts").classList.toggle("hidden");
+    $("#balanceHidden").classList.toggle("hidden",!hidden);
+    toggle.title=hidden?"Mostrar saldo":"Ocultar saldo";
+    toggle.setAttribute("aria-label",toggle.title);
+    toggle.innerHTML=overviewIcon(hidden?"hidden":"eye")
+  };
+  $("#dashboardContent").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-overview]");
+    if(!button)return;
+    const {overview,id}=button.dataset;
+    if(overview==="project")openProjectDetail(id);
+    if(overview==="debt"){
+      if(!filteredDebts().some(d=>d.id===id)){
+        for(const field of ["#debtSearch","#debtStatusFilter","#debtPriorityFilter"])$(field).value=""
+      }
+      goDebt(id)
+    }
+    if(overview==="reading")openPage("books");
+    if(overview==="calendar"){selectCalendarDay(id);goCalendar()}
+    if(overview==="habit"){
+      const list=button.parentElement,index=[...list.children].indexOf(button);
+      await toggleHabitToday(id);
+      // A marcação reconstrói as duas listas. Devolva o foco ao controle mais próximo.
+      if(document.activeElement===document.body){
+        const next=list.children[index]||list.lastElementChild;
+        (next?.matches("button")?next:$("#dashboardHabits button")||$("#dashboard h1")).focus()
+      }
+    }
+  })
+}
+
+function renderDashboard(){
+  const empty=isStateEmpty();
+  $("#dashboardEmpty").classList.toggle("hidden",!empty);
+  $("#dashboardContent").classList.toggle("hidden",empty);
+  if(empty)return;
+
+  const events=getCalendarEvents(),alerts=getAlerts();
+  $("#dashAvailable").innerHTML=brlFormatter.formatToParts(availableBalanceTotal()).map(part=>
+    part.type==="currency"?`<span>${esc(part.value)}</span>`:esc(part.value)
+  ).join("");
+  $("#dashBalance").textContent=money(physicalBalanceTotal());
+  $("#dashReserved").textContent=money(reservedTotal());
+  renderTodayDashboard(events);
+  renderDashboardHabits();
+  renderDashboardReview();
+  renderDashboardProjects();
+  renderDashboardFinance();
+
+  const upcoming=events.filter(e=>{const days=daysUntil(e.date);return days>0&&days<=30}).slice(0,5);
+  $("#dashboardCalendar").innerHTML=upcoming.map(e=>{
+    const date=localDate(e.date).toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
+    const sub=[date,e.time,e.source==="finance"?"Previsão":e.type,eventAmount(e)].filter(Boolean).join(" · ");
+    return overviewRow({icon:eventIcon(e),title:e.title,sub,action:"calendar",id:e.date})
+  }).join("")||overviewEmpty("Nada agendado para os próximos 30 dias.");
+
+  const actions=[];
+  state.projects.forEach(p=>(p.tasks||[]).filter(t=>!t.done).slice(0,2).forEach(t=>actions.push({title:t.text,sub:p.name})));
+  // Compromissos e vencimentos já aparecem em Hoje e Em breve. Mantenha os atrasados e as revisões.
+  alerts.filter(a=>a.date<today()||a.domain==="review").slice(0,5).forEach(a=>actions.push({title:a.title,sub:a.subtitle}));
+  $("#dashboardNextActions").innerHTML=actions.slice(0,7).map(x=>overviewSummary(x.title,x.sub)).join("")||overviewEmpty("Nenhuma pendência importante.");
+
+  $("#dashPetCount").textContent=state.pets.length;
+  const care=alerts.filter(a=>a.domain==="pet").length;
+  $("#dashPetSub").textContent=care?care+(care===1?" cuidado próximo":" cuidados próximos"):"";
+  $("#dashboardPets").innerHTML=state.pets.slice(0,4).map(p=>{
+    const exp=financeTotals(state.finance.filter(f=>f.sourceType==="pet"&&f.sourceId===p.id)).expense;
+    return overviewSummary(p.name,`${p.species} · Gastos de ${money(exp)}`)
+  }).join("")||overviewEmpty("Nenhum animal cadastrado.");
+
+  const weekMinutes=state.studySessions.filter(x=>{const d=localDate(x.date);return d&&((new Date()-d)/86400000)<=7&&d<=new Date()}).reduce((a,x)=>a+Number(x.minutes||0),0);
+  const sessions=state.studySessions.length;
+  $("#dashboardStudies").innerHTML=sessions?overviewSummary(`${(weekMinutes/60).toLocaleString("pt-BR",{maximumFractionDigits:1})} h nos últimos 7 dias`,sessions+(sessions===1?" sessão registrada":" sessões registradas")):overviewEmpty("Nenhuma sessão de estudo.");
+  $("#dashboardVehicles").innerHTML=state.vehicles.slice(0,4).map(v=>{
+    const exp=financeTotals(state.finance.filter(f=>f.sourceType==="vehicle"&&f.sourceId===v.id&&isCurrentMonth(f.date))).expense;
+    return overviewSummary(v.name,`${Number(v.odometer||0).toLocaleString("pt-BR")} km · ${money(exp)} no mês`)
+  }).join("")||overviewEmpty("Nenhum veículo cadastrado.");
+  const reading=state.books.filter(b=>b.status==="Lendo");
+  $("#dashboardBooks").innerHTML=reading.slice(0,4).map(b=>overviewSummary(b.title,`${bookProgress(b)}% · ${b.currentPage||0}/${b.totalPages||"?"} páginas`)).join("")||
+    (state.books.length?overviewSummary("Nenhum livro em leitura","Livros na biblioteca: "+state.books.length):overviewEmpty("Nenhum livro cadastrado."));
+  const recent=[...state.notes].sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,4);
+  $("#dashboardNotes").innerHTML=recent.map(n=>overviewSummary((n.pinned?"Fixada · ":"")+(n.title||"Sem título"),stripHtml(n.content).slice(0,65)||"Nota vazia")).join("")||overviewEmpty("Nenhuma nota ainda.")
+}
+
+function overviewEmpty(text){return `<p class="overview-empty">${esc(text)}</p>`}
+function overviewSummary(title,sub){return `<div class="overview-summary"><b>${esc(title)}</b><small>${esc(sub)}</small></div>`}
+function overviewBar(percent){
+  return `<span class="overview-track" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,percent))}%"></span></span>`
+}
+
+function renderDashboardProjects(){
+  const active=state.projects.filter(p=>p.status!=="Concluído");
+  const completed=state.projects.filter(p=>p.status==="Concluído");
+  const count=state.projects.length;
+  $("#dashProjectCount").textContent=active.length;
+  $("#dashProgress").textContent=(count?Math.round(state.projects.reduce((s,p)=>s+projectProgress(p),0)/count):0)+"%";
+  $("#dashProjectChart").innerHTML=[...active,...completed].slice(0,8).map(p=>{
+    const percent=projectProgress(p);
+    const next=p.status!=="Concluído"&&(p.tasks||[]).find(t=>!t.done);
+    const detail=next?"Próxima tarefa · "+next.text:p.status||p.category;
+    return `<button class="overview-project" data-overview="project" data-id="${esc(p.id)}" aria-haspopup="dialog">
+      <span class="overview-pair"><b>${esc(p.name)}</b><b>${percent}%</b></span>
+      ${overviewBar(percent)}<small>${esc(detail)}</small></button>`
+  }).join("")||overviewEmpty("Crie um projeto para acompanhar o progresso.")
+}
+
+// As mesmas séries dos gráficos de Finanças, com valores legíveis sem depender do canvas.
+function renderDashboardFinance(){
+  const categories=new Map(),months=new Map();
+  let total=0;
+  for(const f of state.finance){
+    if(!isFinanceRealized(f)||!["income","expense"].includes(f.type))continue;
+    const amount=Number(f.amount||0),month=monthKey(f.date);
+    if(month){
+      if(!months.has(month))months.set(month,{income:0,expense:0});
+      months.get(month)[f.type]+=amount
+    }
+    if(f.type==="expense"&&isCurrentMonth(f.date)){
+      const label=f.category||"Sem categoria";
+      categories.set(label,(categories.get(label)||0)+amount);
+      total+=amount
+    }
+  }
+  const sorted=[...categories].sort((a,b)=>b[1]-a[1]);
+  $("#dashExpenseChart").innerHTML=sorted.map(([category,value])=>{
+    const percent=total?value/total*100:0;
+    return `<div class="overview-summary"><div class="overview-pair"><span>${esc(category)} · ${Math.round(percent)}%</span><b>${money(value)}</b></div>${overviewBar(percent)}</div>`
+  }).join("")+(sorted.length?`<p class="overview-average">Total de gastos <b>${money(total)}</b></p>`:overviewEmpty("Sem gastos no mês."));
+  const keys=[...months.keys()].sort().slice(-6);
+  const max=Math.max(1,...keys.flatMap(key=>Object.values(months.get(key))));
+  $("#dashCashChart").innerHTML=keys.map(key=>{
+    const {income,expense}=months.get(key);
+    return `<div class="overview-summary"><b>${esc(monthLabel(key))}</b>
+      <div class="overview-pair">Entradas <b>${money(income)}</b></div>${overviewBar(income/max*100)}
+      <div class="overview-pair">Saídas <b>${money(expense)}</b></div>${overviewBar(expense/max*100)}</div>`
+  }).join("")||overviewEmpty("Sem movimentações.")
 }
 function stackItem(icon,title,sub){return `<div class="stack-item"><div><b>${icon} ${esc(title)}</b><small>${esc(sub||"")}</small></div></div>`}
 
@@ -510,31 +620,58 @@ async function toggleHabitToday(id,date=today()){
   else{const log={id:uid("hlog"),habitId:id,date,createdAt:new Date().toISOString()};state.habitLogs.unshift(log);await persist("habitLogs",log);toast(`${h.name} concluído hoje.`)}
   renderAll()
 }
-function renderDashboardHabits(){
-  const box=$("#dashboardHabits");if(!box)return;const due=state.habits.filter(h=>habitDueOn(h));
-  box.innerHTML=due.length?due.slice(0,6).map(h=>`<button class="habit-today ${habitDone(h.id)?"done":""}" onclick="Frontier.toggleHabitToday('${h.id}')"><span>${esc(h.icon||"✅")}</span><div><b>${esc(h.name)}</b><small>${habitDone(h.id)?"Concluído hoje":`Sequência: ${habitStreak(h)} dia(s)`}</small></div><strong>${habitDone(h.id)?"✓":"○"}</strong></button>`).join(""):`<div class="stack-item"><small>${state.habits.length?"Nenhum hábito previsto para hoje.":"Crie hábitos simples para acompanhar sua rotina."}</small></div>`
+function eventAmount(e){
+  if(e.source==="finance")return money(e.plannedAmount);
+  if(e.source==="debt"){
+    const d=e.debt;
+    return money(Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0)))
+  }
+  return ""
 }
-function renderTodayDashboard(){
-  const box=$("#dashboardToday"),badge=$("#todaySummaryBadge");if(!box)return;const items=[];
-  const date=today();
-  // A Agenda já inclui os prazos e as parcelas. Use o registro de origem para detalhar cada ocorrência.
-  for(const e of getCalendarEvents()){
+function eventIcon(e){
+  if(e.source==="debt")return "debt";
+  if(e.type==="Financeiro")return "finance";
+  if(e.source==="project")return "projects";
+  return e.time?"clock":"calendar"
+}
+function overviewRow({icon,title,sub,action,id,todayItem=false,done=false}){
+  const habit=action==="habit",classes=todayItem?"today-item"+(habit?" action":""):done?"done":"";
+  return `<button class="overview-row ${classes}" data-overview="${action}" data-id="${esc(id)}"${action==="project"?' aria-haspopup="dialog"':""}${habit?` aria-pressed="${done}"`:""}>
+    <span class="overview-mark">${overviewIcon(icon)}</span>
+    <span class="overview-copy"><b>${esc(title)}</b><small>${esc(sub)}</small></span>
+    ${habit?`<strong>${done?"Desfazer":"Marcar"}</strong>`:overviewIcon("next")}</button>`
+}
+function renderDashboardHabits(){
+  const due=state.habits.filter(h=>habitDueOn(h));
+  $("#dashboardHabits").innerHTML=due.slice(0,6).map(h=>{
+    const done=habitDone(h.id),days=habitStreak(h);
+    const sub=done?"Concluído hoje":days?days+(days===1?" dia seguido":" dias seguidos"):"Previsto para hoje";
+    return overviewRow({action:"habit",id:h.id,icon:"habits",title:h.name,sub,done})
+  }).join("")||overviewEmpty(state.habits.length?"Nenhum hábito previsto para hoje.":"Crie um hábito para acompanhar sua rotina.")
+}
+function renderTodayDashboard(events){
+  const date=today(),items=[];
+  // A Agenda já inclui os prazos e as parcelas. Use a origem para detalhar cada ocorrência.
+  for(const e of events){
     if(e.date!==date)continue;
+    const icon=eventIcon(e);
     if(e.source==="project"&&e.deadlineProject){
       const p=e.deadlineProject;
-      if(p.status!=="Concluído")items.push({icon:"🧭",title:e.title,sub:p.category||e.type});
+      if(p.status!=="Concluído")items.push({icon,title:e.title,sub:p.category||e.type,action:"project",id:p.id});
     }else if(e.source==="debt"){
       const d=e.debt;
-      const amount=Math.min(Number(d.installmentAmount||d.balance||0),Number(d.balance||0));
-      items.push({icon:"💳",title:`Parcela: ${d.name||d.creditor}`,sub:`${d.creditor} • ${money(amount)}`});
+      items.push({icon,title:`Parcela: ${d.name||d.creditor}`,sub:`${d.creditor} • ${eventAmount(e)}`,action:"debt",id:d.id});
     }else{
-      items.push({icon:e.type==="Financeiro"?"💵":"📅",title:e.title,sub:e.type||"Agenda"});
+      const sub=[e.time,e.source==="finance"?"Previsão":e.type||"Agenda",eventAmount(e)].filter(Boolean).join(" · ");
+      items.push({icon,title:e.title,sub,action:"calendar",id:e.date});
     }
   }
-  state.habits.filter(h=>habitDueOn(h)&&!habitDone(h.id)).forEach(h=>items.push({icon:h.icon||"✅",title:h.name,sub:"Hábito de hoje",habitId:h.id}));
-  const reading=state.books.find(b=>b.status==="Lendo");if(reading)items.push({icon:"📖",title:reading.title,sub:`Leitura atual • ${bookProgress(reading)}%`,kind:"reading"});
-  const importantCount=items.filter(x=>x.kind!=="reading").length;badge.textContent=importantCount?`${importantCount} item(ns)`:"Tudo em ordem";
-  box.innerHTML=items.length?items.slice(0,10).map(x=>x.habitId?`<button class="today-item action" onclick="Frontier.toggleHabitToday('${x.habitId}')"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><strong>Marcar</strong></button>`:`<div class="today-item"><span>${esc(x.icon)}</span><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div></div>`).join(""):'<div class="today-empty">✓ Nada urgente hoje. Aproveite o caminho.</div>'
+  state.habits.filter(h=>habitDueOn(h)&&!habitDone(h.id)).forEach(h=>items.push({icon:"habits",title:h.name,sub:"Hábito de hoje",action:"habit",id:h.id}));
+  const count=items.length;
+  $("#todaySummaryBadge").textContent=count?count+(count===1?" item":" itens"):"Tudo em ordem";
+  const reading=state.books.find(b=>b.status==="Lendo");
+  if(reading)items.push({icon:"books",title:reading.title,sub:`Leitura atual · ${bookProgress(reading)}%`,action:"reading",id:reading.id});
+  $("#dashboardToday").innerHTML=items.map(item=>overviewRow({...item,todayItem:true})).join("")||overviewEmpty("Nenhuma pendência para hoje.")
 }
 function monthLabel(month){const [y,m]=month.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}
 function reviewForMonth(month){
@@ -547,7 +684,7 @@ function reviewForMonth(month){
   state.projects.forEach(p=>{const a=(p.progressHistory||[]).filter(x=>monthKey(x.date)===month);if(a.length>=2){projectAdvance+=Math.max(0,Number(a[a.length-1].progress||0)-Number(a[0].progress||0));projectCount++}});
   const debtPaid=fin.filter(f=>f.sourceType==="debt"&&f.type==="expense").reduce((a,f)=>a+Number(f.amount||0),0),debtOutstanding=state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada").reduce((a,d)=>a+Number(d.balance||0),0);return {income:ft.income,expense:ft.expense,reserve:ft.reserve,balance:ft.income-ft.expense,studyHours:studyMinutes/60,completedBooks,pages,habitRate:habit.rate,habitDone:habit.done,habitDue:habit.due,projectAdvance:projectCount?Math.round(projectAdvance/projectCount):0,projectCount,debtPaid,debtOutstanding}
 }
-function renderDashboardReview(){const month=today().slice(0,7),r=reviewForMonth(month);$("#dashboardReviewMonth").textContent=monthLabel(month);$("#dashboardReview").innerHTML=`<div class="review-mini-grid"><div><small>Saldo</small><b>${money(r.balance)}</b></div><div><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div><small>Hábitos</small><b>${r.habitRate}%</b></div><div><small>Leitura</small><b>${r.pages} pág.</b></div></div>`}
+function renderDashboardReview(){const month=today().slice(0,7),r=reviewForMonth(month);$("#dashboardReviewMonth").textContent=monthLabel(month);$("#dashboardReview").innerHTML=`<div class="overview-review"><div><small>Saldo do mês</small><b>${money(r.balance)}</b></div><div><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div><small>Hábitos</small><b>${r.habitRate}%</b></div><div><small>Leitura</small><b>${r.pages} pág.</b></div></div>`}
 function openMonthlyReview(month=today().slice(0,7)){$("#reviewMonthInput").value=month;openModal("monthlyReviewModal");renderMonthlyReviewModal()}
 function renderMonthlyReviewModal(){const month=$("#reviewMonthInput")?.value||today().slice(0,7),r=reviewForMonth(month),box=$("#monthlyReviewBody");if(!box)return;box.innerHTML=`<div class="review-hero"><span class="section-kicker">${esc(monthLabel(month).toUpperCase())}</span><h3>${r.balance>=0?"Mês positivo":"Mês de atenção"}</h3><p>${r.balance>=0?"Você fechou o período com saldo positivo entre entradas e saídas.":"As saídas passaram das entradas neste período."}</p></div><div class="review-grid"><div class="review-metric"><small>Entradas</small><b>${money(r.income)}</b></div><div class="review-metric"><small>Saídas</small><b>${money(r.expense)}</b></div><div class="review-metric"><small>Saldo</small><b>${money(r.balance)}</b></div><div class="review-metric"><small>Reservas</small><b>${money(r.reserve)}</b></div><div class="review-metric"><small>Estudos</small><b>${r.studyHours.toFixed(1).replace(".0","")}h</b></div><div class="review-metric"><small>Páginas lidas</small><b>${r.pages}</b></div><div class="review-metric"><small>Livros concluídos</small><b>${r.completedBooks}</b></div><div class="review-metric"><small>Hábitos</small><b>${r.habitRate}%</b></div><div class="review-metric"><small>Avanço médio de projetos</small><b>+${r.projectAdvance}%</b></div><div class="review-metric"><small>Dívidas pagas</small><b>${money(r.debtPaid)}</b></div><div class="review-metric"><small>Saldo devedor</small><b>${money(r.debtOutstanding)}</b></div></div><div class="review-note"><b>Resumo</b><p>Você cumpriu ${r.habitDone} de ${r.habitDue} hábitos previstos, estudou ${r.studyHours.toFixed(1).replace(".0","")}h e concluiu ${r.completedBooks} livro(s). O saldo financeiro do período foi ${money(r.balance)}.</p></div>`}
 
@@ -1425,7 +1562,7 @@ function getCalendarEvents(){
   state.projects.forEach(p=>{if(p.deadline)list.push({id:"pd_"+p.id,title:"Prazo: "+p.name,date:p.deadline,type:"Projeto",source:"project",deadlineProject:p});if(p.type==="travel"&&p.travel?.startDate)list.push({id:"ts_"+p.id,title:"Início: "+p.name,date:p.travel.startDate,type:"Viagem",source:"project"});if(p.type==="travel"&&p.travel?.endDate)list.push({id:"te_"+p.id,title:"Retorno: "+p.name,date:p.travel.endDate,type:"Viagem",source:"project"})});
   state.pets.forEach(p=>{(p.vaccines||[]).forEach((v,i)=>{if(v.nextDate)list.push({id:`vac_${p.id}_${i}`,title:`Vacina ${v.name} — ${p.name}`,date:v.nextDate,type:"Saúde",source:"pet"})});(p.visits||[]).forEach((v,i)=>{if(v.date)list.push({id:`visit_${p.id}_${i}`,title:`Veterinário — ${p.name}`,date:v.date,type:"Saúde",source:"pet"})})});
   state.vehicles.forEach(v=>{(v.maintenances||[]).forEach((m,i)=>{if(m.nextDate)list.push({id:`veh_${v.id}_${i}`,title:`Manutenção — ${v.name}: ${m.service}`,date:m.nextDate,type:"Veículo",source:"vehicle"})})});
-  state.finance.filter(f=>f.status==="planned"&&f.date&&daysUntil(f.date)>=0&&f.sourceType!=="debt").forEach(f=>{const verb=f.type==="income"?"Receber":f.type==="expense"?"Pagar":f.type==="reserve"?"Reservar":"Transferir";list.push({id:"fin_"+f.id,title:`${verb}: ${f.description}`,date:f.date,type:"Financeiro",source:"finance"})});
+  state.finance.filter(f=>f.status==="planned"&&f.date&&daysUntil(f.date)>=0&&f.sourceType!=="debt").forEach(f=>{const verb=f.type==="income"?"Receber":f.type==="expense"?"Pagar":f.type==="reserve"?"Reservar":"Transferir";list.push({id:"fin_"+f.id,title:`${verb}: ${f.description}`,date:f.date,type:"Financeiro",source:"finance",plannedAmount:f.amount})});
   state.debts.filter(d=>debtEffectiveStatus(d)!=="Quitada"&&d.nextDueDate).forEach(d=>list.push({id:"debt_"+d.id,title:`Parcela — ${d.name||d.creditor}`,date:d.nextDueDate,type:"Financeiro",source:"debt",debt:d}));
   return list.sort((a,b)=>String(a.date).localeCompare(String(b.date)))
 }

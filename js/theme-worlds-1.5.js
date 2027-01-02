@@ -3,9 +3,6 @@
 
   const DEFAULT_COPY = {
     ".brand small": "Build your own path",
-    "#dashboard .page-head .section-kicker": "BASE CAMP",
-    "#dashboard .page-head p": "Projetos, dinheiro, estudos, livros, agenda, notas e animais — tudo no mesmo mapa.",
-    "#dashboard .today-card .section-kicker": "TODAY",
     "#habits .page-head .section-kicker": "RHYTHM",
     "#projects .page-head .section-kicker": "TRAILS",
     "#studies .page-head .section-kicker": "STUDY CAMP",
@@ -39,9 +36,6 @@
 
   const BARBIE_COPY = {
     ".brand small": "Dream it. Live it.",
-    "#dashboard .page-head .section-kicker": "DREAMHOUSE",
-    "#dashboard .page-head p": "Projetos, dinheiro, estudos, livros, agenda, notas e animais — seu mundo Frontier em um só lugar.",
-    "#dashboard .today-card .section-kicker": "TODAY IN PINK",
     "#habits .page-head .section-kicker": "GLOW ROUTINE",
     "#projects .page-head .section-kicker": "DREAM PLANS",
     "#studies .page-head .section-kicker": "STUDY STUDIO",
@@ -75,9 +69,6 @@
 
   const KUROMI_COPY = {
     ".brand small": "Cute chaos. Your path.",
-    "#dashboard .page-head .section-kicker": "KUROMI WORLD",
-    "#dashboard .page-head p": "Projetos, dinheiro, estudos, livros, agenda, notas e animais — seu lado dark & cute dentro do Frontier.",
-    "#dashboard .today-card .section-kicker": "TODAY'S MISCHIEF",
     "#habits .page-head .section-kicker": "MISCHIEF ROUTINE",
     "#projects .page-head .section-kicker": "DARK PLANS",
     "#studies .page-head .section-kicker": "STUDY DEN",

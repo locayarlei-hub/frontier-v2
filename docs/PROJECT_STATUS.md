@@ -1,6 +1,8 @@
 # Estado do Frontier
 
-**Etapa 6.4 — Acessibilidade e navegação.** Os diálogos isolam o foco e permitem voltar por Esc. A busca, os filtros, os cartões e as abas têm [testes de teclado e acessibilidade](../TESTES.md#acessibilidade-e-navegação). As ações principais usam os pares de cores propostos para as quatro aparências. A próxima proposta é a Etapa 6.5, validar a direção visual na Visão Geral. Aguardar autorização.
+**Etapa 6.5 — Visão Geral.** A nova [folha de estilos](../css/visao-geral.css) aplica a proposta à tela inicial. No celular, o saldo disponível aparece antes dos itens do dia. Em telas largas, Hoje e Projetos ocupam a coluna esquerda. Os atalhos usam a navegação já existente. Os [testes da Visão Geral](../TESTES.md#visão-geral) verificam o painel com dados fictícios. O cálculo dos saldos e os dados persistidos permanecem iguais.
+
+**Etapa 6.4 — Acessibilidade e navegação.** Os diálogos isolam o foco e permitem voltar por Esc. A busca, os filtros, os cartões e as abas têm [testes de teclado e acessibilidade](../TESTES.md#acessibilidade-e-navegação). As ações principais usam os pares de cores propostos para as quatro aparências.
 
 **Etapa 6.3 — Agenda no celular.** A semana e os dois controles de mês cabem na tela mesmo com títulos longos. Em telas de até 760 px, os dias usam marcadores e a lista da data selecionada mostra os títulos completos. Consulte os [testes da Agenda no celular](../TESTES.md#agenda-no-celular).
 
@@ -25,7 +27,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 5, a `main` estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
 | Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir a [execução mais recente](https://github.com/locayarlei-hub/frontier-v2/actions/workflows/verificar.yml?query=branch%3Afrontier-1.5.4-limpeza), [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) e conferir as [condições de segurança](BANCO_E_SEGURANCA.md#pontos-de-segurança-antes-de-publicar) antes de publicar. |
-| Limite atual | Encerrar a entrega após informar os resultados. A Etapa 6.5 e as demais propostas de interface dependem de aprovação. |
+| Limite atual | Encerrar a entrega após informar os resultados. Apresentar a comparação da Visão Geral e aguardar aprovação antes da Etapa 6.6, que poderá estender a proposta a outros fluxos. |
 
 Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
 
@@ -47,6 +49,8 @@ Confira o histórico atual da branch antes de editar. O [histórico das entregas
 | Como o aplicativo instalado recebe atualizações? | [Service Worker](../service-worker.js), [manifesto](../manifest.webmanifest) e [guia de notificações](../GUIA_NOTIFICACOES.md). |
 
 ## Evidência de validação
+
+Na Etapa 6.5, `npm run check` aprovou os 131 testes da suíte principal e `npm run test:banco` aprovou 19 em banco descartável, sem falhas, cancelamentos, itens ignorados ou pendências. Em Chromium, foram comparadas as quatro aparências em 320, 390, 768, 1024 e 1440 px. Na mesma demonstração em Texas escuro, o primeiro item de Hoje passou de 808 para 338 px do topo em 390 × 844 px e de 428 para 266 px em 1440 × 900 px. Os oito pares de texto e fundo medidos em cada tela tiveram contraste mínimo de 6,12 para 1. A validação em aparelho físico e com leitor de tela continua pendente.
 
 Na Etapa 6.4, passaram localmente 126 testes da aplicação e 19 de banco descartável. A primeira execução no GitHub identificou largura excessiva com texto ampliado. A reprodução com DejaVu Sans isolou o campo Data. O teste passou a comparar também o campo com a largura do rótulo em três configurações de fonte. Os 19 diálogos foram abertos e fechados em 320 e 1440 px. Na revisão em Chromium, o contraste dos botões principais e da aba ativa de Finanças variou de 6,99 a 9,16 para 1. A conferência cobriu texto a 200% e área útil equivalente a zoom de 200%. Permanecem pendentes a validação em aparelho físico, com zoom real do navegador e com leitor de tela.
 
@@ -81,7 +85,7 @@ Na Etapa 5, os **7 testes de banco** passaram também em instalação limpa. A s
 
 **[Prazos da Agenda](../TESTES.md#prazos-da-agenda).** A função `daysUntil` usa a data local do dispositivo e compara as duas datas no mesmo horário de referência UTC. Assim, a diferença é de exatamente um dia entre hoje e amanhã. A regra também se aplica aos avisos internos de Projetos, Finanças, Dívidas, Animais e Veículos. As janelas de aviso de cada módulo permanecem iguais.
 
-**Qualidade do código.** A consolidação dos testes eliminou 333 ocorrências do ESLint. O [registro atual](../eslint-baseline.json) mantém 11 ocorrências em três arquivos do aplicativo. O Prettier passou a verificar também os roteiros financeiros e o simulador.
+**Qualidade do código.** A consolidação dos testes eliminou 333 ocorrências do ESLint. O [registro atual](../eslint-baseline.json) mantém 10 ocorrências em três arquivos do aplicativo. O Prettier passou a verificar também os roteiros financeiros e o simulador.
 
 O [roteiro manual](../TESTES.md#roteiro-manual) mantém 62 itens de verificação. O teste offline recuperou uma nota local com a rede desativada e o servidor encerrado. A atualização usou o Service Worker do projeto sobre uma versão anterior simulada. Permanecem fora da validação os testes funcionais no Supabase hospedado, a entrega de push, a instalação em aparelho físico e a sincronização de dados na nuvem.
 

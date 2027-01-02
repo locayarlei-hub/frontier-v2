@@ -2,6 +2,8 @@
 
 Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, veículos, livros, finanças, dívidas, agenda, notas, animais, hábitos e notificações. Pode ser instalado como PWA.
 
+A Visão Geral usa [Lora](css/fonts/Lora-OFL.txt) nos títulos e [Work Sans](css/fonts/WorkSans-OFL.txt) em textos e valores. Os arquivos WOFF2 em `css/fonts/` preservam os glifos e as tabelas das fontes TTF originais de `.agents/skills/canvas-design/canvas-fonts/`. As duas famílias usam a licença SIL Open Font License 1.1. O navegador as carrega pela própria instalação, inclusive no modo offline após o primeiro carregamento.
+
 ## Como retomar o projeto
 
 A versão 1.5.4 está em desenvolvimento na branch `frontier-1.5.4-limpeza`. Para conferir o que está publicado e qual decisão está pendente, leia o [estado do projeto](docs/PROJECT_STATUS.md).
@@ -98,7 +100,7 @@ O servidor escuta apenas no próprio computador. Ele substitui a configuração 
 | `npm run format:check` | Confere o formato das ferramentas e dos testes. |
 | `npm run format` | Reescreve os arquivos desse escopo com Prettier. Confira o que mudou com `git diff`. |
 
-O [registro do ESLint](eslint-baseline.json) contém 11 ocorrências anteriores em três arquivos do aplicativo. A Etapa 3 eliminou as 333 ocorrências dos testes. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, a matriz financeira de referência e os arquivos gerados.
+O [registro do ESLint](eslint-baseline.json) contém 10 ocorrências anteriores em três arquivos do aplicativo. A Etapa 3 eliminou as 333 ocorrências dos testes. A comparação por contagem pode deixar passar uma troca de ocorrências na mesma regra e no mesmo arquivo. Confira o relatório completo ao revisar esses arquivos. Depois de corrigir uma ocorrência, use `npm run lint -- --prune-suppressions` e revise a redução no registro. O [escopo do Prettier](.prettierignore) preserva o aplicativo, a matriz financeira de referência e os arquivos gerados.
 
 ## Instalação com Supabase
 

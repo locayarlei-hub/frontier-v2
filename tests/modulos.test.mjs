@@ -200,7 +200,22 @@ test('Agenda · prazo e próximos compromissos acompanham o dia local em São Pa
   ]) {
     await p.clock.setFixedTime(new Date(horario));
     await recarregar(p);
-    assert.equal((await p.innerText('#dashboardCalendar')).includes('Oficina'), proximo, horario);
+    // À meia-noite local, o registro sai de Em breve e aparece uma única vez em Hoje.
+    const hoje = horario.startsWith('2026-05-23');
+    assert.equal(
+      (await p.innerText('#dashboardCalendar')).includes('Oficina'),
+      proximo && !hoje,
+      horario,
+    );
+    assert.equal((await p.innerText('#dashboardToday')).includes('Oficina'), hoje, horario);
+    assert.equal(
+      await p
+        .locator('#dashboardCalendar, #dashboardToday')
+        .getByText('Oficina', { exact: true })
+        .count(),
+      Number(proximo),
+      horario,
+    );
     await aba(p, 'calendar');
     assert.equal((await p.innerText('#calendarUpcoming')).includes('Oficina'), proximo, horario);
     await aba(p, 'alerts');
@@ -346,7 +361,7 @@ test('Hoje · prazo e parcela aparecem uma vez com seus detalhes após recarrega
     habits: [{ id: 'h1', name: 'Caminhar', active: true }],
   });
   const itens = p.locator('#dashboardToday .today-item');
-  assert.equal(await p.innerText('#todaySummaryBadge'), '4 item(ns)');
+  assert.equal(await p.innerText('#todaySummaryBadge'), '4 itens');
   assert.deepEqual((await itens.locator('b').allTextContents()).sort(), [
     'Caminhar',
     'Consulta',
@@ -361,7 +376,7 @@ test('Hoje · prazo e parcela aparecem uma vez com seus detalhes após recarrega
   assert.deepEqual(await dados(p), estado);
   await p.click('#dashboardToday .action');
   await recarregar(p);
-  assert.equal(await p.innerText('#todaySummaryBadge'), '3 item(ns)');
+  assert.equal(await p.innerText('#todaySummaryBadge'), '3 itens');
   assert.equal(await itens.count(), 3);
   assert.equal(await itens.filter({ hasText: 'Caminhar' }).count(), 0);
 });
@@ -395,7 +410,7 @@ test('Hoje · celular preserva eventos homônimos e o prazo, início e retorno d
     'Prazo: Serra',
     'Retorno: Serra',
   ]);
-  assert.equal(await p.innerText('#todaySummaryBadge'), '5 item(ns)');
+  assert.equal(await p.innerText('#todaySummaryBadge'), '5 itens');
   assert.equal(await p.locator('#calendarSelectedEvents b').count(), 6);
 });
 

@@ -12,6 +12,7 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [Skills do Codex](tests/skills.test.mjs) | `node --test tests/skills.test.mjs` | Descoberta por nome, descrição, seleção implícita e integridade dos 13 pacotes |
 | [Cálculos](tests/calculos.test.mjs) | `npm run test:calculos` | Valores em reais, parcelas, dívidas, transferências, reservas, previsões, datas, progresso e dias de hábito |
 | [Finanças e dívidas](tests/preservados/README.md) | `npm run test:financas` | 41 roteiros com 19 repetições em tela móvel simulada. Inclui respostas simuladas do Supabase e falhas de gravação |
+| [Visão Geral](tests/visao-geral.test.mjs) | `node --test tests/visao-geral.test.mjs` | Valores, atalhos, teclado, quatro temas, tamanhos de tela, estado inicial e mais de dez itens |
 | [Acessibilidade](tests/acessibilidade.test.mjs) | `node --test tests/acessibilidade.test.mjs` | Teclado, foco, nomes acessíveis, contraste, texto ampliado e movimento reduzido |
 | [Módulos](tests/modulos.test.mjs) | `npm run test:modulos` | Cadastro, sessão, isolamento entre contas locais, notas, pesquisa, projetos, estudos, agenda, notificações, hábitos, revisão mensal, livros, veículos, animais e preferências. Inclui temas em computador e tela móvel |
 | [Senhas locais](tests/senhas.test.mjs) | `npm run test:senhas` | Verificador por conta, migração de dados antigos, sessão, falhas de gravação e autenticação Supabase simulada |
@@ -19,7 +20,7 @@ Após [preparar o ambiente](README.md#teste-local-pelo-vs-code), execute `npm ru
 | [PWA](tests/pwa.test.mjs) | `npm run test:pwa` | Cache do manifesto, recarga de nota sem rede e atualização sobre uma versão anterior simulada |
 | [Publicação](tests/publicacao.test.mjs) | `node --test tests/publicacao.test.mjs` | Versão, cache, configuração pública e correspondência entre o teste do Actions e a regra proposta para a main |
 
-Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 126 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
+Na execução completa, o [relatório](scripts/relatorio.mjs) devolve erro se houver falha, cancelamento, teste ignorado ou pendência. Também exige o mínimo de aprovações de cada grupo, hoje 131 no total. Ao ampliar ou reorganizar os testes, revise os mínimos por arquivo e preserve a cobertura existente. Os comandos por grupo continuam disponíveis para diagnóstico.
 
 O [guia de publicação](docs/PUBLICACAO.md) explica como comparar a versão com a `main` e acompanhar os testes no GitHub.
 
@@ -47,13 +48,22 @@ O [cenário de perfis](tests/banco/perfis.sql) inclui permissões adicionais de 
 
 Para repetir apenas o [ensaio de separação](docs/BANCO_E_SEGURANCA.md#ensaio-de-separação), execute `npm run test:separacao`. Confira a seleção dos registros, o novo titular, a repetição, a reversão de conflitos, a detecção de mudanças e a recarga dos dados pela API. Os oito testes já estão incluídos em `npm run test:banco`.
 
-O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 126 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
+O GitHub Actions roda os dois grupos em passos separados. Para aprovar a entrega, confira **19 testes de banco e 131 testes da suíte principal**, sem falhas ou pendências. `npm run check` continua disponível em máquinas sem Docker.
 
 ### Autorização das notificações
 
 Os nove testes de `npm run test:push` carregam o TypeScript da função e substituem o servidor, o Supabase e o serviço de entrega. Antes de aceitar uma chamada, a função verifica o método e uma assinatura com horário. Requisições recusadas não devem consultar dados nem iniciar envios. Com uma chamada válida, o aviso de teste é enviado uma vez e o registro diário impede a repetição em uma segunda chamada.
 
 Em `npm run test:banco`, o PostgreSQL executa o [comando do agendador](supabase/cron/frontier-push.sql) em uma base descartável com `pgcrypto`, Vault fictício e HTTP simulado. O teste compara a assinatura com a gerada pelo Node.js e verifica que a chave fica fora do pedido. A implantação, o gateway e a entrega em aparelho físico exigem validação separada conforme o [guia](GUIA_NOTIFICACOES.md).
+
+### Visão Geral
+
+Execute `node --test tests/visao-geral.test.mjs tests/modulos.test.mjs tests/pwa.test.mjs` com dados fictícios.
+
+- Confira o exemplo com saldo inicial de R$ 100, entradas de R$ 4.000, saídas de R$ 1.250 e reserva de R$ 650. O total é R$ 2.850, o disponível é R$ 2.200 e o resultado do mês é R$ 2.750. A previsão de R$ 120 só aparece em Em breve. Ocultar e mostrar o saldo do cartão não altera o extrato.
+- Pelo teclado, abra o projeto, volte com Esc, selecione um compromisso no mês seguinte e abra a parcela do dia mesmo com um filtro incompatível em Dívidas. Confira o foco ao marcar e desmarcar um hábito em uma lista com doze itens.
+- Em Texas escuro, Texas claro, Barbie e Kuromi, confira quatro itens inteiros na área inicial de 390 × 844 px e o saldo ao lado de Hoje em 1440 × 900 px. Confira também 768 px, a entrada sem cadastros, uma conta com apenas saldo inicial, valores negativos e um título longo com texto ampliado em 320 px.
+- Na demonstração sem servidor e sem rede, confira o carregamento das três fontes WOFF2. Em aparelho físico, verifique o teclado virtual, o leitor de tela e a barra inferior ao rolar entre os módulos.
 
 ### Acessibilidade e navegação
 
@@ -100,7 +110,7 @@ No fuso de São Paulo, o teste de 20/05/2026 cria um compromisso para o dia 21 e
 | 23/05 | Hoje | Sim |
 | 24/05 | Nenhum | Não |
 
-Os testes conferem a Visão Geral e a Agenda após recarregar perto da meia-noite. Também verificam viradas de mês e ano, fevereiro bissexto e o prazo de uma vacina no módulo Animais.
+Na Visão Geral, o compromisso sai de Em breve e entra em Hoje em 23/05, sem duplicação. A Agenda inclui o próprio dia na lista de próximos compromissos. Os testes conferem as duas telas após recarregar perto da meia-noite. Também verificam viradas de mês e ano, fevereiro bissexto e o prazo de uma vacina no módulo Animais.
 
 ### Como ampliar a suíte
 

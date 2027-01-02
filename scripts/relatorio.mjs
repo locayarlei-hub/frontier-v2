@@ -14,6 +14,7 @@ const minimos = new Map([
   ['tests/push.test.mjs', 9],
   ['tests/senhas.test.mjs', 8],
   ['tests/skills.test.mjs', 2],
+  ['tests/visao-geral.test.mjs', 5],
 ]);
 
 export default async function* relatorio(eventos) {

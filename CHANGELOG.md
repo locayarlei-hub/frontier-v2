@@ -1,5 +1,13 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.5 — Visão Geral
+
+- No celular, o saldo disponível e os itens de Hoje aparecem primeiro. No computador, o painel coloca Hoje e Projetos ao lado do saldo, dos compromissos futuros e da revisão mensal. A nova aparência da navegação só vale enquanto a Visão Geral está ativa.
+- O cartão separa total, saldo em reservas e disponível. Seu botão de visibilidade oculta os valores desse cartão até a próxima recarga ou até a pessoa decidir mostrá-los. Outros valores na página continuam visíveis.
+- Os itens levam ao detalhe do projeto, à parcela em Finanças ou à data na Agenda. Hoje exibe a lista completa, com a contagem no singular ou plural. Em breve mostra até cinco ocorrências futuras dos próximos 30 dias. A lista de próximos passos conserva tarefas, atrasos e revisões.
+- Barras acompanhadas de valores em texto mostram projetos, gastos e fluxo. A média inclui todos os projetos. O total por categoria inclui todas as despesas realizadas do mês, mesmo com mais de sete categorias.
+- As fontes Lora e Work Sans são locais e entram no cache da PWA. Foram acrescentados [cinco testes da Visão Geral](TESTES.md#visão-geral), além da verificação das fontes offline e da passagem de Em breve para Hoje. Uma variável sem uso saiu do registro do ESLint.
+
 ## Etapa 6.4 — Acessibilidade e navegação
 
 - As 19 janelas usam diálogos nativos com título acessível, foco inicial, navegação por Tab e Shift+Tab, fechamento por Esc e retorno ao controle de origem. O descarte de edições de formulário pede confirmação.
