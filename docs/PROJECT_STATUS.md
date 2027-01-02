@@ -1,5 +1,7 @@
 # Estado do Frontier
 
+**Etapa 6.6 — Finanças.** A [nova apresentação](../css/financas.css) compartilha a navegação e o cartão de saldo com a Visão Geral. O extrato reúne os detalhes e as ações por movimentação. Os filtros afetam o período e os gráficos, sem mudar o saldo geral. Reservas tem uma aba própria e Contas tem um atalho no cartão. Os [testes do painel](../TESTES.md#painel-de-finanças) cobrem também a seleção de conta após editar uma movimentação. As regras de cálculo e os dados persistidos foram preservados.
+
 **Etapa 6.5 — Visão Geral.** A nova [folha de estilos](../css/visao-geral.css) aplica a proposta à tela inicial. No celular, o saldo disponível aparece antes dos itens do dia. Em telas largas, Hoje e Projetos ocupam a coluna esquerda. Os atalhos usam a navegação já existente. Os [testes da Visão Geral](../TESTES.md#visão-geral) verificam o painel com dados fictícios. O cálculo dos saldos e os dados persistidos permanecem iguais.
 
 **Etapa 6.4 — Acessibilidade e navegação.** Os diálogos isolam o foco e permitem voltar por Esc. A busca, os filtros, os cartões e as abas têm [testes de teclado e acessibilidade](../TESTES.md#acessibilidade-e-navegação). As ações principais usam os pares de cores propostos para as quatro aparências.
@@ -27,7 +29,7 @@ Abra o repositório [locayarlei-hub/frontier-v2](https://github.com/locayarlei-h
 | Desenvolvimento | Versão 1.5.4. A [base funcional 804c6be](https://github.com/locayarlei-hub/frontier-v2/commit/804c6be8c4f4774ec25bf89ab40b1f3af798fd35) inclui as correções 01 a 10. A correção de prazos da Agenda foi aplicada após a [Etapa 3](https://github.com/locayarlei-hub/frontier-v2/commit/4fc989566c6ef8fd0101e8b3d748f2afc290ee16). |
 | Publicação | O [GitHub Pages](https://locayarlei-hub.github.io/frontier-v2/) publica a raiz da `main`. Na verificação da Etapa 5, a `main` estava na série 1.3, [commit 9301c55](https://github.com/locayarlei-hub/frontier-v2/commit/9301c55ffc622871c0d39acaab5deeb48aa7713a). |
 | Trabalho pendente | A [Issue #1](https://github.com/locayarlei-hub/frontier-v2/issues/1) organiza as próximas entregas. Conferir a [execução mais recente](https://github.com/locayarlei-hub/frontier-v2/actions/workflows/verificar.yml?query=branch%3Afrontier-1.5.4-limpeza), [ativar a regra de proteção](PUBLICACAO.md#como-tornar-o-teste-obrigatório) e conferir as [condições de segurança](BANCO_E_SEGURANCA.md#pontos-de-segurança-antes-de-publicar) antes de publicar. |
-| Limite atual | Encerrar a entrega após informar os resultados. Apresentar a comparação da Visão Geral e aguardar aprovação antes da Etapa 6.6, que poderá estender a proposta a outros fluxos. |
+| Limite atual | Encerrar a entrega após informar os resultados. Apresentar a comparação de Finanças e aguardar a avaliação do responsável antes de reformular o painel de Dívidas ou avançar para outro módulo. |
 
 Confira o histórico atual da branch antes de editar. O [histórico das entregas](../CHANGELOG.md) registra as alterações por correção.
 
@@ -49,6 +51,8 @@ Confira o histórico atual da branch antes de editar. O [histórico das entregas
 | Como o aplicativo instalado recebe atualizações? | [Service Worker](../service-worker.js), [manifesto](../manifest.webmanifest) e [guia de notificações](../GUIA_NOTIFICACOES.md). |
 
 ## Evidência de validação
+
+Na Etapa 6.6, `npm run check` aprovou 137 testes, incluindo 60 execuções financeiras e seis novos testes do painel. O comando `npm run test:banco` aprovou 19 em banco descartável. Não houve falhas, cancelamentos, itens ignorados nem pendências. Com cinco lançamentos fictícios, o extrato coube na largura da tela nas quatro aparências em 320, 390, 768, 1024 e 1440 px no Chromium. Em Texas escuro, a primeira movimentação passou de 2.483 para 495 px do topo em 390 × 844 px e de 1.311 para 316 px em 1440 × 900 px. Os dez pares de texto e fundo sólido avaliados por tela tiveram contraste mínimo de 6,12 para 1. A validação em aparelho físico e com leitor de tela continua pendente.
 
 Na Etapa 6.5, `npm run check` aprovou os 131 testes da suíte principal e `npm run test:banco` aprovou 19 em banco descartável, sem falhas, cancelamentos, itens ignorados ou pendências. Em Chromium, foram comparadas as quatro aparências em 320, 390, 768, 1024 e 1440 px. Na mesma demonstração em Texas escuro, o primeiro item de Hoje passou de 808 para 338 px do topo em 390 × 844 px e de 428 para 266 px em 1440 × 900 px. Os oito pares de texto e fundo medidos em cada tela tiveram contraste mínimo de 6,12 para 1. A validação em aparelho físico e com leitor de tela continua pendente.
 

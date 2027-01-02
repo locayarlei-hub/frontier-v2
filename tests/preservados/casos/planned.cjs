@@ -8,7 +8,7 @@ module.exports = async function ({
   reopen,
   verifyUnlinked,
   assertTotals,
-  click,
+  confirmEntry,
   log,
   get,
   tally,
@@ -22,7 +22,7 @@ module.exports = async function ({
   await reopen();
   await verifyUnlinked(expense);
   await assertTotals(['R$ 3.000,00', 'R$ 800,00', 'R$ 2.200,00', 'R$ 0,00']);
-  await click('#financeRows button[onclick*="realizeFinance"]');
+  await confirmEntry(expense.id);
   await reopen();
   await assertTotals(['R$ 2.600,00', 'R$ 800,00', 'R$ 1.800,00', 'R$ 400,00']);
   log('Previsão desvinculada e confirmada sem consumir a reserva');

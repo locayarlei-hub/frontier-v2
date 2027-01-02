@@ -4,6 +4,7 @@ const SHELL = [
   "./index.html",
   "./css/styles-1.5.css?v=1.5.4",
   "./css/visao-geral.css?v=1.5.4",
+  "./css/financas.css?v=1.5.4",
   "./css/fonts/Lora-Bold.woff2",
   "./css/fonts/WorkSans-Regular.woff2",
   "./css/fonts/WorkSans-Bold.woff2",

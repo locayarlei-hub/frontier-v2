@@ -36,7 +36,7 @@ module.exports = async function ({
   await closeForm();
   await finance();
   await assertUnchanged(base, totals);
-  assert.equal(await p.locator('#financeRows tr').count(), 2);
+  assert.equal(await p.locator('#financeRows [data-entry-id]').count(), 2);
   await openExpense();
   await fail({ error: rejected });
   await submit();

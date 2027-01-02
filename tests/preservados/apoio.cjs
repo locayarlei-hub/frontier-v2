@@ -1,6 +1,7 @@
 module.exports = function apoio({
   click,
   edit,
+  acaoExtrato,
   input,
   save,
   add,
@@ -17,10 +18,7 @@ module.exports = function apoio({
   run,
   txt,
 }) {
-  const delBtn = (id) => '#financeRows button[onclick*="deleteFinance(\'' + id + '\')"]';
-  const del = async (id) => {
-    await click(delBtn(id));
-  };
+  const del = (id) => acaoExtrato(id, 'delete');
   const closeForm = () => click('#financeForm [data-close]');
   const change = async (id, changes) => {
     await edit(id);
@@ -146,11 +144,7 @@ module.exports = function apoio({
     (await get('finance'))
       .filter((e) => e.description === name)
       .sort((x, y) => x.occurrence - y.occurrence);
-  const confirmBtn = (id) => '#financeRows button[onclick*="realizeFinance(\'' + id + '\')"]';
-  const confirmEntry = async (id) => {
-    await click(confirmBtn(id));
-  };
-
+  const confirmEntry = (id) => acaoExtrato(id, 'confirm');
   const refused = async (sum, balance, caption = 'Curso') => {
     const before = await snapshot();
     await watch();
@@ -287,7 +281,6 @@ module.exports = function apoio({
     change,
     snapshot,
     errorMsg,
-    confirmBtn,
     refused,
     ensureUnchanged,
     seriesStatuses,

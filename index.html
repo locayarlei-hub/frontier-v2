@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/styles-1.5.css?v=1.5.4">
   <link rel="stylesheet" href="css/visao-geral.css?v=1.5.4">
+  <link rel="stylesheet" href="css/financas.css?v=1.5.4">
 </head>
 <body>
 <section id="authScreen" class="auth-screen">
@@ -59,6 +60,17 @@
 </section>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-income" viewBox="0 0 24 24"><path d="M20 4 5 19M5 6v13h13"/></symbol>
+  <symbol id="i-expense" viewBox="0 0 24 24"><path d="M4 20 19 5M6 5h13v13"/></symbol>
+  <symbol id="i-reserve" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></symbol>
+  <defs><g id="balance-lines">
+    <defs><path id="contour" d="M-12 190C53 27 151 190 216 42Q234 2 267 -17"/></defs>
+    <use href="#contour"/><use href="#contour" x="5" y="5"/><use href="#contour" x="10" y="10"/>
+    <use href="#contour" x="15" y="15"/><use href="#contour" x="20" y="20"/><use href="#contour" x="25" y="25"/>
+    <use href="#contour" x="30" y="30"/><use href="#contour" x="35" y="35"/><use href="#contour" x="40" y="40"/>
+    <use href="#contour" x="45" y="45"/><use href="#contour" x="50" y="50"/><use href="#contour" x="55" y="55"/>
+  </g></defs>
   <symbol id="i-compass" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 0l2.2 9.8L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-2.2ZM5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></symbol>
   <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></symbol>
@@ -150,11 +162,7 @@
           <div class="overview-outlook">
             <article class="overview-balance">
               <svg class="contours" viewBox="0 0 240 160" fill="none" aria-hidden="true">
-                <defs><path id="contour" d="M-12 190C53 27 151 190 216 42Q234 2 267 -17"/></defs>
-                <use href="#contour"/><use href="#contour" x="5" y="5"/><use href="#contour" x="10" y="10"/>
-                <use href="#contour" x="15" y="15"/><use href="#contour" x="20" y="20"/><use href="#contour" x="25" y="25"/>
-                <use href="#contour" x="30" y="30"/><use href="#contour" x="35" y="35"/><use href="#contour" x="40" y="40"/>
-                <use href="#contour" x="45" y="45"/><use href="#contour" x="50" y="50"/><use href="#contour" x="55" y="55"/>
+                <use href="#balance-lines"/>
               </svg>
               <header>
                 <h2>Disponível</h2>
@@ -261,15 +269,99 @@
     </section>
 
     <section id="finance" class="page">
-      <div class="page-head"><div><span class="section-kicker">LEDGER</span><h1>Finanças</h1><p>Movimentações, contas, recorrências e dívidas no mesmo controle.</p></div><div><button class="btn secondary" onclick="Frontier.openAccountModal()">+ Conta</button> <button class="btn secondary" type="button" data-open-debt>+ Dívida</button> <button class="btn primary" onclick="Frontier.openFinanceModal()">+ Movimentação</button></div></div>
-      <div class="tabs finance-section-tabs" id="financeSectionTabs"><button class="active" data-finance-section="movements">Movimentações</button><button data-finance-section="debts">Dívidas <span id="debtTabBadge" class="nav-count hidden">0</span></button></div>
+      <header class="page-head">
+        <h1>Finanças</h1>
+        <button class="btn primary" aria-haspopup="dialog" onclick="Frontier.openFinanceModal()">+ Movimentação</button>
+      </header>
+      <div class="tabs finance-section-tabs" id="financeSectionTabs" role="group" aria-label="Seção de Finanças">
+        <button class="active" data-finance-section="movements" aria-controls="financeMovementsPanel">Movimentações</button>
+        <button data-finance-section="debts" aria-controls="financeDebtsPanel">Dívidas <span id="debtTabBadge" class="nav-count hidden">0</span></button>
+        <button data-finance-section="reserves" aria-controls="financeReservesPanel">Reservas</button>
+      </div>
       <div id="financeMovementsPanel">
-        <div class="account-strip" id="accountsStrip"></div>
-        <div class="stats-grid finance-stats"><div class="stat-card income"><span>Entradas</span><b id="finIncome">R$ 0</b><small>realizadas no filtro</small></div><div class="stat-card expense"><span>Saídas</span><b id="finExpense">R$ 0</b><small>realizadas no filtro</small></div><div class="stat-card"><span>Saldo total</span><b id="finBalance">R$ 0</b><small>dinheiro real nas contas</small></div><div class="stat-card reserve"><span>Reservado</span><b id="finReserve">R$ 0</b><small>separado para objetivos</small></div><div class="stat-card available"><span>Disponível</span><b id="finAvailable">R$ 0</b><small>saldo total − reservas</small></div></div>
-        <article class="card reserve-overview" id="reserveOverviewCard"><div class="card-head"><div><h3>Reservas por objetivo</h3><p>Dinheiro separado continua no seu saldo, mas deixa de ser considerado disponível.</p></div></div><div id="reserveGoalsGrid" class="reserve-goals-grid"></div></article>
-        <div class="toolbar finance-toolbar"><input id="finSearch" aria-label="Buscar movimentação" placeholder="Buscar movimentação..."><select id="finType" aria-label="Tipo de movimentação"><option value="">Todos os tipos</option><option value="income">Entradas</option><option value="expense">Saídas</option><option value="reserve">Reservas</option><option value="transfer">Transferências</option></select><select id="finCategory" aria-label="Categoria da movimentação"><option value="">Todas as categorias</option></select><select id="finAccount" aria-label="Conta da movimentação"><option value="">Todas as contas</option></select><select id="finNature" aria-label="Natureza da movimentação"><option value="">Avulsas e recorrentes</option><option value="single">Avulsas</option><option value="recurring">Recorrentes</option></select><select id="finStatus" aria-label="Status da movimentação"><option value="">Realizadas e previstas</option><option value="completed">Realizadas</option><option value="planned">Previstas</option></select><input id="finMonth" aria-label="Mês das movimentações" type="month"></div>
-        <div class="two-grid"><article class="card"><div class="card-head"><div><h3>Entradas x saídas</h3><p>Histórico mensal.</p></div></div><canvas id="financeLineChart"></canvas><div id="financeLineEmpty" class="chart-empty hidden">Sem dados suficientes.</div></article><article class="card"><div class="card-head"><div><h3>Despesas por categoria</h3><p>Distribuição do período.</p></div></div><canvas id="financePieChart"></canvas><div id="financePieEmpty" class="chart-empty hidden">Sem despesas.</div></article></div>
-        <article class="card"><div class="card-head"><div><h3>Movimentações</h3><p id="financeCount">0 registros</p></div></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Conta</th><th>Origem</th><th>Tipo</th><th>Valor</th><th></th></tr></thead><tbody id="financeRows"></tbody></table></div></article>
+        <div class="finance-layout">
+          <div class="finance-figures">
+            <article class="overview-balance">
+              <svg class="contours" viewBox="0 0 240 160" fill="none" aria-hidden="true"><use href="#balance-lines"/></svg>
+              <header>
+                <h2>Disponível</h2>
+                <button id="toggleFinanceBalance" aria-controls="financeAmounts" aria-label="Ocultar saldo" title="Ocultar saldo">
+                  <svg class="overview-icon" aria-hidden="true"><use href="#i-eye"/></svg>
+                </button>
+                <button id="goAccounts">Contas<svg class="overview-icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              </header>
+              <div id="financeAmounts">
+                <strong id="finAvailable"></strong>
+                <p id="finBalanceSub"><span>Total de <b id="finBalance"></b></span> <span><b id="finReserve"></b> em reservas</span></p>
+              </div>
+              <p id="financeBalanceHidden" class="hidden">Saldo oculto</p>
+            </article>
+            <article class="finance-period overview-panel">
+              <h2 id="finPeriod"></h2>
+              <span id="finPeriodScope"></span>
+              <dl>
+                <div><dt>Entradas</dt><dd id="finIncome"></dd></div>
+                <div><dt>Saídas</dt><dd id="finExpense"></dd></div>
+              </dl>
+            </article>
+          </div>
+          <article class="finance-ledger">
+            <header class="finance-heading">
+              <h2>Movimentações</h2>
+              <button id="showFinFilters" class="finance-link" aria-controls="financeFilters" aria-expanded="false">Filtros<svg class="overview-icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+            </header>
+            <div id="financeFilters" class="hidden overview-panel">
+              <div class="finance-toolbar">
+                <label>Buscar<input id="finSearch" type="search" autocomplete="off" aria-label="Buscar movimentação" placeholder="Descrição, categoria ou origem…"></label>
+                <label>Mês<input id="finMonth" aria-label="Mês das movimentações" type="month"></label>
+                <label>Tipo<select id="finType" aria-label="Tipo de movimentação"><option value="">Todos os tipos</option><option value="income">Entradas</option><option value="expense">Saídas</option><option value="reserve">Reservas</option><option value="transfer">Transferências</option></select></label>
+                <label>Categoria<select id="finCategory" aria-label="Categoria da movimentação"><option value="">Todas as categorias</option></select></label>
+                <label>Conta<select id="finAccount" aria-label="Conta da movimentação"><option value="">Todas as contas</option></select></label>
+                <label>Natureza<select id="finNature" aria-label="Natureza da movimentação"><option value="">Avulsas e recorrentes</option><option value="single">Avulsas</option><option value="recurring">Recorrentes</option></select></label>
+                <label>Status<select id="finStatus" aria-label="Status da movimentação"><option value="">Realizadas e previstas</option><option value="completed">Realizadas</option><option value="planned">Previstas</option></select></label>
+              </div>
+              <div class="finance-filter-actions">
+                <button class="finance-link" id="clearFinFilters">Limpar filtros</button>
+                <button class="btn primary" id="closeFinFilters">Ver extrato</button>
+              </div>
+            </div>
+            <div id="finApplied" class="hidden">
+              <span id="finFilterSummary"></span>
+              <button class="finance-link" id="removeFinFilters" aria-label="Limpar filtros do extrato">Limpar</button>
+            </div>
+            <ul class="overview-panel" id="financeRows" aria-label="Extrato"></ul>
+            <p id="financeCount" role="status"></p>
+          </article>
+          <article class="finance-accounts">
+            <header class="finance-heading">
+              <h2 id="accountsTitle" tabindex="-1">Contas</h2>
+              <button class="finance-link" aria-haspopup="dialog" onclick="Frontier.openAccountModal()">+ Conta</button>
+            </header>
+            <div class="overview-panel" id="accountsStrip"></div>
+          </article>
+        </div>
+        <section class="finance-charts" aria-label="Análise das movimentações realizadas">
+          <article>
+            <h2>Entradas e saídas</h2>
+            <p>Últimos seis meses com registros no filtro</p>
+            <div id="financeLineChart" class="overview-panel"></div>
+          </article>
+          <article>
+            <h2>Despesas por categoria</h2>
+            <p>Gastos realizados no filtro</p>
+            <div id="financePieChart" class="overview-panel"></div>
+          </article>
+        </section>
+      </div>
+      <div id="financeReservesPanel" class="hidden">
+        <article id="reserveOverviewCard">
+          <header class="finance-heading">
+            <h2>Reservas por objetivo</h2>
+            <button class="finance-link" id="addReserve" aria-haspopup="dialog">+ Reserva</button>
+          </header>
+          <p>O dinheiro reservado faz parte do saldo total. Só o valor livre aparece em Disponível.</p>
+          <div id="reserveGoalsGrid"></div>
+        </article>
       </div>
       <div id="financeDebtsPanel" class="hidden">
         <div class="stats-grid debt-stats"><div class="stat-card expense"><span>Saldo devedor</span><b id="debtOutstanding">R$ 0</b><small>total ainda em aberto</small></div><div class="stat-card"><span>Compromisso mensal</span><b id="debtMonthly">R$ 0</b><small>parcelas das dívidas ativas</small></div><div class="stat-card"><span>Dívidas ativas</span><b id="debtActive">0</b><small id="debtActiveSub">nenhuma atrasada</small></div><div class="stat-card"><span>Próximo vencimento</span><b id="debtNextDue">—</b><small id="debtNextDueSub">sem vencimentos</small></div></div>
@@ -370,10 +462,10 @@
 
 <dialog id="projectEditModal" class="modal hidden" aria-labelledby="projectEditModalTitle"><div class="modal-card xl"><div class="modal-head"><div><span class="section-kicker">EDIT TRAIL</span><h2 id="projectEditModalTitle">Editar projeto</h2><p>Altere os dados sem perder histórico, tarefas ou movimentações.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="projectEditModal">✕</button></div><form id="projectEditForm"><div id="projectEditBody"></div><div class="modal-actions"><button type="button" class="btn ghost" data-close="projectEditModal">Cancelar</button><button class="btn primary" type="submit">Salvar alterações</button></div></form></div></dialog>
 
-<dialog id="financeModal" class="modal hidden" aria-labelledby="financeModalTitle"><div class="modal-card xl"><div class="modal-head"><div><span class="section-kicker">LEDGER ENTRY</span><h2 id="financeModalTitle">Nova movimentação</h2><p id="financeModalSub">Os campos mudam conforme o tipo escolhido.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="financeModal">✕</button></div><form id="financeForm" class="form-grid">
+<dialog id="financeModal" class="modal hidden" aria-labelledby="financeModalTitle"><div class="modal-card xl"><div class="modal-head"><div><h2 id="financeModalTitle">Nova movimentação</h2><p id="financeModalSub">Os campos mudam conforme o tipo escolhido.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="financeModal">✕</button></div><form id="financeForm" class="form-grid">
 <label>Tipo<select id="fType"><option value="expense">Saída</option><option value="income">Entrada</option><option value="reserve">Reserva</option><option value="transfer">Transferência</option></select></label>
 <label>Valor<input id="fAmount" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label>
-<label class="full">Descrição<input id="fDescription" required placeholder="Ex.: Salário, parcela, reserva para estudos..."></label>
+<label class="full">Descrição<input id="fDescription" required placeholder="Salário, aluguel ou reserva…"></label>
 <label id="fCategoryLabel">Categoria<select id="fCategory"></select></label>
 <label>Data<input id="fDate" type="date" required></label>
 <label id="fStatusLabel">Status<select id="fStatus"><option value="completed">Realizada</option><option value="planned">Prevista</option></select></label>
@@ -392,7 +484,7 @@
 <label class="full">Observação<textarea id="fNote"></textarea></label>
 <div class="full modal-actions"><button type="button" class="btn ghost" data-close="financeModal">Cancelar</button><button class="btn primary" id="financeSubmitBtn" type="submit">Salvar</button></div></form></div></dialog>
 
-<dialog id="accountModal" class="modal hidden" aria-labelledby="accountModalTitle"><div class="modal-card"><div class="modal-head"><div><span class="section-kicker">WALLET</span><h2 id="accountModalTitle">Nova conta</h2></div><button class="close-btn" type="button" aria-label="Fechar" data-close="accountModal">✕</button></div><form id="accountForm" class="form-grid"><label>Nome<input id="aName" required placeholder="Ex.: Conta principal"></label><label>Tipo<select id="aType"><option>Conta bancária</option><option>Dinheiro</option><option>Carteira digital</option><option>Cartão</option><option>Investimento</option></select></label><label>Saldo inicial<input id="aInitial" type="text" inputmode="decimal" data-currency value="R$ 0,00"></label><label>Cor<input id="aColor" type="color" value="#a65f3d"></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="accountModal">Cancelar</button><button class="btn primary">Criar conta</button></div></form></div></dialog>
+<dialog id="accountModal" class="modal hidden" aria-labelledby="accountModalTitle"><div class="modal-card"><div class="modal-head"><div><h2 id="accountModalTitle">Nova conta</h2></div><button class="close-btn" type="button" aria-label="Fechar" data-close="accountModal">✕</button></div><form id="accountForm" class="form-grid"><label>Nome<input id="aName" required placeholder="Ex.: Conta principal"></label><label>Tipo<select id="aType"><option>Conta bancária</option><option>Dinheiro</option><option>Carteira digital</option><option>Cartão</option><option>Investimento</option></select></label><label>Saldo inicial<input id="aInitial" type="text" inputmode="decimal" data-currency value="R$ 0,00"></label><label>Cor<input id="aColor" type="color" value="#a65f3d"></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="accountModal">Cancelar</button><button class="btn primary">Criar conta</button></div></form></div></dialog>
 
 <dialog id="debtModal" class="modal hidden" aria-labelledby="debtModalTitle"><div class="modal-card xl"><div class="modal-head"><div><span class="section-kicker">DEBT CONTROL</span><h2 id="debtModalTitle">Nova dívida</h2><p>Cadastre o saldo devedor e acompanhe os pagamentos.</p></div><button class="close-btn" type="button" aria-label="Fechar" data-close="debtModal">✕</button></div><form id="debtForm" class="form-grid"><label>Credor / instituição<input id="debtCreditor" required placeholder="Ex.: C6 Bank"></label><label>Descrição<input id="debtName" required placeholder="Ex.: Empréstimo pessoal"></label><label>Valor original<input id="debtOriginal" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label><label>Saldo devedor atual<input id="debtBalance" type="text" inputmode="decimal" data-currency required placeholder="R$ 0,00"></label><label>Total de parcelas<input id="debtInstallments" type="number" min="0" max="600" value="0"></label><label>Parcelas já pagas<input id="debtPaidInstallments" type="number" min="0" max="600" value="0"></label><label>Valor da parcela<input id="debtInstallmentAmount" type="text" inputmode="decimal" data-currency placeholder="R$ 0,00"></label><label>Próximo vencimento<input id="debtNextDate" type="date"></label><label>Juros (% a.m., opcional)<input id="debtInterest" type="number" min="0" step="0.01"></label><label>Conta usada no pagamento<select id="debtAccount"><option value="">Sem conta específica</option></select></label><label>Status<select id="debtStatus"><option>Em dia</option><option>Atrasada</option><option>Renegociada</option><option>Quitada</option></select></label><label>Prioridade<select id="debtPriority"><option value="high">Alta</option><option value="medium" selected>Média</option><option value="low">Baixa</option></select></label><label>Previsão de quitação<input id="debtEndDate" type="date"></label><label class="full">Observações<textarea id="debtNote" placeholder="Acordo, condições, telefone, observações..."></textarea></label><div class="full modal-actions"><button type="button" class="btn ghost" data-close="debtModal">Cancelar</button><button class="btn primary" id="debtSubmitBtn" type="submit">Salvar dívida</button></div></form></div></dialog>
 

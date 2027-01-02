@@ -20,6 +20,7 @@ const arquivos = new Set([
   'icons/icon-512.png',
   'css/styles-1.5.css',
   'css/visao-geral.css',
+  'css/financas.css',
   'css/fonts/Lora-Bold.woff2',
   'css/fonts/WorkSans-Regular.woff2',
   'css/fonts/WorkSans-Bold.woff2',

@@ -1,5 +1,13 @@
 # Frontier 1.5.4 — Em desenvolvimento
 
+## Etapa 6.6 — Finanças
+
+- Finanças passa a usar a navegação, a tipografia e o cartão de saldo da Visão Geral. O disponível aparece primeiro. O botão de visibilidade oculta os saldos do cartão e das contas nesta tela. O extrato e os totais do período continuam visíveis.
+- A tabela dá lugar a uma lista por data, com os lançamentos mais recentes no início. Abra uma movimentação para conferir origem, conta e categoria, editar, excluir ou confirmar uma previsão. No computador, o extrato aparece ao lado dos saldos.
+- Os sete filtros ficam em Filtros. A seleção de conta permanece após editar uma movimentação. As entradas e saídas realizadas, os últimos seis meses com registros e as despesas por categoria seguem o filtro. O saldo geral independe dele.
+- A aba Reservas mostra o saldo por objetivo, a conta, os aportes, o uso e o progresso quando há uma meta. O atalho Contas leva ao cadastro de conta. A criação de dívida continua em Dívidas.
+- A folha de estilos de Finanças entra no cache da PWA. Seis [testes do painel](TESTES.md#painel-de-finanças) complementam as 60 execuções da bateria financeira.
+
 ## Etapa 6.5 — Visão Geral
 
 - No celular, o saldo disponível e os itens de Hoje aparecem primeiro. No computador, o painel coloca Hoje e Projetos ao lado do saldo, dos compromissos futuros e da revisão mensal. A nova aparência da navegação só vale enquanto a Visão Geral está ativa.

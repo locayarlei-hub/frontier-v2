@@ -3,26 +3,26 @@
 @font-face{font-family:"Work Sans";src:url("fonts/WorkSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Work Sans";src:url("fonts/WorkSans-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 
-/* A identidade da Visão Geral acompanha a aba ativa, inclusive na moldura da página. */
-#appShell{
+/* A Visão Geral e Finanças compartilham a paleta, o menu e o cartão de saldo. */
+:is(#appShell,#financeModal,#accountModal){
   --paper:#1e1a17;--rail:#181512;--sheet:#29231f;--tint:#432f21;--rule:#504135;
   --ink:#faf0e1;--secondary:#d2bdab;--accent:#ffb775;
   --display:Lora,Georgia,serif;--body:"Work Sans",system-ui,sans-serif
 }
-.theme-light #appShell{
+.theme-light :is(#appShell,#financeModal,#accountModal){
   --paper:#f8f4ed;--rail:#efe8dc;--sheet:#fffdfa;--tint:#f2dfc9;--rule:#dccdbd;
   --ink:#352317;--secondary:#694f3c;--accent:#873a10
 }
-.theme-barbie #appShell{
+.theme-barbie :is(#appShell,#financeModal,#accountModal){
   --paper:#fff5f8;--rail:#fae8f0;--sheet:#fffdfd;--tint:#ffddea;--rule:#e9c4d7;
   --ink:#48172f;--secondary:#77405a;--accent:#a00d50
 }
-.theme-kuromi #appShell{
+.theme-kuromi :is(#appShell,#financeModal,#accountModal){
   --paper:#1e1726;--rail:#17101e;--sheet:#2c2036;--tint:#452855;--rule:#584065;
   --ink:#fff2ff;--secondary:#d8bedf;--accent:#e6b5ff
 }
 .overview-icon{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#appShell:has(#dashboard.active){
+#appShell:has(#dashboard.active,#finance.active){
   background:var(--paper);
   .main{background:none;padding-inline:clamp(24px,3.5vw,60px)}
   :is(.sidebar,.mobile-nav,.global-header){color:var(--ink);font-family:var(--body);background:var(--rail);border-color:var(--rule)}
@@ -50,7 +50,7 @@
   .avatar{background:var(--tint);color:var(--accent)}
 }
 @media(min-width:761px){
-  #appShell:has(#dashboard.active){
+  #appShell:has(#dashboard.active,#finance.active){
     grid-template-columns:clamp(202px,17vw,250px) minmax(0,1fr);
     .sidebar{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:sticky;top:0;height:100dvh;border-right:1px solid var(--rule);border-bottom:0;padding:20px 16px}
     .nav{grid-template-columns:minmax(0,1fr);overflow-y:auto;overflow-x:hidden}
@@ -59,7 +59,7 @@
   }
 }
 @media(min-width:761px) and (max-width:1100px){
-  #appShell:has(#dashboard.active){
+  #appShell:has(#dashboard.active,#finance.active){
     .sidebar{padding:14px 9px;font-size:.875rem}
     .brand{padding:4px 8px 22px}
     .brand b{font-size:1.35rem}
@@ -68,22 +68,22 @@
   }
 }
 @media(max-height:800px){
-  #appShell:has(#dashboard.active) .nav button{min-height:36px}
+  #appShell:has(#dashboard.active,#finance.active) .nav button{min-height:36px}
 }
 
-#dashboard{
+:is(#dashboard,#finance){
   --gap:clamp(24px,2.3vw,36px);--inset:clamp(17px,1.7vw,26px);
   max-width:1280px;margin:auto;color:var(--ink);font:400 1rem/1.4 var(--body);
   overflow-wrap:anywhere
 }
-#dashboard :is(#overviewAmounts,.overview-pair,.overview-average,.overview-review,.overview-copy small){font-variant-numeric:tabular-nums}
+:is(#dashboard,#finance) :is(#overviewAmounts,#financeAmounts,.overview-pair,.overview-average,.overview-review,.overview-copy small){font-variant-numeric:tabular-nums}
 #dashboard :is(h1,h2,p){margin:0}
 #dashboard h1,#dashboard h2{text-wrap:balance;font-family:var(--display);font-weight:700;letter-spacing:-.04em;line-height:1.2;color:var(--ink)}
 #dashboard h1{font-size:2.6875rem}
 #dashboard h2{font-size:1.5rem}
 #dashboard .overview-title{padding:30px 0 26px}
 #dashboard #currentDateLabel{color:var(--secondary);margin-top:5px}
-#dashboard :is(#currentDateLabel,#dashboardReviewMonth,#dashCashChart .overview-summary>b)::first-letter{text-transform:uppercase}
+#dashboard :is(#currentDateLabel,#dashboardReviewMonth,:is(#dashCashChart,#financeLineChart) .overview-summary>b)::first-letter{text-transform:uppercase}
 #dashboard article{min-width:0}
 #dashboard article header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 12px;min-height:40px;margin-bottom:10px}
 #dashboard article header>span,#dashboard article header>button{font-size:.9rem;color:var(--accent);font-weight:700}
@@ -111,39 +111,39 @@
 #dashboard small{display:block;margin-top:2px;color:var(--secondary);font:400 .925rem/1.4 var(--body)}
 #dashboard .overview-row strong{color:var(--accent);font-size:.9375rem;max-width:40%}
 #dashboard .overview-project{display:block;padding:21px 0}
-.overview-pair,#dashboard .overview-average{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap}
+.overview-pair,:is(#dashboard,#finance) .overview-average{display:flex;align-items:baseline;justify-content:space-between;gap:3px 12px;flex-wrap:wrap}
 .overview-track{display:block;height:6px;border-radius:5px;background:var(--rule);margin:13px 0 14px}
 .overview-track span{display:block;background:var(--accent);height:100%;border-radius:inherit}
-#dashboard .overview-average,#dashboard .overview-empty{padding:16px 0;font-size:.925rem;color:var(--secondary)}
+:is(#dashboard,#finance) .overview-average,:is(#dashboard,#finance) .overview-empty{padding:16px 0;font-size:.925rem;color:var(--secondary)}
 .overview-average b{color:var(--ink)}
 
-#dashboard .overview-balance{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size;border-radius:16px;background:var(--tint);position:relative;padding:18px calc(var(--inset) + 2px) 25px;isolation:isolate}
+:is(#dashboard,#finance) .overview-balance{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size;border-radius:16px;background:var(--tint);position:relative;padding:18px calc(var(--inset) + 2px) 25px;isolation:isolate}
 .contours{position:absolute;bottom:0;right:0;width:48%;max-height:98%;stroke:var(--accent);mask-image:linear-gradient(105deg,transparent 10%,black);opacity:.19;z-index:-1;pointer-events:none;border-radius:0 0 16px}
-#dashboard .overview-balance header{gap:0;margin-bottom:2px;color:var(--accent)}
-#dashboard .overview-balance h2{font:700 1rem var(--body);letter-spacing:0;color:inherit}
-#dashboard .overview-balance button:last-child{margin-left:auto}
-#dashboard #toggleBalance{justify-content:center;width:44px;min-height:44px}
-#dashboard #toggleBalance svg{width:20px;height:20px}
-#dashboard #toggleBalance:hover{background:var(--sheet)}
-#dashboard #toggleBalance:focus-visible{outline-offset:-5px}
+:is(#dashboard,#finance) .overview-balance header{gap:0;margin-bottom:2px;color:var(--accent)}
+:is(#dashboard,#finance) .overview-balance h2{font:700 1rem var(--body);letter-spacing:0;color:inherit}
+:is(#dashboard,#finance) .overview-balance button:last-child{margin-left:auto}
+:is(#dashboard,#finance) :is(#toggleBalance,#toggleFinanceBalance){justify-content:center;width:44px;min-height:44px}
+:is(#dashboard,#finance) :is(#toggleBalance,#toggleFinanceBalance) svg{width:20px;height:20px}
+:is(#dashboard,#finance) :is(#toggleBalance,#toggleFinanceBalance):hover{background:var(--sheet)}
+:is(#dashboard,#finance) :is(#toggleBalance,#toggleFinanceBalance):focus-visible{outline-offset:-5px}
 /* Mantenha a mesma altura, inclusive com valores que ocupam mais de uma linha. */
-#overviewAmounts,#balanceHidden{grid-area:2/1}
-#overviewAmounts.concealed{visibility:hidden}
-#dashboard #dashAvailable,#dashboard #balanceHidden{display:block;font-size:clamp(2rem,2.9vw,2.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.23}
-#dashboard #dashBalanceSub{margin-top:10px;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.90625rem}
-#dashBalanceSub b{font-weight:400}
-#dashBalanceSub span+span::before{content:"·";margin-right:10px}
-#dashboard #balanceHidden{font-size:1.5rem;align-self:center}
+:is(#overviewAmounts,#financeAmounts),:is(#balanceHidden,#financeBalanceHidden){grid-area:2/1}
+:is(#overviewAmounts,#financeAmounts).concealed{visibility:hidden}
+:is(#dashboard,#finance) :is(#dashAvailable,#finAvailable),:is(#dashboard,#finance) :is(#balanceHidden,#financeBalanceHidden){display:block;font-size:clamp(2rem,2.9vw,2.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.23}
+:is(#dashboard,#finance) :is(#dashBalanceSub,#finBalanceSub){margin-top:10px;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.90625rem}
+:is(#dashBalanceSub,#finBalanceSub) b{font-weight:400}
+:is(#dashBalanceSub,#finBalanceSub) span+span::before{content:"·";margin-right:10px}
+:is(#dashboard,#finance) :is(#balanceHidden,#financeBalanceHidden){font-size:1.5rem;align-self:center}
 #dashboard #dashboardReviewMonth{border:0;padding:17px 0 0;font-weight:700}
 #dashboard #dashboardReview{border:0;padding:14px 0 20px}
 .overview-review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:14px}
 .overview-review b{display:block;font-size:1.125rem}
 .overview-summary{padding:15px 0}
 #dashboard .overview-summary .overview-track{margin:8px 0 3px}
-#dashCashChart .overview-pair{margin-top:10px;font-size:.925rem}
-#dashCashChart .overview-summary>b{display:block}
-#dashCashChart .overview-track span{background:var(--income)}
-#dashCashChart .overview-track:last-child span{background:var(--expense)}
+:is(#dashCashChart,#financeLineChart) .overview-pair{margin-top:10px;font-size:.925rem}
+:is(#dashCashChart,#financeLineChart) .overview-summary>b{display:block}
+:is(#dashCashChart,#financeLineChart) .overview-track span{background:var(--income)}
+:is(#dashCashChart,#financeLineChart) .overview-track:last-child span{background:var(--expense)}
 #dashboard .overview-more header>span,#dashboard #dashPetSub{color:var(--secondary);font-weight:400;font-size:.875rem}
 #dashboard #dashPetCount{font:400 1rem var(--body);color:var(--secondary)}
 #dashboardEmpty{padding:clamp(22px,4vw,60px);border-radius:16px;background:var(--sheet);border:1px solid var(--rule)}
@@ -160,7 +160,7 @@
   .overview-balance{grid-row:1}
 }
 @media(max-width:760px){
-  #appShell:has(#dashboard.active){
+  #appShell:has(#dashboard.active,#finance.active){
     .main{padding-inline:16px}
     .global-header{min-height:64px;height:auto;padding:7px 0;gap:6px}
     .global-search-wrap{gap:7px}
@@ -168,7 +168,7 @@
     .mobile-nav button[aria-current]{box-shadow:inset 0 -3px var(--accent)}
     .mobile-nav button{gap:4px;flex-basis:calc((100% - 8px)/5)}
   }
-  #dashboard{--gap:17px;--inset:14px;font-size:.9375rem}
+  :is(#dashboard,#finance){--gap:17px;--inset:14px;font-size:.9375rem}
   #dashboard .overview-title{padding:17px 0 15px}
   #dashboard h1{font-size:1.8125rem}
   #dashboard h2{font-size:1.3125rem}
@@ -178,28 +178,28 @@
   #dashboard :is(.overview-row,.overview-project){min-height:67px;gap:10px;padding:11px 0}
   #dashboard .overview-row .overview-mark{width:35px;height:35px;border-radius:9px}
   #dashboard .overview-mark .overview-icon{width:18px;height:18px}
-  #dashboard .overview-row strong,#dashboard small,#dashboard .overview-empty,#dashboard .overview-average{font-size:.875rem}
-  #dashboard .overview-average{padding:12px 0}
+  #dashboard .overview-row strong,#dashboard small,:is(#dashboard,#finance) .overview-empty,:is(#dashboard,#finance) .overview-average{font-size:.875rem}
+  :is(#dashboard,#finance) .overview-average{padding:12px 0}
   #dashboard .overview-project{padding:15px 0}
   .overview-track{margin:10px 0}
-  #dashboard .overview-balance{padding:6px 16px 16px}
-  #dashboard .overview-balance header{margin:0}
-  #dashboard .overview-balance h2{font-size:.9375rem}
-  #dashboard #dashAvailable{font-size:1.9375rem}
-  #dashboard #dashBalanceSub{font-size:.84375rem;gap:2px 7px;margin-top:6px}
-  #dashBalanceSub span+span::before{margin-right:7px}
-  #dashboard .overview-panel,#dashboard .overview-balance{border-radius:13px}
+  :is(#dashboard,#finance) .overview-balance{padding:6px 16px 16px}
+  :is(#dashboard,#finance) .overview-balance header{margin:0}
+  :is(#dashboard,#finance) .overview-balance h2{font-size:.9375rem}
+  :is(#dashboard,#finance) :is(#dashAvailable,#finAvailable){font-size:1.9375rem}
+  :is(#dashboard,#finance) :is(#dashBalanceSub,#finBalanceSub){font-size:.84375rem;gap:2px 7px;margin-top:6px}
+  :is(#dashBalanceSub,#finBalanceSub) span+span::before{margin-right:7px}
+  :is(#dashboard,#finance) .overview-panel,:is(#dashboard,#finance) .overview-balance{border-radius:13px}
 }
 @media(max-width:359px){
-  #appShell:has(#dashboard.active) .main{padding-inline:12px}
-  #appShell:has(#dashboard.active) .mobile-nav button{flex-basis:calc((100% - 6px)/4)}
-  #dashboard{--inset:11px}
+  #appShell:has(#dashboard.active,#finance.active) .main{padding-inline:12px}
+  #appShell:has(#dashboard.active,#finance.active) .mobile-nav button{flex-basis:calc((100% - 6px)/4)}
+  :is(#dashboard,#finance){--inset:11px}
   #dashboard .overview-row{flex-wrap:wrap}
   #dashboard .overview-copy{flex-basis:6rem}
   #dashboard .overview-row strong{max-width:100%;margin-left:auto}
 }
-#dashboard #dashAvailable span{font-size:.72em;letter-spacing:-.015em}
+:is(#dashboard,#finance) :is(#dashAvailable,#finAvailable) span{font-size:.72em;letter-spacing:-.015em}
 @container (max-width:20rem){
-  #dashboard #dashBalanceSub{display:grid}
-  #dashBalanceSub span+span::before{display:none}
+  :is(#dashboard,#finance) :is(#dashBalanceSub,#finBalanceSub){display:grid}
+  :is(#dashBalanceSub,#finBalanceSub) span+span::before{display:none}
 }

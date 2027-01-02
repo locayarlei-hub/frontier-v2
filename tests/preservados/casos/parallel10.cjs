@@ -8,7 +8,7 @@ module.exports = async function ({
   add,
   a,
   fail,
-  confirmBtn,
+  confirmEntry,
   assert,
   writes,
   log,
@@ -36,7 +36,7 @@ module.exports = async function ({
     fDate: '2026-05-26',
   });
   await fail({ pause: true, error: null });
-  await click(confirmBtn(f.id));
+  await confirmEntry(f.id);
   await p.waitForFunction(() => typeof window.resumeWrite === 'function');
   assert.equal((await writes())[0].table, 'finance_entries');
   await run('changeProjectStatus', proj.id, 'Concluído');

@@ -11,6 +11,7 @@ const tipos = {
   '.html': 'text/html',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
 
 // A configuração da instalação fica fora dos dois modos de teste.
@@ -25,7 +26,11 @@ async function isolar(contexto, simulado) {
     if (nome === 'js/config.js') {
       return route.fulfill({ contentType: tipos['.js'], body: config });
     }
-    if (!/^(index\.html|manifest\.webmanifest|(?:css|js|icons)\/[\w.-]+)$/.test(nome)) {
+    if (
+      !/^(index\.html|manifest\.webmanifest|(?:css|js|icons)\/[\w.-]+|css\/fonts\/[\w-]+\.woff2)$/.test(
+        nome,
+      )
+    ) {
       return route.abort();
     }
     const arquivo = path.join(raiz, nome);
@@ -84,9 +89,13 @@ async function preparar(p, simulado, log) {
       } else await el.fill(String(value));
     }
   };
-  const editBtn = (id) => `#financeRows button[onclick*="editFinance('${id}')"]`;
+  const acaoExtrato = async (id, acao) => {
+    const item = p.locator(`#financeRows [data-entry-id="${id}"]`);
+    if (!(await item.locator('details[open]').count())) await item.locator('summary').click();
+    await item.locator(`[data-entry-action="${acao}"]`).click();
+  };
   const edit = async (id) => {
-    await click(editBtn(id));
+    await acaoExtrato(id, 'edit');
     await p.waitForSelector('#financeModal');
   };
   const save = async () => {
@@ -167,7 +176,7 @@ async function preparar(p, simulado, log) {
     reopen,
     tally,
     input,
-    editBtn,
+    acaoExtrato,
     edit,
     save,
     open,

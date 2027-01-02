@@ -2,7 +2,7 @@
 
 Central pessoal em HTML, CSS e JavaScript. O Frontier reúne projetos, estudos, veículos, livros, finanças, dívidas, agenda, notas, animais, hábitos e notificações. Pode ser instalado como PWA.
 
-A Visão Geral usa [Lora](css/fonts/Lora-OFL.txt) nos títulos e [Work Sans](css/fonts/WorkSans-OFL.txt) em textos e valores. Os arquivos WOFF2 em `css/fonts/` preservam os glifos e as tabelas das fontes TTF originais de `.agents/skills/canvas-design/canvas-fonts/`. As duas famílias usam a licença SIL Open Font License 1.1. O navegador as carrega pela própria instalação, inclusive no modo offline após o primeiro carregamento.
+A Visão Geral e Finanças usam [Lora](css/fonts/Lora-OFL.txt) nos títulos e [Work Sans](css/fonts/WorkSans-OFL.txt) em textos e valores. Os arquivos WOFF2 em `css/fonts/` preservam os glifos e as tabelas das fontes TTF originais de `.agents/skills/canvas-design/canvas-fonts/`. As duas famílias usam a licença SIL Open Font License 1.1. O navegador as carrega pela própria instalação, inclusive no modo offline após o primeiro carregamento.
 
 ## Como retomar o projeto
 

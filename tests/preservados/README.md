@@ -4,6 +4,8 @@ Estes são os cenários que passaram na última verificação da [correção 10]
 
 Desde a Etapa 3, [financas.test.cjs](../financas.test.cjs) registra cada execução como um teste do Node.js. O [apoio compartilhado](apoio.cjs) reúne ações e verificações antes repetidas nos roteiros. O simulador pode pausar uma gravação até que o teste libere a resposta. Assim, os testes de clique duplo e de edição simultânea verificam a operação ainda em andamento.
 
+Na Etapa 6.6, a função `acaoExtrato` passou a abrir o detalhe antes de editar, confirmar ou excluir uma movimentação. O ambiente permite carregar as fontes WOFF2 locais. Os 41 cenários e as 60 execuções continuam no mesmo plano.
+
 ## Execução
 
 Siga a [preparação na raiz](../../README.md#teste-local-pelo-vs-code) com Node.js 24.22.3 e npm 11.19.1. Em uma cópia nova, execute os comandos abaixo. Se o ambiente já estiver preparado, basta o último comando.

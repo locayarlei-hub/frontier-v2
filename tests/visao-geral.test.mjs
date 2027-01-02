@@ -89,7 +89,7 @@ test('Visão Geral · disponível, total, reservas, previsões e fluxo têm base
       .evaluateAll((barras) => barras.map((el) => el.style.width)),
     ['100%', '31.25%'],
   );
-  const cartao = p.locator('.overview-balance');
+  const cartao = p.locator('#dashboard .overview-balance');
   const tamanho = await cartao.boundingBox();
   await p.getByRole('button', { name: 'Ocultar saldo' }).press('Enter');
   assert.equal(await p.isVisible('#overviewAmounts'), false);
@@ -155,7 +155,7 @@ test('Visão Geral · quatro temas, prioridades do dia e largura no celular e no
       const boxes = await p
         .locator('#dashboardToday .today-item')
         .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON()));
-      const saldo = await p.locator('.overview-balance').boundingBox();
+      const saldo = await p.locator('#dashboard .overview-balance').boundingBox();
       const rodape = await p.locator('#mobileNav').boundingBox();
       assert.equal(boxes.length, 4);
       assert.ok(boxes.at(-1).bottom <= (rodape?.y ?? height), tema + ' ' + width);

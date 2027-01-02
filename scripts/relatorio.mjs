@@ -9,6 +9,7 @@ const minimos = new Map([
   ['tests/calculos.test.mjs', 11],
   ['tests/financas.test.cjs', 60],
   ['tests/modulos.test.mjs', 19],
+  ['tests/painel-financas.test.mjs', 6],
   ['tests/pwa.test.mjs', 3],
   ['tests/publicacao.test.mjs', 5],
   ['tests/push.test.mjs', 9],

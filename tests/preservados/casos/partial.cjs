@@ -41,7 +41,7 @@ module.exports = async function ({
     assert.equal((await get('finance')).length, 3);
     assert.deepEqual(await entry(reserve.id), reserve);
     assert.doesNotMatch(
-      await txt('#financeRows tr:has-text("Saída do curso")'),
+      await txt('#financeRows [data-entry-id]:has-text("Saída do curso")'),
       /Reserva:|• Curso/,
     );
   };
